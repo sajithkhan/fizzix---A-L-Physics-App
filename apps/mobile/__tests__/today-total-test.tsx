@@ -75,6 +75,8 @@ describe("ST-09 AC1: today's total across all units", () => {
     await fireEvent.press(await screen.findByTestId('home-add'));
     await fireEvent.press(await screen.findByTestId('add-unit-3'));
     await fireEvent.press(screen.getByTestId('add-submit'));
+    // The new unit is selected (ST-08); "All" shows the total again (ST-10).
+    await fireEvent.press(await screen.findByTestId('chip-all'));
     await waitFor(() =>
       expect(screen.getByTestId('home-today-total')).toHaveTextContent('/ 60 MCQs'),
     );

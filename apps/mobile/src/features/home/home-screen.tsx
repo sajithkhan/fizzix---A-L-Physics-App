@@ -23,8 +23,9 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * Screen 2 · Home. ST-08: "My units" with an Add button; a bottom sheet adds a unit with a
  * daily target, which then shows as a selected chip. Chips scroll sideways (ST-10).
  * ST-09: the dashboard shows today's total across all units, refreshed whenever Home is
- * shown again (e.g. after answering MCQs). Per-unit view (ST-10), streak (ST-12) and the
- * tab bar arrive with their own stories.
+ * shown again (e.g. after answering MCQs). ST-10: tapping a unit chip shows that unit's
+ * numbers; tapping it again, or "All", goes back to the total. Streak (ST-12) and the tab
+ * bar arrive with their own stories.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -117,6 +118,15 @@ export function HomeScreen() {
     setSheetOpen(false);
   };
 
+  // ST-10: a selected unit shows its own numbers; a unit that is gone falls back to the total.
+  const selectedTarget = targets.find((tg) => tg.unitId === selected) ?? null;
+  const selectedUnit = selectedTarget
+    ? {
+        target: selectedTarget,
+        name: unitName(selectedTarget.names, medium, selectedTarget.position),
+      }
+    : null;
+
   const totalDone = targets.reduce((sum, tg) => sum + tg.done, 0);
   const totalTarget = targets.reduce((sum, tg) => sum + tg.target, 0);
 
@@ -195,7 +205,7 @@ export function HomeScreen() {
               name={t('home.all')}
               done={totalDone}
               target={totalTarget}
-              selected={selected === null}
+              selected={selectedTarget === null}
               onPress={() => setSelected(null)}
               colors={colors}
             />
@@ -215,7 +225,9 @@ export function HomeScreen() {
         )}
       </View>
 
-      {load.status === 'ready' && targets.length > 0 ? <TodayCard targets={targets} /> : null}
+      {load.status === 'ready' && targets.length > 0 ? (
+        <TodayCard targets={targets} unit={selectedUnit} />
+      ) : null}
 
       <View style={styles.footer}>
         <TextButton

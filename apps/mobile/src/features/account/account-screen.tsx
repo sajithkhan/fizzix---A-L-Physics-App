@@ -15,9 +15,11 @@ import { Screen } from '@/components/screen';
 import { PrimaryButton } from '@/components/primary-button';
 import { ErrorMessage } from '@/components/error-message';
 import { TextField } from '@/components/text-field';
+import { PasswordRules } from '@/components/password-rules';
+import { useScrollToField } from '@/hooks/use-scroll-to-field';
 import { ChoiceChips } from '@/components/choice-chips';
 import { analytics } from '@/lib/analytics';
-import { sessionPhone } from '@/lib/session';
+import { sessionPhone, signOut } from '@/lib/session';
 import { useTheme } from '@/theme';
 import {
   createAccount,
@@ -65,6 +67,19 @@ const FIELD_OF: Partial<Record<FieldError, Field>> = {
   notice_outdated: 'privacy',
 };
 
+/** Screen order, for scrolling to the first field with an error. */
+const FIELD_ORDER: readonly Field[] = [
+  'name',
+  'username',
+  'password',
+  'confirm',
+  'examYear',
+  'stream',
+  'ageBand',
+  'school',
+  'privacy',
+];
+
 /** Field errors that live in the consent.* translations rather than account.*. */
 const CONSENT_FIELDS: readonly Field[] = ['ageBand', 'privacy'];
 
@@ -93,6 +108,7 @@ export function AccountScreen() {
   const [errors, setErrors] = useState<Partial<Record<Field, FieldError>>>({});
   const [formError, setFormError] = useState<AccountError | null>(null);
   const [busy, setBusy] = useState(false);
+  const { ref: scrollRef, layout, scrollToFirstError } = useScrollToField<Field>();
 
   useEffect(() => {
     void sessionPhone().then(setPhone);
@@ -141,7 +157,10 @@ export function AccountScreen() {
     if (busy) return;
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || examYear === null || stream === null || !ageBand) return;
+    if (Object.keys(found).length > 0 || examYear === null || stream === null || !ageBand) {
+      scrollToFirstError(FIELD_ORDER, found);
+      return;
+    }
 
     setBusy(true);
     setFormError(null);
@@ -173,8 +192,13 @@ export function AccountScreen() {
         void loadPrivacyNotice().then(setNotice);
       }
       const field = FIELD_OF[result.error];
-      if (field) setErrors({ [field]: result.error });
-      else setFormError(result.error as AccountError); // network / internal / session_expired
+      if (field) {
+        setErrors({ [field]: result.error });
+        scrollToFirstError(FIELD_ORDER, { [field]: result.error });
+      } else {
+        // network / internal / session_expired / account_already_completed
+        setFormError(result.error as AccountError);
+      }
       if (result.error === 'session_expired') router.replace('/register');
       return;
     }
@@ -203,12 +227,12 @@ export function AccountScreen() {
 
   const confirmStatus =
     err('confirm') ??
-    (confirm.length > 0 && confirm === password
+    (confirm.length > 0 && confirm === password && passwordIssue(password) === null
       ? { kind: 'success' as const, text: t('account.match') }
       : null);
 
   return (
-    <Screen testID="account-screen">
+    <Screen testID="account-screen" scrollRef={scrollRef}>
       <View style={styles.heading}>
         {phone ? (
           <Text style={[styles.verified, { color: colors.success }]}>
@@ -221,133 +245,171 @@ export function AccountScreen() {
         <Text style={[styles.step, { color: colors.textMuted }]}>{t('account.step')}</Text>
       </View>
 
-      <TextField
-        testID="account-name"
-        label={t('account.name')}
-        placeholder={t('account.namePlaceholder')}
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          clear('name');
-        }}
-        autoComplete="name"
-        textContentType="name"
-        maxLength={60}
-        status={err('name')}
-      />
-      <TextField
-        testID="account-username"
-        label={t('account.username')}
-        placeholder={t('account.usernamePlaceholder')}
-        value={username}
-        onChangeText={(v) => {
-          setUsername(v.trim());
-          clear('username');
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="username-new"
-        maxLength={20}
-        status={usernameStatus}
-      />
-      <TextField
-        testID="account-password"
-        label={t('account.password')}
-        value={password}
-        onChangeText={(v) => {
-          setPassword(v);
-          clear('password');
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="new-password"
-        textContentType="newPassword"
-        password={{ showLabel: t('account.showPassword'), hideLabel: t('account.hidePassword') }}
-        status={err('password') ?? { kind: 'hint', text: t('account.passwordHint') }}
-      />
-      <TextField
-        testID="account-confirm"
-        label={t('account.confirm')}
-        value={confirm}
-        onChangeText={(v) => {
-          setConfirm(v);
-          clear('confirm');
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="new-password"
-        textContentType="newPassword"
-        password={{ showLabel: t('account.showPassword'), hideLabel: t('account.hidePassword') }}
-        status={confirmStatus}
-      />
-      <ChoiceChips
-        testID="account-year"
-        label={t('account.examYear')}
-        options={years.map((y) => ({ value: y, label: String(y) }))}
-        value={examYear}
-        onChange={(y) => {
-          setExamYear(y);
-          clear('examYear');
-        }}
-      />
-      {errors.examYear ? (
-        <Text style={[styles.inlineError, { color: colors.danger }]}>
-          {errorText('examYear', errors.examYear)}
-        </Text>
-      ) : null}
-      <ChoiceChips
-        testID="account-stream"
-        label={t('account.stream')}
-        options={[
-          { value: 'bio' as const, label: t('account.streams.bio') },
-          { value: 'maths' as const, label: t('account.streams.maths') },
-        ]}
-        value={stream}
-        onChange={(s) => {
-          setStream(s);
-          clear('stream');
-        }}
-      />
-      {errors.stream ? (
-        <Text style={[styles.inlineError, { color: colors.danger }]}>
-          {errorText('stream', errors.stream)}
-        </Text>
-      ) : null}
-      <AgeRange
-        prefix="account"
-        value={ageBand}
-        onChange={(band) => {
-          setAgeBand(band);
-          clear('ageBand');
-        }}
-        error={errors.ageBand ? errorText('ageBand', errors.ageBand) : null}
-      />
-      <TextField
-        testID="account-school"
-        label={t('account.school')}
-        placeholder={t('account.schoolPlaceholder')}
-        value={school}
-        onChangeText={(v) => {
-          setSchool(v);
-          clear('school');
-        }}
-        maxLength={SCHOOL_MAX + 10}
-        status={err('school')}
-      />
+      <View onLayout={layout('name')} style={styles.group}>
+        <TextField
+          testID="account-name"
+          label={t('account.name')}
+          placeholder={t('account.namePlaceholder')}
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            clear('name');
+          }}
+          autoComplete="name"
+          textContentType="name"
+          maxLength={60}
+          status={err('name')}
+        />
+      </View>
+      <View onLayout={layout('username')} style={styles.group}>
+        <TextField
+          testID="account-username"
+          label={t('account.username')}
+          placeholder={t('account.usernamePlaceholder')}
+          value={username}
+          onChangeText={(v) => {
+            setUsername(v.trim());
+            clear('username');
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="username-new"
+          maxLength={20}
+          status={usernameStatus}
+        />
+      </View>
+      <View onLayout={layout('password')} style={styles.group}>
+        <TextField
+          testID="account-password"
+          label={t('account.password')}
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            clear('password');
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          password={{ showLabel: t('account.showPassword'), hideLabel: t('account.hidePassword') }}
+          status={
+            err('password') ??
+            (password.length === 0 ? { kind: 'hint', text: t('account.passwordHint') } : null)
+          }
+        />
+        {password.length > 0 ? (
+          <PasswordRules
+            testID="account-password-rules"
+            password={password}
+            showErrors={Boolean(errors.password)}
+          />
+        ) : null}
+      </View>
+      <View onLayout={layout('confirm')} style={styles.group}>
+        <TextField
+          testID="account-confirm"
+          label={t('account.confirm')}
+          value={confirm}
+          onChangeText={(v) => {
+            setConfirm(v);
+            clear('confirm');
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          password={{ showLabel: t('account.showPassword'), hideLabel: t('account.hidePassword') }}
+          status={confirmStatus}
+        />
+      </View>
+      <View onLayout={layout('examYear')} style={styles.group}>
+        <ChoiceChips
+          testID="account-year"
+          label={t('account.examYear')}
+          options={years.map((y) => ({ value: y, label: String(y) }))}
+          value={examYear}
+          onChange={(y) => {
+            setExamYear(y);
+            clear('examYear');
+          }}
+        />
+        {errors.examYear ? (
+          <Text style={[styles.inlineError, { color: colors.danger }]}>
+            {errorText('examYear', errors.examYear)}
+          </Text>
+        ) : null}
+      </View>
+      <View onLayout={layout('stream')} style={styles.group}>
+        <ChoiceChips
+          testID="account-stream"
+          label={t('account.stream')}
+          options={[
+            { value: 'bio' as const, label: t('account.streams.bio') },
+            { value: 'maths' as const, label: t('account.streams.maths') },
+          ]}
+          value={stream}
+          onChange={(s) => {
+            setStream(s);
+            clear('stream');
+          }}
+        />
+        {errors.stream ? (
+          <Text style={[styles.inlineError, { color: colors.danger }]}>
+            {errorText('stream', errors.stream)}
+          </Text>
+        ) : null}
+      </View>
+      <View onLayout={layout('ageBand')} style={styles.group}>
+        <AgeRange
+          prefix="account"
+          value={ageBand}
+          onChange={(band) => {
+            setAgeBand(band);
+            clear('ageBand');
+          }}
+          error={errors.ageBand ? errorText('ageBand', errors.ageBand) : null}
+        />
+      </View>
+      <View onLayout={layout('school')} style={styles.group}>
+        <TextField
+          testID="account-school"
+          label={t('account.school')}
+          placeholder={t('account.schoolPlaceholder')}
+          value={school}
+          onChangeText={(v) => {
+            setSchool(v);
+            clear('school');
+          }}
+          maxLength={SCHOOL_MAX + 10}
+          status={err('school')}
+        />
+      </View>
 
-      <PrivacyConsent
-        prefix="account"
-        notice={notice}
-        accepted={accepted}
-        onAcceptedChange={(value) => {
-          setAccepted(value);
-          clear('privacy');
-        }}
-        error={errors.privacy ? errorText('privacy', errors.privacy) : null}
-      />
+      <View onLayout={layout('privacy')} style={styles.group}>
+        <PrivacyConsent
+          prefix="account"
+          notice={notice}
+          accepted={accepted}
+          onAcceptedChange={(value) => {
+            setAccepted(value);
+            clear('privacy');
+          }}
+          error={errors.privacy ? errorText('privacy', errors.privacy) : null}
+        />
+      </View>
 
       {formError ? (
-        <ErrorMessage testID="account-error" message={t(`account.errors.${formError}`)} />
+        <ErrorMessage
+          testID="account-error"
+          message={t(`account.errors.${formError}`)}
+          {...(formError === 'account_already_completed'
+            ? {
+                actionLabel: t('account.loginInstead'),
+                // This OTP session belongs to the existing account: end it, then log in.
+                onAction: () => void signOut().then(() => router.replace('/login')),
+              }
+            : {})}
+        />
       ) : null}
 
       <PrimaryButton
@@ -365,5 +427,6 @@ const styles = StyleSheet.create({
   verified: { fontSize: 13, fontWeight: '700' },
   title: { fontSize: 24, fontWeight: '700' },
   step: { fontSize: 14, lineHeight: 21 },
-  inlineError: { fontSize: 12, fontWeight: '600', marginTop: -16 },
+  inlineError: { fontSize: 12, fontWeight: '600' },
+  group: { gap: 8 },
 });

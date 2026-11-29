@@ -9,6 +9,19 @@ export const PASSWORD_MIN = 8;
 
 export type PasswordIssue = 'too_short' | 'needs_letter' | 'needs_digit';
 
+/** Each password rule, for live hints while typing (same rules as passwordIssue). */
+export function passwordChecks(password: string): {
+  length: boolean;
+  letter: boolean;
+  digit: boolean;
+} {
+  return {
+    length: password.length >= PASSWORD_MIN,
+    letter: /[A-Za-z]/.test(password),
+    digit: /\d/.test(password),
+  };
+}
+
 /** Returns the first rule the password breaks, or null if it is acceptable. */
 export function passwordIssue(password: string): PasswordIssue | null {
   if (password.length < PASSWORD_MIN) return 'too_short';

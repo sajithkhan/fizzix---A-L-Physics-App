@@ -16,7 +16,7 @@ import { logIn, type LoginError } from './login';
 /**
  * ST-54 · Screen 1. Phone number and password. Wrong details show one message that does not
  * say which one was wrong; after 5 wrong tries the server locks the number for 15 minutes.
- * "Password மறந்துவிட்டீர்களா?" opens the reset screen (ST-55). Google sign-in comes later.
+ * "Forgot password?" opens the reset screen (ST-55). Google sign-in comes later.
  */
 export function LoginScreen() {
   const { t } = useTranslation();

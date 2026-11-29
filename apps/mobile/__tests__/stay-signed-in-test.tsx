@@ -14,9 +14,9 @@ import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function reopen(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function reopen(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   const router = await renderRouter('src/app', { initialUrl: '/' });
   return { router, ...backend };
 }

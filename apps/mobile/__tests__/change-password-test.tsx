@@ -12,13 +12,12 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function openChange(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function openChange(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen');
@@ -43,7 +42,7 @@ describe('ST-56 AC1: the change-password screen', () => {
   it('Settings opens it, and it asks for the current password and the new one twice', async () => {
     const { router } = await openChange();
     expect(router.getPathname()).toBe('/change-password');
-    expect(screen.getByText(ta.changePassword.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.changePassword.title)).toBeOnTheScreen();
     for (const id of ['change-current', 'change-password', 'change-confirm']) {
       expect(screen.getByTestId(id).props.secureTextEntry).toBe(true);
     }
@@ -55,12 +54,12 @@ describe('ST-56 AC1: the change-password screen', () => {
     await fill('physics26', 'short1');
     await fireEvent.press(screen.getByTestId('change-save'));
     expect(screen.getByTestId('change-password-status')).toHaveTextContent(
-      ta.changePassword.errors.too_short,
+      en.changePassword.errors.too_short,
     );
     await fill('physics26', 'newphys27', 'newphys28');
     await fireEvent.press(screen.getByTestId('change-save'));
     expect(screen.getByTestId('change-confirm-status')).toHaveTextContent(
-      ta.changePassword.errors.mismatch,
+      en.changePassword.errors.mismatch,
     );
     expect(calls.functions).toEqual([]);
   });
@@ -77,7 +76,7 @@ describe('ST-56 AC2: no OTP with the current password', () => {
     const { router, calls } = await openChange();
     await fill();
     await fireEvent.press(screen.getByTestId('change-save'));
-    expect(await screen.findByTestId('change-done')).toHaveTextContent(ta.changePassword.done);
+    expect(await screen.findByTestId('change-done')).toHaveTextContent(en.changePassword.done);
     expect(calls.functions).toEqual([
       ['change-password', { current: 'physics26', password: 'newphys27' }],
     ]);
@@ -95,7 +94,7 @@ describe('ST-56 AC2: no OTP with the current password', () => {
     await fill('guess1234');
     await fireEvent.press(screen.getByTestId('change-save'));
     expect(await screen.findByTestId('change-current-status')).toHaveTextContent(
-      ta.changePassword.errors.invalid_credentials,
+      en.changePassword.errors.invalid_credentials,
     );
     expect(screen.getByTestId('change-current').props.value).toBe('');
   });
@@ -105,7 +104,7 @@ describe('ST-56 AC2: no OTP with the current password', () => {
     await fill('physics26', 'physics26');
     await fireEvent.press(screen.getByTestId('change-save'));
     expect(await screen.findByTestId('change-password-status')).toHaveTextContent(
-      ta.changePassword.errors.password_unchanged,
+      en.changePassword.errors.password_unchanged,
     );
   });
 
@@ -114,7 +113,7 @@ describe('ST-56 AC2: no OTP with the current password', () => {
     await fill();
     await fireEvent.press(screen.getByTestId('change-save'));
     expect(await screen.findByTestId('change-error')).toHaveTextContent(
-      ta.changePassword.errors.rate_limited,
+      en.changePassword.errors.rate_limited,
     );
   });
 
@@ -127,11 +126,11 @@ describe('ST-56 AC2: no OTP with the current password', () => {
   });
 });
 
-describe('ST-56 in Sinhala', () => {
-  it('shows the screen in Sinhala', async () => {
+describe('ST-56 for a Sinhala-medium student', () => {
+  it('shows the screen in English for Sinhala medium too', async () => {
     await openChange({}, 'si');
-    expect(screen.getByText(si.changePassword.intro)).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: si.changePassword.title })).toBeOnTheScreen();
-    expect(screen.getByTestId('change-save')).toHaveTextContent(si.changePassword.save);
+    expect(screen.getByText(en.changePassword.intro)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: en.changePassword.title })).toBeOnTheScreen();
+    expect(screen.getByTestId('change-save')).toHaveTextContent(en.changePassword.save);
   });
 });

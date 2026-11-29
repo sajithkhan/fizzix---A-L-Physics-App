@@ -1,10 +1,11 @@
-# ST-01 · Choose app language (Screen 0) — end to end on a real Android build.
+# ST-01 · Choose exam medium (Screen 0, ADR-0018) — end to end on a real Android build.
+# The app's own text is English; the medium picks the language of learning content.
 appId: lk.fizzix.app
-name: ST-01 Choose app language
+name: ST-01 Choose exam medium
 tags:
   - ST-01
 ---
-# AC1: first launch shows the language screen, Tamil selected, English disabled.
+# AC1: first launch shows the medium screen, Tamil selected, English medium disabled.
 # Wipe the app the reliable way: stop it, clear its data, then start it. Starting right
 # after a wipe can take over a minute on the CI emulator, hence the longer wait.
 - stopApp
@@ -15,6 +16,7 @@ tags:
     visible:
       id: language-screen
     timeout: 120000
+- assertVisible: 'Choose your exam medium'
 - assertVisible:
     id: language-option-ta
     selected: true
@@ -24,37 +26,39 @@ tags:
 - assertVisible:
     id: language-option-en
     enabled: false
-- assertVisible: '.*விரைவில்.*'
-- assertVisible: 'தொடர்க'
+- assertVisible: '.*Coming soon.*'
+- assertVisible: 'Continue'
+# A sample question in the Tamil medium.
+- assertVisible: '.*ஆர்முடுகலுடன்.*'
 
-# AC1: tapping English changes nothing.
+# AC1: tapping English medium changes nothing.
 - tapOn:
     id: language-option-en
 - assertVisible:
     id: language-option-ta
     selected: true
 
-# AC2: picking Sinhala switches the preview and the button straight away.
+# AC2: picking Sinhala shows a Sinhala sample question; the UI stays English.
 - tapOn:
     id: language-option-si
 - assertVisible:
     id: language-option-si
     selected: true
-- assertVisible: 'පෙරදසුන'
-- assertVisible: 'ඉදිරියට'
-- assertNotVisible: 'தொடர்க'
+- assertVisible: '.*ත්වරණයකින්.*'
+- assertNotVisible: '.*ஆர்முடுகலுடன்.*'
+- assertVisible: 'Continue'
 
-# AC3: continue saves the choice and moves on to registration, in Sinhala.
+# AC3: continue saves the choice and moves on to registration, in English.
 - tapOn:
     id: language-continue
 - extendedWaitUntil:
     visible:
       id: register-screen
     timeout: 20000
-- assertVisible: 'නව ගිණුම'
+- assertVisible: 'Create account'
 
-# The choice survives an app restart: no language screen the second time. Signed out, the
-# app now opens on login (ST-54), still in Sinhala.
+# The choice survives an app restart: no medium screen the second time. Signed out, the
+# app now opens on login (ST-54).
 - stopApp
 - launchApp
 - extendedWaitUntil:
@@ -63,4 +67,4 @@ tags:
     timeout: 30000
 - assertNotVisible:
     id: language-screen
-- assertVisible: 'නව සිසුවෙක්ද?'
+- assertVisible: 'New here\?'

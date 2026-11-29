@@ -52,7 +52,7 @@ tags:
     visible:
       id: login-error
     timeout: 20000
-- assertVisible: '.*இலக்கம் அல்லது password தவறு.*'
+- assertVisible: '.*Wrong number or password.*'
 
 # AC2: the right password opens home.
 - tapOn:
@@ -89,7 +89,7 @@ tags:
           visible:
             id: login-error
           timeout: 20000
-- assertVisible: '.*15 நிமிடங்களுக்குப் பின்.*'
+- assertVisible: '.*again in 15 minutes.*'
 - tapOn:
     id: login-password
 - inputText: 'physics26'
@@ -98,6 +98,6 @@ tags:
     visible:
       id: login-error
     timeout: 20000
-- assertVisible: '.*15 நிமிடங்களுக்குப் பின்.*'
+- assertVisible: '.*again in 15 minutes.*'
 - assertNotVisible:
     id: home-screen

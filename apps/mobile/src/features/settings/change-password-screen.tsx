@@ -21,7 +21,7 @@ type FieldError =
   | 'mismatch';
 
 /**
- * ST-56 · Screen 9 › "Password மாற்று". Current password + new one twice; no OTP. This
+ * ST-56 · Screen 9 › "Change password". Current password + new one twice; no OTP. This
  * phone stays signed in; other phones are signed out.
  */
 export function ChangePasswordScreen() {

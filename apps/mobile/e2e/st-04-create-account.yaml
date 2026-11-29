@@ -27,7 +27,7 @@ tags:
 - tapOn:
     id: register-phone
 - inputText: '0770000003'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-send-otp
 - extendedWaitUntil:
@@ -35,7 +35,7 @@ tags:
       id: register-verify
     timeout: 20000
 - inputText: '123456'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 
@@ -74,7 +74,7 @@ tags:
 
 # AC3: the username is checked against the server.
 - extendedWaitUntil:
-    visible: '.*username கிடைக்கிறது.*'
+    visible: 'Username available'
     timeout: 10000
 
 - scrollUntilVisible:
@@ -106,13 +106,13 @@ tags:
     element:
       id: account-confirm
     direction: UP
-- assertVisible: '.*பொருந்தவில்லை.*'
+- assertVisible: ".*don't match.*"
 - tapOn:
     id: account-confirm
 - eraseText: 12
 - inputText: 'physics26'
 - pressKey: Enter
-- assertVisible: '.*பொருந்துகின்றன.*'
+- assertVisible: 'Passwords match'
 
 # AC4: the account is created and home opens, signed in.
 - scrollUntilVisible:

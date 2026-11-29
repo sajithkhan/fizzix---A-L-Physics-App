@@ -14,8 +14,8 @@ every later story builds on them.
   in `src/features/<feature>`. Native folders are generated (`expo prebuild`), never edited.
 - **pnpm `node-linker=hoisted`** (`.npmrc`). Expo documents this as the safe layout for
   native builds in a monorepo. There must be exactly one copy of `react-native`.
-- **Text:** i18next + react-i18next. `ta.json` and `si.json` must have identical keys
-  (enforced by `__tests__/i18n-test.ts`). No string literals in screens.
+- **Text:** i18next + react-i18next. No string literals in screens. (Originally Tamil and
+  Sinhala UI files; since ADR-0018 the UI is English, `en.json`.)
 - **Theme:** colour tokens from the design canvas in `src/theme/tokens.ts`, light and dark.
   Brand values (name, IDs, colours) come from `src/brand/brand.json` for white-label builds.
 - **Data before sign-in:** reference data (e.g. languages) is read from Supabase with the

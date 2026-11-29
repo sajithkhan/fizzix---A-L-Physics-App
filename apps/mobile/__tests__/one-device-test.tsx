@@ -13,8 +13,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
 let appStateListener: ((s: AppStateStatus) => void) | null = null;
@@ -31,9 +30,9 @@ beforeEach(async () => {
 
 afterEach(() => jest.restoreAllMocks());
 
-async function open(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function open(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   return { router, ...backend };
@@ -43,7 +42,7 @@ describe('ST-06 AC1+AC2: opening the app after a sign-in elsewhere', () => {
   it('the old phone is signed out and told why', async () => {
     const { router, calls } = await open({ sessionActive: false });
     await waitFor(() => expect(router.getPathname()).toBe('/login'));
-    expect(screen.getByTestId('login-elsewhere')).toHaveTextContent(ta.login.signedOutElsewhere);
+    expect(screen.getByTestId('login-elsewhere')).toHaveTextContent(en.login.signedOutElsewhere);
     expect(calls.rpc).toContainEqual(['session_status', undefined]);
     expect(calls.signOut).toEqual([{ scope: 'local' }]);
     expect(await AsyncStorage.getItem(ACCOUNT_COMPLETE_KEY)).toBeNull();
@@ -84,7 +83,7 @@ describe('ST-06 AC1: coming back to the app', () => {
       appStateListener?.('active');
     });
     await waitFor(() => expect(backend.router.getPathname()).toBe('/login'));
-    expect(screen.getByTestId('login-elsewhere')).toHaveTextContent(ta.login.signedOutElsewhere);
+    expect(screen.getByTestId('login-elsewhere')).toHaveTextContent(en.login.signedOutElsewhere);
     expect(calls.signOut).toEqual([{ scope: 'local' }]);
     expect(analytics.events()).toContainEqual({ name: 'signed_out_elsewhere', props: {} });
   });
@@ -99,11 +98,11 @@ describe('ST-06 AC1: coming back to the app', () => {
   });
 });
 
-describe('ST-06 in Sinhala', () => {
-  it('explains the sign-out in Sinhala', async () => {
+describe('ST-06 for a Sinhala-medium student', () => {
+  it('explains the sign-out in English for Sinhala medium too', async () => {
     await open({ sessionActive: false }, 'si');
     expect(await screen.findByTestId('login-elsewhere')).toHaveTextContent(
-      si.login.signedOutElsewhere,
+      en.login.signedOutElsewhere,
     );
   });
 });

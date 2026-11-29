@@ -29,7 +29,7 @@ tags:
 - tapOn:
     id: register-phone
 - inputText: '0770000004'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-send-otp
 - extendedWaitUntil:
@@ -37,7 +37,7 @@ tags:
       id: register-verify
     timeout: 20000
 - inputText: '123456'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 - extendedWaitUntil:
@@ -89,7 +89,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: account-privacy-link
-- assertVisible: '.*விற்பதில்லை.*'
+- assertVisible: '.*We never sell them.*'
 - scrollUntilVisible:
     element:
       id: account-submit
@@ -99,7 +99,7 @@ tags:
     element:
       id: account-privacy-error
     direction: UP
-- assertVisible: '.*டிக் செய்யுங்கள்.*'
+- assertVisible: '.*Tick the box.*'
 - tapOn:
     id: account-privacy-accept
 - assertNotVisible:

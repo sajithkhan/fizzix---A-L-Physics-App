@@ -16,8 +16,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { getSupabase } from '@/lib/supabase';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 
 const mockedGetSupabase = getSupabase as jest.MockedFunction<typeof getSupabase>;
 
@@ -50,8 +49,8 @@ function fakeAuth(opts: { sendError?: AuthError; verifyError?: AuthError; sessio
   return calls;
 }
 
-async function openRegister(lng: 'ta' | 'si' = 'ta') {
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+async function openRegister(medium: 'ta' | 'si' = 'ta') {
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   const router = await renderRouter('src/app', { initialUrl: '/register' });
   await screen.findByTestId('register-screen');
   return router;
@@ -77,8 +76,8 @@ describe('ST-02 entry', () => {
     fakeAuth({});
     const router = await openRegister();
     expect(router.getPathname()).toBe('/register');
-    expect(screen.getByText(ta.register.title)).toBeOnTheScreen();
-    expect(screen.getByText(ta.register.step)).toBeOnTheScreen();
+    expect(screen.getByText(en.register.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.register.step)).toBeOnTheScreen();
   });
 
   it('a student who verified but has not created an account resumes at account creation', async () => {
@@ -101,7 +100,7 @@ describe('ST-02 AC1: send OTP', () => {
       ]),
     );
     expect(await screen.findByTestId('register-otp')).toBeOnTheScreen();
-    expect(screen.getByText(ta.register.otpLabel)).toBeOnTheScreen();
+    expect(screen.getByText(en.register.otpLabel)).toBeOnTheScreen();
   });
 
   it('does not call the server for a number that is not a Sri Lankan mobile', async () => {
@@ -110,7 +109,7 @@ describe('ST-02 AC1: send OTP', () => {
     await sendOtpTo('011 234 5678');
 
     expect(screen.getByTestId('register-error')).toHaveTextContent(
-      ta.register.errors.phone_not_supported,
+      en.register.errors.phone_not_supported,
     );
     expect(calls.send).toEqual([]);
   });
@@ -132,7 +131,7 @@ describe('ST-02 AC1: send OTP', () => {
     await sendOtpTo('0771234567');
 
     const shown = await screen.findByTestId('register-error');
-    expect(shown).toHaveTextContent(ta.register.errors[code]);
+    expect(shown).toHaveTextContent(en.register.errors[code]);
     expect(shown).not.toHaveTextContent(error.message);
     expect(screen.queryByTestId('register-otp')).toBeNull();
   });
@@ -184,7 +183,7 @@ describe('ST-02 AC3: wrong code and resend', () => {
     await fireEvent.press(screen.getByTestId('register-verify'));
 
     expect(await screen.findByTestId('register-error')).toHaveTextContent(
-      ta.register.errors.otp_invalid,
+      en.register.errors.otp_invalid,
     );
     expect(router.getPathname()).toBe('/register');
   });
@@ -225,14 +224,14 @@ describe('ST-02 AC3: wrong code and resend', () => {
   });
 });
 
-describe('ST-02 in Sinhala', () => {
-  it('shows the screen and errors in Sinhala', async () => {
+describe('ST-02 for a Sinhala-medium student', () => {
+  it('shows the screen and errors in English for Sinhala medium too', async () => {
     fakeAuth({ sendError: { message: 'otp_rate_limited', status: 429 } });
     await openRegister('si');
-    expect(screen.getByText(si.register.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.register.title)).toBeOnTheScreen();
     await sendOtpTo('0771234567');
     expect(await screen.findByTestId('register-error')).toHaveTextContent(
-      si.register.errors.otp_rate_limited,
+      en.register.errors.otp_rate_limited,
     );
   });
 });

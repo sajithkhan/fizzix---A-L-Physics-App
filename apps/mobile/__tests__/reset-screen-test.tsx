@@ -13,13 +13,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function openReset(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function openReset(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ signedOut: true, completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('login-screen');
   await fireEvent.press(screen.getByTestId('login-forgot'));
@@ -48,8 +47,8 @@ describe('ST-55 AC1: the reset screen', () => {
   it('login links to it, and it asks for the number first', async () => {
     const { router } = await openReset();
     expect(router.getPathname()).toBe('/reset');
-    expect(screen.getByText(ta.reset.title)).toBeOnTheScreen();
-    expect(screen.getByText(ta.reset.intro)).toBeOnTheScreen();
+    expect(screen.getByText(en.reset.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.reset.intro)).toBeOnTheScreen();
     expect(screen.getByTestId('reset-phone')).toBeOnTheScreen();
   });
 
@@ -74,7 +73,7 @@ describe('ST-55 AC2: only numbers with an account, resend limits', () => {
     await openReset({ resetRequestErrorCode: 'not_registered' });
     await askForOtp('0779999999');
     expect(await screen.findByTestId('reset-error')).toHaveTextContent(
-      ta.reset.errors.not_registered,
+      en.reset.errors.not_registered,
     );
     expect(screen.queryByTestId('reset-otp')).toBeNull();
   });
@@ -83,7 +82,7 @@ describe('ST-55 AC2: only numbers with an account, resend limits', () => {
     const { calls } = await openReset();
     await askForOtp('12345');
     expect(screen.getByTestId('reset-error')).toHaveTextContent(
-      ta.reset.errors.phone_not_supported,
+      en.reset.errors.phone_not_supported,
     );
     expect(calls.functions).toEqual([]);
   });
@@ -107,7 +106,7 @@ describe('ST-55 AC2: only numbers with an account, resend limits', () => {
     await openReset({ resetRequestErrorCode: 'otp_rate_limited' });
     await askForOtp();
     expect(await screen.findByTestId('reset-error')).toHaveTextContent(
-      ta.reset.errors.otp_rate_limited,
+      en.reset.errors.otp_rate_limited,
     );
   });
 });
@@ -122,7 +121,7 @@ describe('ST-55 AC3: saving the new password', () => {
     expect(calls.verifyOtp).toEqual([{ phone: '+94771111111', token: '123456', type: 'sms' }]);
     expect(calls.functions).toContainEqual(['reset-password', { password: 'newphys27' }]);
     expect(calls.signOut).toEqual([{ scope: 'local' }]);
-    expect(screen.getByTestId('login-reset-done')).toHaveTextContent(ta.login.resetDone);
+    expect(screen.getByTestId('login-reset-done')).toHaveTextContent(en.login.resetDone);
     expect(analytics.events()).toContainEqual({ name: 'password_reset', props: {} });
   });
 
@@ -147,7 +146,7 @@ describe('ST-55 AC3: saving the new password', () => {
     await askForOtp();
     await fillNew('999999');
     await fireEvent.press(screen.getByTestId('reset-save'));
-    expect(await screen.findByTestId('reset-error')).toHaveTextContent(ta.reset.errors.otp_invalid);
+    expect(await screen.findByTestId('reset-error')).toHaveTextContent(en.reset.errors.otp_invalid);
     expect(calls.functions.map(([n]) => n)).toEqual(['reset-request']);
   });
 
@@ -157,11 +156,11 @@ describe('ST-55 AC3: saving the new password', () => {
     await fillNew('123456', 'short1');
     await fireEvent.press(screen.getByTestId('reset-save'));
     expect(screen.getByTestId('reset-password-status')).toHaveTextContent(
-      ta.reset.errors.too_short,
+      en.reset.errors.too_short,
     );
     await fillNew('123456', 'newphys27', 'newphys28');
     await fireEvent.press(screen.getByTestId('reset-save'));
-    expect(screen.getByTestId('reset-confirm-status')).toHaveTextContent(ta.reset.errors.mismatch);
+    expect(screen.getByTestId('reset-confirm-status')).toHaveTextContent(en.reset.errors.mismatch);
     expect(calls.verifyOtp).toEqual([]);
   });
 
@@ -171,7 +170,7 @@ describe('ST-55 AC3: saving the new password', () => {
     await fillNew();
     await fireEvent.press(screen.getByTestId('reset-save'));
     expect(await screen.findByTestId('reset-error')).toHaveTextContent(
-      ta.reset.errors.reset_not_allowed,
+      en.reset.errors.reset_not_allowed,
     );
     expect(screen.getByTestId('reset-phone')).toBeOnTheScreen();
   });
@@ -188,10 +187,10 @@ describe('ST-55 AC3: saving the new password', () => {
   });
 });
 
-describe('ST-55 in Sinhala', () => {
-  it('shows the reset screen in Sinhala', async () => {
+describe('ST-55 for a Sinhala-medium student', () => {
+  it('shows the reset screen in English for Sinhala medium too', async () => {
     await openReset({}, 'si');
-    expect(screen.getByText(si.reset.title)).toBeOnTheScreen();
-    expect(screen.getByTestId('reset-send-otp')).toHaveTextContent(si.reset.sendOtp);
+    expect(screen.getByText(en.reset.title)).toBeOnTheScreen();
+    expect(screen.getByTestId('reset-send-otp')).toHaveTextContent(en.reset.sendOtp);
   });
 });

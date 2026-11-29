@@ -16,13 +16,12 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function openDelete(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function openDelete(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen');
@@ -45,10 +44,10 @@ describe('ST-57 AC1: what is deleted, and password to confirm', () => {
     const { router } = await openDelete();
     expect(router.getPathname()).toBe('/delete-account');
     for (const text of [
-      ta.deleteAccount.deleted1,
-      ta.deleteAccount.deleted2,
-      ta.deleteAccount.deleted3,
-      ta.deleteAccount.kept1,
+      en.deleteAccount.deleted1,
+      en.deleteAccount.deleted2,
+      en.deleteAccount.deleted3,
+      en.deleteAccount.kept1,
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
@@ -61,7 +60,7 @@ describe('ST-57 AC1: what is deleted, and password to confirm', () => {
     await fireEvent.changeText(screen.getByTestId('delete-password'), 'guess1234');
     await fireEvent.press(screen.getByTestId('delete-confirm'));
     expect(await screen.findByTestId('delete-password-status')).toHaveTextContent(
-      ta.deleteAccount.errors.invalid_credentials,
+      en.deleteAccount.errors.invalid_credentials,
     );
     expect(router.getPathname()).toBe('/delete-account');
   });
@@ -83,14 +82,14 @@ describe('ST-57 AC2: deleting', () => {
     expect(calls.signOut).toEqual([{ scope: 'local' }]);
     expect(await AsyncStorage.getItem(ACCOUNT_COMPLETE_KEY)).toBeNull();
     expect(await AsyncStorage.getItem(LOCALE_STORAGE_KEY)).toBe('ta');
-    expect(screen.getByTestId('login-deleted')).toHaveTextContent(ta.login.accountDeleted);
+    expect(screen.getByTestId('login-deleted')).toHaveTextContent(en.login.accountDeleted);
     expect(analytics.events()).toContainEqual({ name: 'account_deleted', props: {} });
   });
 
   it('says when the rest is gone (within 30 days) and what is kept', async () => {
     await openDelete();
-    expect(screen.getByText(ta.deleteAccount.when)).toBeOnTheScreen();
-    expect(screen.getByText(ta.deleteAccount.keptHeading)).toBeOnTheScreen();
+    expect(screen.getByText(en.deleteAccount.when)).toBeOnTheScreen();
+    expect(screen.getByText(en.deleteAccount.keptHeading)).toBeOnTheScreen();
   });
 
   it('offline: nothing happens and the student is told', async () => {
@@ -98,7 +97,7 @@ describe('ST-57 AC2: deleting', () => {
     await fireEvent.changeText(screen.getByTestId('delete-password'), 'physics26');
     await fireEvent.press(screen.getByTestId('delete-confirm'));
     expect(await screen.findByTestId('delete-error')).toHaveTextContent(
-      ta.deleteAccount.errors.network,
+      en.deleteAccount.errors.network,
     );
   });
 });
@@ -106,7 +105,7 @@ describe('ST-57 AC2: deleting', () => {
 describe('ST-57 AC3: Google Play subscription', () => {
   it('says the subscription is not cancelled and links to Google Play subscriptions', async () => {
     await openDelete();
-    expect(screen.getByText(ta.deleteAccount.play)).toBeOnTheScreen();
+    expect(screen.getByText(en.deleteAccount.play)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('delete-play-link'));
     expect(openURL).toHaveBeenCalledWith(
       'https://play.google.com/store/account/subscriptions?package=lk.fizzix.app',
@@ -114,10 +113,10 @@ describe('ST-57 AC3: Google Play subscription', () => {
   });
 });
 
-describe('ST-57 in Sinhala', () => {
-  it('shows the screen in Sinhala', async () => {
+describe('ST-57 for a Sinhala-medium student', () => {
+  it('shows the screen in English for Sinhala medium too', async () => {
     await openDelete({}, 'si');
-    expect(screen.getByText(si.deleteAccount.play)).toBeOnTheScreen();
-    expect(screen.getByTestId('delete-confirm')).toHaveTextContent(si.deleteAccount.confirm);
+    expect(screen.getByText(en.deleteAccount.play)).toBeOnTheScreen();
+    expect(screen.getByTestId('delete-confirm')).toHaveTextContent(en.deleteAccount.confirm);
   });
 });

@@ -31,8 +31,9 @@ white-label. When unsure, choose the safer and simpler option and say why.
    (unit/API), frontend (component), end-to-end (Maestro for the app, Playwright for web).
 3. Build backend, then frontend, until all tests pass.
 4. CI must be fully green before merge. A red check means the story is not done.
-5. Every story also meets the Definition of Done in the tech stack doc (both languages, both
-   themes, loading/empty/offline/error states, analytics, security rules).
+5. Every story also meets the Definition of Done in the tech stack doc (English UI, content
+   in both mediums, both themes, loading/empty/offline/error states, analytics, security
+   rules).
 
 ## Security rules (never break these)
 
@@ -60,7 +61,10 @@ white-label. When unsure, choose the safer and simpler option and say why.
 
 - Nothing brand- or subject-specific is hard-coded: app name, colours, subject and language
   come from `brand_config`, `subjects`, `locales` and translation files (white-label ready).
-- All user-facing text exists in Tamil (`ta`) and Sinhala (`si`). No hard-coded strings.
+- The app's own text (buttons, instructions, errors) is English, short and plain, from
+  `apps/mobile/src/i18n/en.json`. No hard-coded strings. Learning content (questions,
+  answers, explanations, audio, AI-generated MCQs) is in the student's exam medium, Tamil
+  (`ta`) or Sinhala (`si`), and comes from the server (ADR-0018).
 - IDs are UUIDs. Timestamps are `timestamptz`; the business day is Asia/Colombo.
 - Content is versioned: edits create a new `question_versions` row; attempts reference the
   version the student saw.

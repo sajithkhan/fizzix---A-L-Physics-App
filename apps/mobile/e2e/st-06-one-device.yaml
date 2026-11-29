@@ -28,7 +28,7 @@ tags:
     visible:
       id: login-elsewhere
     timeout: 30000
-- assertVisible: '.*வேறொரு phone-இல் உள்நுழைந்ததால்.*'
+- assertVisible: '.*used on another phone.*'
 
 # It stays signed out after a restart.
 - stopApp

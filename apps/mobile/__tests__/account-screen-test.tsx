@@ -17,11 +17,10 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { fakeBackend } from '../test-utils/fake-backend';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 
-async function open(lng: 'ta' | 'si' = 'ta') {
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+async function open(medium: 'ta' | 'si' = 'ta') {
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('account-screen');
   return router;
@@ -71,8 +70,8 @@ describe('ST-04 AC1: the account screen', () => {
     }
     for (const year of [2026, 2027, 2028])
       expect(screen.getByTestId(`account-year-${year}`)).toBeOnTheScreen();
-    expect(screen.getByTestId('account-stream-bio')).toHaveTextContent(ta.account.streams.bio);
-    expect(screen.getByTestId('account-stream-maths')).toHaveTextContent(ta.account.streams.maths);
+    expect(screen.getByTestId('account-stream-bio')).toHaveTextContent(en.account.streams.bio);
+    expect(screen.getByTestId('account-stream-maths')).toHaveTextContent(en.account.streams.maths);
   });
 
   it('exam years come from the server so the admin can change them', async () => {
@@ -92,9 +91,9 @@ describe('ST-04 AC1: the account screen', () => {
 
 describe('ST-04 AC2: password rules', () => {
   it.each([
-    ['phys26', ta.account.errors.too_short],
-    ['physicsss', ta.account.errors.needs_digit],
-    ['12345678', ta.account.errors.needs_letter],
+    ['phys26', en.account.errors.too_short],
+    ['physicsss', en.account.errors.needs_digit],
+    ['12345678', en.account.errors.needs_letter],
   ])('"%s" is refused with a clear message', async (pw, message) => {
     const { calls } = fakeBackend({});
     await open();
@@ -110,11 +109,11 @@ describe('ST-04 AC2: password rules', () => {
     await fillValid({ confirm: 'physics27' });
     await fireEvent.press(screen.getByTestId('account-submit'));
     expect(screen.getByTestId('account-confirm-status')).toHaveTextContent(
-      ta.account.errors.mismatch,
+      en.account.errors.mismatch,
     );
 
     await fireEvent.changeText(screen.getByTestId('account-confirm'), 'physics26');
-    expect(screen.getByTestId('account-confirm-status')).toHaveTextContent(ta.account.match);
+    expect(screen.getByTestId('account-confirm-status')).toHaveTextContent(en.account.match);
   });
 
   it('the eye button shows and hides the password', async () => {
@@ -133,7 +132,7 @@ describe('ST-04 AC3: unique username', () => {
     await fireEvent.changeText(screen.getByTestId('account-username'), 'arjun_27');
     await waitFor(() =>
       expect(screen.getByTestId('account-username-status')).toHaveTextContent(
-        ta.account.errors.username_taken,
+        en.account.errors.username_taken,
       ),
     );
   });
@@ -144,7 +143,7 @@ describe('ST-04 AC3: unique username', () => {
     await fireEvent.changeText(screen.getByTestId('account-username'), 'arjun_27');
     await waitFor(() =>
       expect(screen.getByTestId('account-username-status')).toHaveTextContent(
-        ta.account.usernameAvailable,
+        en.account.usernameAvailable,
       ),
     );
   });
@@ -156,7 +155,7 @@ describe('ST-04 AC3: unique username', () => {
     await fireEvent.press(screen.getByTestId('account-submit'));
     await waitFor(() =>
       expect(screen.getByTestId('account-username-status')).toHaveTextContent(
-        ta.account.errors.username_taken,
+        en.account.errors.username_taken,
       ),
     );
     expect(router.getPathname()).toBe('/account-setup');
@@ -168,7 +167,7 @@ describe('ST-04 AC3: unique username', () => {
     await fillValid({ username: 'ar' });
     await fireEvent.press(screen.getByTestId('account-submit'));
     expect(screen.getByTestId('account-username-status')).toHaveTextContent(
-      ta.account.errors.invalid_username,
+      en.account.errors.invalid_username,
     );
     expect(calls.rpc.filter(([n]) => n === 'save_account_details')).toEqual([]);
   });
@@ -201,7 +200,7 @@ describe('ST-04 AC4: create the account', () => {
     expect(calls.functions).toEqual([['set-password', { password: 'physics26' }]]);
     // Setting the password ends the OTP session; the fresh one from the server is kept.
     expect(calls.setSession).toEqual([{ access_token: 'at1', refresh_token: 'rt1' }]);
-    expect(screen.getByText(ta.home.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.home.title)).toBeOnTheScreen();
   });
 
   it('records account_created with exam year and stream only, never the name or username', async () => {
@@ -224,7 +223,7 @@ describe('ST-04 AC4: create the account', () => {
     await fireEvent.press(screen.getByTestId('account-submit'));
     await waitFor(() =>
       expect(screen.getByTestId('account-password-status')).toHaveTextContent(
-        ta.account.errors.weak_password,
+        en.account.errors.weak_password,
       ),
     );
   });
@@ -237,7 +236,7 @@ describe('ST-04 AC4: create the account', () => {
     await fillValid();
     await fireEvent.press(screen.getByTestId('account-submit'));
     const shown = await screen.findByTestId('account-error');
-    expect(shown).toHaveTextContent(ta.account.errors.internal);
+    expect(shown).toHaveTextContent(en.account.errors.internal);
     expect(shown).not.toHaveTextContent(/relation/);
   });
 
@@ -246,16 +245,16 @@ describe('ST-04 AC4: create the account', () => {
     await open();
     await fireEvent.changeText(screen.getByTestId('account-name'), 'Arjun');
     await fireEvent.press(screen.getByTestId('account-submit'));
-    expect(screen.getByText(ta.account.errors.invalid_exam_year)).toBeOnTheScreen();
-    expect(screen.getByText(ta.account.errors.invalid_stream)).toBeOnTheScreen();
+    expect(screen.getByText(en.account.errors.invalid_exam_year)).toBeOnTheScreen();
+    expect(screen.getByText(en.account.errors.invalid_stream)).toBeOnTheScreen();
   });
 });
 
-describe('ST-04 in Sinhala', () => {
-  it('shows the screen in Sinhala', async () => {
+describe('ST-04 for a Sinhala-medium student', () => {
+  it('shows the screen in English for Sinhala medium too', async () => {
     fakeBackend({});
     await open('si');
-    expect(screen.getByText(si.account.title)).toBeOnTheScreen();
-    expect(screen.getByTestId('account-submit')).toHaveTextContent(si.account.submit);
+    expect(screen.getByText(en.account.title)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-submit')).toHaveTextContent(en.account.submit);
   });
 });

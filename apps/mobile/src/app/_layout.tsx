@@ -20,16 +20,16 @@ export default function RootLayout() {
 
   useEffect(() => {
     let active = true;
-    void loadSavedLocale().then(async (locale) => {
+    // The saved value is the exam medium (content language); the UI is always English.
+    void loadSavedLocale().then((locale) => {
       if (!active) return;
-      if (locale) await i18n.changeLanguage(locale);
       setSaved(locale);
       setReady(true);
     });
     return () => {
       active = false;
     };
-  }, [i18n]);
+  }, []);
 
   const localeState = useMemo(() => ({ saved, setSaved }), [saved]);
 

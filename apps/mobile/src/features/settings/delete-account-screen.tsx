@@ -12,7 +12,7 @@ import { radius, space, useTheme } from '@/theme';
 import { deleteAccount, PLAY_SUBSCRIPTIONS_URL, type DeleteAccountError } from './delete-account';
 
 /**
- * ST-57 · Screen 9 › "கணக்கை நீக்கு". Says what is deleted and what is kept, reminds that a
+ * ST-57 · Screen 9 › "Delete account". Says what is deleted and what is kept, reminds that a
  * Google Play subscription must be cancelled in Google Play, and asks for the password.
  */
 export function DeleteAccountScreen() {

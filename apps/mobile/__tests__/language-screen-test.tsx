@@ -1,20 +1,20 @@
 /**
- * ST-01 · Choose app language (Screen 0)
+ * ST-01 · Choose exam medium (Screen 0), updated by ADR-0018
  *
- * AC1 Given first launch, when the app opens, then the language screen shows Tamil and
- *     Sinhala, with English marked "விரைவில்" and disabled.
- * AC2 When I pick a language, then the preview text and the continue button switch to that
- *     language straight away.
+ * AC1 Given first launch, when the app opens, then the screen shows Tamil and Sinhala
+ *     medium, with English medium marked "Coming soon" and disabled. The app's own text is
+ *     English whatever the medium.
+ * AC2 When I pick a medium, a sample question in that medium shows straight away.
  * AC3 The choice is saved to my profile and filters all questions, explanations and audio to
- *     that language. (Filtering is enforced on the server: supabase/tests/50_locales.test.sql.)
+ *     that medium. (Filtering is enforced on the server: supabase/tests/50_locales.test.sql.)
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { getSupabase } from '@/lib/supabase';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
+import samples from '@/i18n/content/medium-samples.json';
 
 const mockedGetSupabase = getSupabase as jest.MockedFunction<typeof getSupabase>;
 
@@ -75,7 +75,7 @@ describe('ST-01 first launch', () => {
 
     const english = screen.getByTestId('language-option-en');
     expect(english).toBeDisabled();
-    expect(english).toHaveTextContent(/விரைவில்/);
+    expect(english).toHaveTextContent(new RegExp(en.language.comingSoon));
   });
 
   it('AC1: Tamil is selected by default', async () => {
@@ -84,25 +84,26 @@ describe('ST-01 first launch', () => {
     expect(screen.getByTestId('language-option-si')).not.toBeSelected();
   });
 
-  it('shows the title in both languages so either student can read it', async () => {
+  it('the screen itself is in English, whatever the medium', async () => {
     await renderRouter('src/app', { initialUrl: '/language' });
-    expect(await screen.findByText(ta.language.title)).toBeOnTheScreen();
-    expect(screen.getByText(si.language.title)).toBeOnTheScreen();
+    expect(await screen.findByText(en.language.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.language.subtitle)).toBeOnTheScreen();
+    expect(screen.getByTestId('language-option-ta')).toHaveTextContent(
+      new RegExp(en.language.medium.ta),
+    );
   });
 });
 
 describe('ST-01 picking a language', () => {
-  it('AC2: picking Sinhala switches the preview and the continue button straight away', async () => {
+  it('AC2: picking Sinhala shows a Sinhala sample question; the UI stays English', async () => {
     await renderRouter('src/app', { initialUrl: '/language' });
-    expect(await screen.findByText(ta.language.previewText)).toBeOnTheScreen();
-    expect(screen.getByTestId('language-continue')).toHaveTextContent(ta.language.continue);
+    expect(await screen.findByTestId('language-sample')).toHaveTextContent(samples.ta);
 
     await fireEvent.press(screen.getByTestId('language-option-si'));
 
     expect(screen.getByTestId('language-option-si')).toBeSelected();
-    expect(screen.getByText(si.language.previewText)).toBeOnTheScreen();
-    expect(screen.getByTestId('language-continue')).toHaveTextContent(si.language.continue);
-    expect(screen.queryByText(ta.language.previewText)).toBeNull();
+    expect(screen.getByTestId('language-sample')).toHaveTextContent(samples.si);
+    expect(screen.getByTestId('language-continue')).toHaveTextContent(en.language.continue);
   });
 
   it('AC1: pressing English does nothing', async () => {
@@ -118,7 +119,7 @@ describe('ST-01 picking a language', () => {
 
     await waitFor(() => expect(router.getPathname()).toBe('/register'));
     expect(await AsyncStorage.getItem(LOCALE_STORAGE_KEY)).toBe('si');
-    expect(await screen.findByText(si.register.title)).toBeOnTheScreen();
+    expect(await screen.findByText(en.register.title)).toBeOnTheScreen();
   });
 
   it('AC3: when signed in, continue also saves the choice to the profile', async () => {
@@ -157,7 +158,7 @@ describe('ST-01 returning student', () => {
 
     // Signed out on a later open: the login screen (ST-54), which links to sign-up.
     await waitFor(() => expect(router.getPathname()).toBe('/login'));
-    expect(await screen.findByText(si.login.newStudent)).toBeOnTheScreen();
+    expect(await screen.findByText(en.login.newStudent)).toBeOnTheScreen();
   });
 
   it('ignores a corrupted saved value and asks again', async () => {

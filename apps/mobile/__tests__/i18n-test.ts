@@ -1,9 +1,9 @@
 /**
- * Definition of Done: every user-facing string exists in Tamil and Sinhala.
- * Fails if a key is added to one language and forgotten in the other.
+ * ADR-0018 · the app's own text is English: short, plain and complete. Learning content
+ * (questions, explanations, audio) comes in the student's medium from the server, not from
+ * these files.
  */
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 
 type Tree = { [key: string]: string | Tree };
 
@@ -16,42 +16,43 @@ function flatten(tree: Tree, prefix = ''): Record<string, string> {
   }, {});
 }
 
-const taFlat = flatten(ta as Tree);
-const siFlat = flatten(si as Tree);
+const strings = Object.entries(flatten(en as Tree));
+const withoutVars = (s: string) => s.replace(/{{\s*\w+\s*}}/g, '');
 
-describe('translations', () => {
-  it('Tamil and Sinhala have exactly the same keys', () => {
-    expect(Object.keys(siFlat).sort()).toEqual(Object.keys(taFlat).sort());
-  });
-
-  it.each(Object.entries({ ta: taFlat, si: siFlat }))('%s has no empty strings', (_lng, flat) => {
-    for (const [key, value] of Object.entries(flat)) {
+describe('UI text (ADR-0018)', () => {
+  it('has no empty strings', () => {
+    for (const [key, value] of strings) {
       expect({ key, empty: value.trim() === '' }).toEqual({ key, empty: false });
     }
   });
 
-  it('interpolation placeholders match between languages', () => {
-    const vars = (s: string) => (s.match(/{{\s*\w+\s*}}/g) ?? []).sort();
-    for (const key of Object.keys(taFlat)) {
-      expect({ key, vars: vars(siFlat[key] ?? '') }).toEqual({
-        key,
-        vars: vars(taFlat[key] ?? ''),
-      });
+  it('is English: no Tamil or Sinhala script in the app UI', () => {
+    const script = /[஀-௿඀-෿]/;
+    for (const [key, value] of strings) {
+      expect({ key, local: script.test(value) }).toEqual({ key, local: false });
+    }
+  });
+
+  it('is short: no string longer than 160 characters', () => {
+    for (const [key, value] of strings) {
+      expect({ key, long: withoutVars(value).length > 160 }).toEqual({ key, long: false });
     }
   });
 });
 
 /**
- * ST-59 AC4 · errors use plain words, never codes. No translation may contain an error code
+ * ST-59 AC4 · errors use plain words, never codes. No string may contain an error code
  * (snake_case), an HTTP status, or technical words a student should never see.
  */
 describe('plain words (ST-59)', () => {
   const technical =
     /\b[a-z]+_[a-z_]+\b|\b[45]\d\d\b|\b(error|exception|null|undefined|sql|http|jwt|token)\b/i;
-  it.each(Object.entries({ ta: taFlat, si: siFlat }))('%s has no codes or jargon', (_lng, flat) => {
-    for (const [key, value] of Object.entries(flat)) {
-      const text = value.replace(/{{\s*\w+\s*}}/g, '');
-      expect({ key, technical: technical.test(text) }).toEqual({ key, technical: false });
+  it('has no codes or jargon', () => {
+    for (const [key, value] of strings) {
+      expect({ key, technical: technical.test(withoutVars(value)) }).toEqual({
+        key,
+        technical: false,
+      });
     }
   });
 });

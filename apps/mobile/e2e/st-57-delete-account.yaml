@@ -13,7 +13,7 @@ tags:
       NAME: 'Sara Ali'
       USERNAME: 'sara_e2e'
 
-# AC1: Settings › "கணக்கை நீக்கு" explains what is deleted and asks for the password.
+# AC1: Settings › "Delete account" explains what is deleted and asks for the password.
 - tapOn:
     id: home-settings
 - scrollUntilVisible:
@@ -25,12 +25,12 @@ tags:
     visible:
       id: delete-account-screen
     timeout: 20000
-- assertVisible: '.*பயிற்சி முடிவுகள்.*'
-- assertVisible: '.*payment பதிவுகள் மட்டும்.*'
-- assertVisible: '.*30 நாட்களுக்குள்.*'
+- assertVisible: '.*Practice results.*'
+- assertVisible: '.*Only payment records.*'
+- assertVisible: '.*within 30 days.*'
 
 # AC3: the Play subscription note and link (not opened: it leaves the app).
-- assertVisible: '.*Google Play சந்தா தானாக ரத்தாகாது.*'
+- assertVisible: ".*doesn't cancel by itself.*"
 - assertVisible:
     id: delete-play-link
 
@@ -66,7 +66,7 @@ tags:
     visible:
       id: login-deleted
     timeout: 30000
-- assertVisible: 'உங்கள் கணக்கு நீக்கப்பட்டது.'
+- assertVisible: 'Your account was deleted.'
 
 # The account is really gone: the password no longer logs in...
 - tapOn:
@@ -81,7 +81,7 @@ tags:
     visible:
       id: login-error
     timeout: 20000
-- assertVisible: '.*இலக்கம் அல்லது password தவறு.*'
+- assertVisible: '.*Wrong number or password.*'
 
 # ...and the number can sign up again from the start (no "already registered").
 - tapOn:
@@ -93,7 +93,7 @@ tags:
 - tapOn:
     id: register-phone
 - inputText: '0770000012'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-send-otp
 - extendedWaitUntil:
@@ -101,7 +101,7 @@ tags:
       id: register-verify
     timeout: 20000
 - inputText: '123456'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 - extendedWaitUntil:

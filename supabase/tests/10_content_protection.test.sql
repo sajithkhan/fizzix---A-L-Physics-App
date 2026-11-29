@@ -10,7 +10,7 @@ insert into auth.users (id, phone) values
   ('22222222-2222-2222-2222-222222222222', '+94770000002');
 
 insert into public.units (id, subject_id, position, names)
-select 'a0000000-0000-0000-0000-000000000001', s.id, 1, '{"ta":"பொறிமுறை","si":"යාන්ත්‍ර විද්‍යාව"}'
+select 'a0000000-0000-0000-0000-000000000001', s.id, 99, '{"ta":"பொறிமுறை","si":"යාන්ත්‍ර විද්‍යාව"}'
 from public.subjects s where s.slug = 'physics';
 
 insert into public.questions (id, subject_id, unit_id, locale_code, difficulty, source)

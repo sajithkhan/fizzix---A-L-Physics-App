@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { unitName, type MyTarget } from '@fizzix/shared';
+import { Screen } from '@/components/screen';
+import { TextButton } from '@/components/text-button';
+import { EmptyState } from '@/components/empty-state';
+import { ErrorMessage } from '@/components/error-message';
+import { SkeletonBlock } from '@/components/skeleton';
+import { useLocaleState } from '@/features/language/locale-context';
+import { loadMyProfile } from '@/features/settings/profile';
+import { analytics } from '@/lib/analytics';
+import type { LoadError } from '@/lib/errors';
+import { radius, space, useTheme, type Palette } from '@/theme';
+import { AddUnitSheet } from './add-unit-sheet';
+import { addTarget, loadMyTargets, loadUnits, type AddTargetError, type Unit } from './targets';
+
+type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { status: 'ready' };
+
+/**
+ * Screen 2 · Home. ST-08: "My units" with an Add button; a bottom sheet adds a unit with a
+ * daily target, which then shows as a selected chip. Chips scroll sideways (ST-10). The
+ * dashboard (ST-09/10), streak (ST-12) and tab bar arrive with their own stories.
+ */
+export function HomeScreen() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { saved } = useLocaleState();
+  const medium = saved ?? 'ta';
+
+  const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [targets, setTargets] = useState<MyTarget[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [name, setName] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<AddTargetError | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoad({ status: 'loading' });
+    const [mine, all] = await Promise.all([loadMyTargets(), loadUnits()]);
+    if (!mine.ok || !all.ok) {
+      setLoad({ status: 'error', error: !mine.ok ? mine.error : !all.ok ? all.error : 'internal' });
+      return;
+    }
+    setTargets(mine.targets);
+    setUnits(all.units);
+    setLoad({ status: 'ready' });
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    void loadMyProfile().then((p) => setName(p.name));
+  }, [refresh]);
+
+  const available = useMemo(() => {
+    const added = new Set(targets.map((tg) => tg.unitId));
+    return units.filter((u) => !added.has(u.id));
+  }, [targets, units]);
+
+  const openSheet = () => {
+    setAddError(null);
+    setSheetOpen(true);
+  };
+
+  const onAdd = async (unitId: string, target: number) => {
+    if (adding) return;
+    setAdding(true);
+    setAddError(null);
+    const result = await addTarget(unitId, target);
+    if (!result.ok) {
+      setAdding(false);
+      setAddError(result.error);
+      analytics.track('target_add_failed', { reason: result.error });
+      return;
+    }
+    const position = units.find((u) => u.id === unitId)?.position ?? 0;
+    analytics.track('target_added', { unit_position: position, target });
+    const mine = await loadMyTargets();
+    // The add succeeded even if the reload fails: show it now, the next open reloads.
+    setTargets((current) =>
+      mine.ok
+        ? mine.targets
+        : current.concat([
+            {
+              unitId,
+              position,
+              names: units.find((u) => u.id === unitId)?.names ?? {},
+              target,
+              done: 0,
+            },
+          ]),
+    );
+    setSelected(unitId);
+    setAdding(false);
+    setSheetOpen(false);
+  };
+
+  const totalDone = targets.reduce((sum, tg) => sum + tg.done, 0);
+  const totalTarget = targets.reduce((sum, tg) => sum + tg.target, 0);
+
+  return (
+    <Screen testID="home-screen">
+      <View style={styles.greeting}>
+        <Text accessibilityRole="header" style={[styles.hello, { color: colors.text }]}>
+          {name ? t('home.greeting', { name }) : t('home.greetingNoName')}
+        </Text>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {t('home.myUnits')}
+            {load.status === 'ready' ? (
+              <Text
+                style={[styles.count, { color: colors.textMuted }]}
+              >{` (${targets.length})`}</Text>
+            ) : null}
+          </Text>
+          <Pressable
+            testID="home-add"
+            accessibilityRole="button"
+            accessibilityLabel={t('home.addA11y')}
+            accessibilityState={{ disabled: load.status !== 'ready' }}
+            disabled={load.status !== 'ready'}
+            onPress={openSheet}
+            style={[
+              styles.addButton,
+              { backgroundColor: colors.primary },
+              load.status !== 'ready' && styles.dim,
+            ]}
+          >
+            <Text
+              style={[styles.addText, { color: colors.onPrimary }]}
+            >{`+ ${t('home.add')}`}</Text>
+          </Pressable>
+        </View>
+
+        {load.status === 'loading' ? (
+          <View
+            testID="home-loading"
+            accessible
+            accessibilityLabel={t('common.loading')}
+            style={styles.chips}
+          >
+            {[0, 1, 2].map((i) => (
+              <SkeletonBlock key={i} width={110} height={64} />
+            ))}
+          </View>
+        ) : load.status === 'error' ? (
+          <ErrorMessage
+            testID="home-error"
+            message={t(`home.errors.${load.error}`)}
+            actionLabel={t('states.retry')}
+            onAction={() => void refresh()}
+          />
+        ) : targets.length === 0 ? (
+          <EmptyState
+            testID="home-empty"
+            title={t('home.emptyTitle')}
+            body={t('home.emptyBody')}
+            actionLabel={t('home.emptyAction')}
+            onAction={openSheet}
+          />
+        ) : (
+          <ScrollView
+            testID="home-chips"
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            <Chip
+              testID="chip-all"
+              name={t('home.all')}
+              done={totalDone}
+              target={totalTarget}
+              selected={selected === null}
+              onPress={() => setSelected(null)}
+              colors={colors}
+            />
+            {targets.map((tg) => (
+              <Chip
+                key={tg.unitId}
+                testID={`chip-unit-${tg.position}`}
+                name={unitName(tg.names, medium, tg.position)}
+                done={tg.done}
+                target={tg.target}
+                selected={selected === tg.unitId}
+                onPress={() => setSelected((s) => (s === tg.unitId ? null : tg.unitId))}
+                colors={colors}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
+
+      <View style={styles.footer}>
+        <TextButton
+          testID="home-settings"
+          label={t('home.settingsLink')}
+          onPress={() => router.push('/settings')}
+        />
+      </View>
+
+      <AddUnitSheet
+        visible={sheetOpen}
+        units={available}
+        medium={medium}
+        busy={adding}
+        error={addError}
+        onAdd={(unitId, target) => void onAdd(unitId, target)}
+        onClose={() => setSheetOpen(false)}
+      />
+    </Screen>
+  );
+}
+
+function Chip(props: {
+  testID: string;
+  name: string;
+  done: number;
+  target: number;
+  selected: boolean;
+  onPress(): void;
+  colors: Palette;
+}) {
+  const { t } = useTranslation();
+  const { testID, name, done, target, selected, onPress, colors } = props;
+  const pct = target > 0 ? Math.min(100, Math.round((done / target) * 100)) : 0;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={t('home.chipA11y', { name, done, target })}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary, borderWidth: 2 }
+          : { backgroundColor: colors.surface, borderColor: colors.inputBorder, borderWidth: 1 },
+      ]}
+    >
+      <Text style={[styles.chipName, { color: selected ? colors.onPrimary : colors.text }]}>
+        {name}
+      </Text>
+      <Text style={[styles.chipCount, { color: selected ? colors.onPrimary : colors.textMuted }]}>
+        {t('home.chipProgress', { done, target })}
+      </Text>
+      <View
+        style={[
+          styles.track,
+          { backgroundColor: selected ? 'rgba(255,255,255,0.3)' : colors.surfaceBorder },
+        ]}
+      >
+        <View
+          style={[
+            styles.fill,
+            { width: `${pct}%`, backgroundColor: selected ? colors.accent : colors.primary },
+          ]}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  greeting: { gap: 2 },
+  hello: { fontSize: 22, fontWeight: '700' },
+  section: { gap: space.md },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontSize: 16, fontWeight: '700' },
+  count: { fontSize: 13, fontWeight: '500' },
+  addButton: {
+    height: 40,
+    paddingHorizontal: space.md,
+    borderRadius: radius.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: { fontSize: 14, fontWeight: '700' },
+  dim: { opacity: 0.5 },
+  chips: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  chip: {
+    minHeight: 64,
+    minWidth: 96,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    justifyContent: 'center',
+    gap: 3,
+  },
+  chipName: { fontSize: 14, fontWeight: '700' },
+  chipCount: { fontSize: 12 },
+  track: { height: 4, borderRadius: radius.pill, overflow: 'hidden', minWidth: 56 },
+  fill: { height: 4, borderRadius: radius.pill },
+  footer: { marginTop: 'auto', alignItems: 'center' },
+});

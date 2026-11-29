@@ -173,9 +173,41 @@
     }
   },
   "home": {
-    "title": "You're all set!",
-    "body": "Your home screen (daily targets, practice) is coming soon.",
-    "settingsLink": "Settings"
+    "greeting": "Hi, {{name}}",
+    "greetingNoName": "Hi there",
+    "myUnits": "My units",
+    "add": "Add",
+    "addA11y": "Add a unit",
+    "all": "All",
+    "chipProgress": "{{done}} / {{target}}",
+    "chipA11y": "{{name}}, {{done}} of {{target}} done today",
+    "emptyTitle": "No units yet",
+    "emptyBody": "Add a unit and set how many MCQs you'll do in it each day.",
+    "emptyAction": "Add a unit",
+    "settingsLink": "Settings",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load your units. Try again."
+    },
+    "sheet": {
+      "title": "Add a unit",
+      "close": "Close",
+      "pickLabel": "1. Pick a unit",
+      "countLabel": "2. MCQs per day",
+      "decrease": "Fewer",
+      "increase": "More",
+      "countA11y": "{{count}} MCQs a day",
+      "submit": "Add target",
+      "allAdded": "You've added every unit.",
+      "errors": {
+        "target_exists": "You've already added this unit.",
+        "invalid_target": "Pick 5 to 200, in steps of 5.",
+        "unknown_unit": "That unit isn't available. Pick another.",
+        "session_expired": "Your session timed out. Log in again.",
+        "network": "No internet connection. Check it and try again.",
+        "internal": "Something went wrong. Try again."
+      }
+    }
   },
   "settings": {
     "title": "Settings",

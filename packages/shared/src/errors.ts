@@ -1,6 +1,6 @@
 /**
  * Error codes the backend may return. Clients map these to translated messages
- * (`errors.<code>` in the ta/si translation files). Never show raw server text to users.
+ * (`errors.<code>` in the app's en.json). Never show raw server text to users.
  */
 export const ERROR_CODES = [
   'not_authenticated',
@@ -39,6 +39,8 @@ export const ERROR_CODES = [
   'rate_limited',
   'premium_required',
   'answer_key_missing',
+  'invalid_target',
+  'target_exists',
   'internal',
 ] as const;
 
@@ -82,6 +84,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   premium_required: 402,
   answer_key_missing: 500,
+  invalid_target: 400,
+  target_exists: 409,
   internal: 500,
 };
 

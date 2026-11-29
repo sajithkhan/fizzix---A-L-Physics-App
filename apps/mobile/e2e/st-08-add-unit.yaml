@@ -1,0 +1,67 @@
+# ST-08 · Add a unit with a daily target (Screen 2, Home) — end to end against a local
+# Supabase. Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day
+# and checks it shows as a selected chip, and is still there after a restart (saved on the
+# server). Unit names are learning content, so they show in the Tamil medium.
+appId: lk.fizzix.app
+name: ST-08 Add a unit with a daily target
+tags:
+  - ST-08
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000013'
+      NAME: 'Kavin Raj'
+      USERNAME: 'kavin_e2e'
+
+# No units yet: the empty state says what to do next.
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 20000
+- assertVisible: 'No units yet'
+
+# AC1: Add opens the sheet with every unit; Add target is disabled until a unit is picked.
+- tapOn:
+    id: home-add
+- extendedWaitUntil:
+    visible:
+      id: add-sheet
+    timeout: 10000
+- assertVisible: 'பொறிமுறை'
+- assertVisible:
+    id: add-submit
+    enabled: false
+
+# AC2: pick Mechanics and go from the default 10 to 15.
+- tapOn:
+    id: add-unit-2
+- tapOn:
+    id: add-inc
+- assertVisible:
+    id: add-count
+    text: '.*15.*'
+
+# AC3: the unit appears as a selected chip with its target.
+- tapOn:
+    id: add-submit
+- extendedWaitUntil:
+    visible:
+      id: chip-unit-2
+    timeout: 20000
+- assertNotVisible:
+    id: add-sheet
+- assertVisible:
+    id: chip-unit-2
+    selected: true
+- assertVisible:
+    id: chip-unit-2
+    text: '.*பொறிமுறை, 0 of 15 done today.*'
+
+# Saved on the server: still there after a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: chip-unit-2
+    timeout: 30000

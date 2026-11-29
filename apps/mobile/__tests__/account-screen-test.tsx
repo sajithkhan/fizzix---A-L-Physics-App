@@ -181,26 +181,28 @@ describe('ST-04 AC4: create the account', () => {
     await fireEvent.press(screen.getByTestId('account-submit'));
 
     await waitFor(() => expect(router.getPathname()).toBe('/home'));
-    expect(calls.rpc.filter(([n]) => n !== 'username_available' && n !== 'session_status')).toEqual(
+    expect(
+      calls.rpc.filter(
+        ([n]) => !['username_available', 'session_status', 'my_targets'].includes(n),
+      ),
+    ).toEqual([
       [
-        [
-          'save_account_details',
-          {
-            p_display_name: 'Arjun Kumar',
-            p_username: 'arjun_27',
-            p_exam_year: 2027,
-            p_stream: 'bio',
-            p_school: 'Jaffna Hindu College',
-          },
-        ],
-        ['record_consent', { p_notice_version: '2026-11', p_age_band: '16_plus' }],
-        ['complete_account', undefined],
+        'save_account_details',
+        {
+          p_display_name: 'Arjun Kumar',
+          p_username: 'arjun_27',
+          p_exam_year: 2027,
+          p_stream: 'bio',
+          p_school: 'Jaffna Hindu College',
+        },
       ],
-    );
+      ['record_consent', { p_notice_version: '2026-11', p_age_band: '16_plus' }],
+      ['complete_account', undefined],
+    ]);
     expect(calls.functions).toEqual([['set-password', { password: 'physics26' }]]);
     // Setting the password ends the OTP session; the fresh one from the server is kept.
     expect(calls.setSession).toEqual([{ access_token: 'at1', refresh_token: 'rt1' }]);
-    expect(screen.getByText(en.home.title)).toBeOnTheScreen();
+    expect(await screen.findByTestId('home-screen')).toBeOnTheScreen();
   });
 
   it('records account_created with exam year and stream only, never the name or username', async () => {
@@ -256,5 +258,28 @@ describe('ST-04 for a Sinhala-medium student', () => {
     await open('si');
     expect(screen.getByText(en.account.title)).toBeOnTheScreen();
     expect(screen.getByTestId('account-submit')).toHaveTextContent(en.account.submit);
+  });
+});
+
+describe('server errors are not "No internet" (staging fix, ADR-0017)', () => {
+  it('a server error loading the privacy notice says "Something went wrong"', async () => {
+    const { calls } = fakeBackend({
+      noticeError: { message: 'permission denied for table app_config', code: '42501' },
+    });
+    await open();
+    await fillValid();
+    await fireEvent.press(screen.getByTestId('account-submit'));
+    expect(await screen.findByTestId('account-error')).toHaveTextContent(
+      en.account.errors.internal,
+    );
+    expect(calls.rpc.map(([n]) => n)).not.toContain('save_account_details');
+  });
+
+  it('no connection still says "No internet"', async () => {
+    fakeBackend({ noticeError: { message: 'TypeError: Network request failed' } });
+    await open();
+    await fillValid();
+    await fireEvent.press(screen.getByTestId('account-submit'));
+    expect(await screen.findByTestId('account-error')).toHaveTextContent(en.account.errors.network);
   });
 });

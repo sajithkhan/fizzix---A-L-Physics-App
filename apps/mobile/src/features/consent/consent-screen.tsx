@@ -8,7 +8,13 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ErrorMessage } from '@/components/error-message';
 import { analytics } from '@/lib/analytics';
 import { useTheme } from '@/theme';
-import { loadPrivacyNotice, loadSavedAgeBand, recordConsent, type ConsentError } from './consent';
+import {
+  fetchPrivacyNotice,
+  loadPrivacyNotice,
+  loadSavedAgeBand,
+  recordConsent,
+  type ConsentError,
+} from './consent';
 import { AgeRange, PrivacyConsent } from './privacy-consent';
 
 /**
@@ -42,10 +48,12 @@ export function ConsentScreen() {
     if (missingAge || !accepted) return;
 
     setBusy(true);
-    const current = notice ?? (await loadPrivacyNotice());
+    const loaded = notice ? { notice, error: null } : await fetchPrivacyNotice();
+    const current = loaded.notice;
     if (!current) {
       setBusy(false);
-      setFormError('network');
+      // No internet → "No internet"; anything else → "Something went wrong" (never a code).
+      setFormError(loaded.error ?? 'internal');
       return;
     }
     setNotice(current);

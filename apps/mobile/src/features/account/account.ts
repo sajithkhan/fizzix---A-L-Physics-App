@@ -28,6 +28,7 @@ export type AccountError =
   | 'invalid_stream'
   | 'invalid_school'
   | 'weak_password'
+  | 'account_already_completed'
   | 'session_expired'
   | 'network'
   | 'internal';
@@ -39,6 +40,7 @@ const SERVER_CODES: readonly AccountError[] = [
   'invalid_exam_year',
   'invalid_stream',
   'invalid_school',
+  'account_already_completed',
 ];
 
 /** Used when the list cannot be loaded (offline). Mirrors the seeded app_config value. */

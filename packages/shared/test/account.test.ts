@@ -1,4 +1,4 @@
-import { isValidName, isValidUsername, passwordIssue } from '../src/index.ts';
+import { isValidName, isValidUsername, passwordChecks, passwordIssue } from '../src/index.ts';
 
 describe('passwordIssue (8+ characters, letters and digits)', () => {
   it.each([
@@ -29,5 +29,18 @@ describe('isValidName', () => {
   it('rejects blank and over-long names', () => {
     expect(isValidName('   ')).toBe(false);
     expect(isValidName('a'.repeat(61))).toBe(false);
+  });
+});
+
+describe('passwordChecks (live hints)', () => {
+  it('reports each rule separately, matching passwordIssue', () => {
+    expect(passwordChecks('')).toEqual({ length: false, letter: false, digit: false });
+    expect(passwordChecks('abcd')).toEqual({ length: false, letter: true, digit: false });
+    expect(passwordChecks('12345678')).toEqual({ length: true, letter: false, digit: true });
+    expect(passwordChecks('physics26')).toEqual({ length: true, letter: true, digit: true });
+    for (const pw of ['', 'abcd', '12345678', 'abcdefgh', 'physics26']) {
+      const all = Object.values(passwordChecks(pw)).every(Boolean);
+      expect(all).toBe(passwordIssue(pw) === null);
+    }
   });
 });

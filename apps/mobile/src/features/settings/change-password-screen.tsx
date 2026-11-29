@@ -10,6 +10,7 @@ import { ErrorMessage } from '@/components/error-message';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
 import { changePassword, type ChangePasswordError } from './change-password';
+import { PasswordRules } from '@/components/password-rules';
 
 type FieldError =
   | 'invalid_credentials'
@@ -78,9 +79,17 @@ export function ChangePasswordScreen() {
   const status = (field: 'current' | 'password' | 'confirm') => {
     const code = fields[field];
     if (code) return { kind: 'error' as const, text: t(`changePassword.errors.${code}`) };
-    if (field === 'password')
-      return { kind: 'hint' as const, text: t('changePassword.passwordHint') };
-    if (field === 'confirm' && confirm.length > 0 && confirm === password) {
+    if (field === 'password') {
+      return password.length === 0
+        ? { kind: 'hint' as const, text: t('changePassword.passwordHint') }
+        : null;
+    }
+    if (
+      field === 'confirm' &&
+      confirm.length > 0 &&
+      confirm === password &&
+      passwordIssue(password) === null
+    ) {
       return { kind: 'success' as const, text: t('changePassword.match') };
     }
     return null;
@@ -172,6 +181,13 @@ export function ChangePasswordScreen() {
               password={eye}
               status={status('password')}
             />
+            {password.length > 0 ? (
+              <PasswordRules
+                testID="change-password-rules"
+                password={password}
+                showErrors={Boolean(fields.password)}
+              />
+            ) : null}
             <TextField
               testID="change-confirm"
               label={t('changePassword.confirm')}

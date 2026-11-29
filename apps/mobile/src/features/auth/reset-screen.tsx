@@ -13,6 +13,7 @@ import { OTP_LENGTH, OtpBoxes, formatSeconds, useCountdown } from '@/components/
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
 import { RESEND_SECONDS } from './otp';
+import { PasswordRules } from '@/components/password-rules';
 import {
   dropLocalSession,
   requestReset,
@@ -129,8 +130,12 @@ export function ResetScreen() {
   const status = (field: 'password' | 'confirm') => {
     const code = fieldError[field];
     if (code) return { kind: 'error' as const, text: t(`reset.errors.${code}`) };
-    if (field === 'password') return { kind: 'hint' as const, text: t('reset.passwordHint') };
-    return confirm.length > 0 && confirm === password
+    if (field === 'password') {
+      return password.length === 0
+        ? { kind: 'hint' as const, text: t('reset.passwordHint') }
+        : null;
+    }
+    return confirm.length > 0 && confirm === password && passwordIssue(password) === null
       ? { kind: 'success' as const, text: t('reset.match') }
       : null;
   };
@@ -236,6 +241,13 @@ export function ResetScreen() {
               password={{ showLabel: t('reset.showPassword'), hideLabel: t('reset.hidePassword') }}
               status={status('password')}
             />
+            {password.length > 0 ? (
+              <PasswordRules
+                testID="reset-password-rules"
+                password={password}
+                showErrors={Boolean(fieldError.password)}
+              />
+            ) : null}
             <TextField
               testID="reset-confirm"
               label={t('reset.confirm')}

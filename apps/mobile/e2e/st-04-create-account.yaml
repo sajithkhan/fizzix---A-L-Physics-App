@@ -64,6 +64,9 @@ tags:
     id: account-password
 - inputText: 'physics26'
 - pressKey: Enter
+# The password rules show live under the field while typing.
+- assertVisible:
+    id: account-password-rules
 - scrollUntilVisible:
     element:
       id: account-confirm
@@ -102,11 +105,10 @@ tags:
       id: account-submit
 - tapOn:
     id: account-submit
-- scrollUntilVisible:
-    element:
-      id: account-confirm
-    direction: UP
-- assertVisible: ".*don't match.*"
+# The form scrolls back up to the first error by itself.
+- extendedWaitUntil:
+    visible: ".*don't match.*"
+    timeout: 5000
 - tapOn:
     id: account-confirm
 - eraseText: 12

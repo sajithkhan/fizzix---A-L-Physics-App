@@ -147,8 +147,10 @@
       "invalid_school": "School name is too long (up to 120 characters).",
       "session_expired": "Your session timed out. Verify your number again.",
       "network": "No internet connection. Check it and try again.",
-      "internal": "Something went wrong. Try again."
-    }
+      "internal": "Something went wrong. Try again.",
+      "account_already_completed": "This number already has an account. Log in with your password."
+    },
+    "loginInstead": "Log in"
   },
   "consent": {
     "summary": "What we keep: your phone number, name, exam details and practice results. Only to help you learn and to improve the app. We never sell them.",
@@ -285,6 +287,15 @@
     "premium_required": {
       "title": "This is a Premium section",
       "body": "Premium unlocks every unit and unlimited questions."
+    }
+  },
+  "password": {
+    "rules": {
+      "length": "8+ characters",
+      "letter": "A letter",
+      "digit": "A number",
+      "met": "{{rule}}: done",
+      "missing": "{{rule}}: missing"
     }
   }
 }

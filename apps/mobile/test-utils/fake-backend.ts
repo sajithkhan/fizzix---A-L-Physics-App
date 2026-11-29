@@ -40,7 +40,39 @@ export interface FakeBackendOptions {
   /** Notice versions this student has accepted. */
   accepted?: string[];
   ageBand?: '16_plus' | 'under_16' | null;
+  /** Loading the privacy notice fails (e.g. a server permission error). */
+  noticeError?: FakeError;
+  /** ST-08: syllabus units (default: the first three), the student's targets, and failures. */
+  units?: FakeUnit[];
+  targets?: Array<{ unitId: string; target: number; done?: number }>;
+  targetsError?: FakeError;
+  unitsError?: FakeError;
+  addTargetError?: FakeError;
 }
+
+export interface FakeUnit {
+  id: string;
+  position: number;
+  names: Record<string, string>;
+}
+
+export const UNITS: FakeUnit[] = [
+  {
+    id: '10000000-0000-4000-8000-000000000001',
+    position: 1,
+    names: { en: 'Measurement', ta: 'அளவீடு', si: 'මිනුම්' },
+  },
+  {
+    id: '10000000-0000-4000-8000-000000000002',
+    position: 2,
+    names: { en: 'Mechanics', ta: 'பொறிமுறை', si: 'යාන්ත්‍ර විද්‍යාව' },
+  },
+  {
+    id: '10000000-0000-4000-8000-000000000003',
+    position: 3,
+    names: { en: 'Oscillations and Waves', ta: 'அலைவுகளும் அலைகளும்', si: 'දෝලන හා තරංග' },
+  },
+];
 
 export function fakeBackend(opts: FakeBackendOptions = {}) {
   const calls = {
@@ -55,12 +87,21 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
   const accepted = new Set(opts.accepted ?? (completed && notice ? [notice.version] : []));
   let ageBand = opts.ageBand ?? null;
   let signedIn = !opts.signedOut;
+  const units = opts.units ?? UNITS;
+  const targets = (opts.targets ?? []).map((tg) => ({ done: 0, ...tg }));
 
   const query = (table: string) => {
     let key: unknown = null;
     const chain = {
       select: () => chain,
-      order: () => Promise.resolve({ data: [], error: null }),
+      order: () =>
+        table === 'units'
+          ? Promise.resolve(
+              opts.unitsError
+                ? { data: null, error: opts.unitsError }
+                : { data: units, error: null },
+            )
+          : Promise.resolve({ data: [], error: null }),
       eq: (_col: string, value: unknown) => {
         key = value;
         return chain;
@@ -85,6 +126,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           });
         }
         if (table === 'app_config' && key === 'privacy_notice') {
+          if (opts.noticeError) return Promise.resolve({ data: null, error: opts.noticeError });
           return Promise.resolve({ data: notice ? { value: notice } : null, error: null });
         }
         return Promise.resolve({ data: null, error: null });
@@ -128,6 +170,29 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           ],
           error: null,
         });
+      }
+      if (name === 'my_targets') {
+        if (opts.targetsError) return Promise.resolve({ data: null, error: opts.targetsError });
+        const rows = targets.flatMap((tg) => {
+          const unit = units.find((u) => u.id === tg.unitId);
+          return unit
+            ? [
+                {
+                  unit_id: unit.id,
+                  unit_position: unit.position,
+                  names: unit.names,
+                  daily_target: tg.target,
+                  done_today: tg.done,
+                },
+              ]
+            : [];
+        });
+        return Promise.resolve({ data: rows, error: null });
+      }
+      if (name === 'add_daily_target') {
+        if (opts.addTargetError) return Promise.resolve({ data: null, error: opts.addTargetError });
+        targets.push({ unitId: String(args?.p_unit_id), target: Number(args?.p_target), done: 0 });
+        return Promise.resolve({ data: null, error: null });
       }
       if (name === 'complete_account') {
         if (!opts.completeError) completed = true;

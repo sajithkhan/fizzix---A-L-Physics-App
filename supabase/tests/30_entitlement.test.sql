@@ -9,7 +9,7 @@ insert into auth.users (id, phone) values
   ('33333333-3333-3333-3333-333333333333', '+94770000003');
 
 insert into public.units (id, subject_id, position, names)
-select 'a0000000-0000-0000-0000-000000000001', s.id, 1, '{"ta":"அளவீடு","si":"මිනුම්"}'
+select 'a0000000-0000-0000-0000-000000000001', s.id, 99, '{"ta":"அளவீடு","si":"මිනුම්"}'
 from public.subjects s where s.slug = 'physics';
 
 -- Six live questions in the unit.

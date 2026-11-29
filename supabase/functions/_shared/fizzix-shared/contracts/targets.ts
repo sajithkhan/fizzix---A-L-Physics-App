@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+/**
+ * ST-08 · daily targets. Mirrors the check on `public.daily_targets.daily_target` and
+ * `public.my_targets()` (supabase/migrations/20261129000001_daily_targets.sql).
+ */
+export const TARGET_MIN = 5;
+export const TARGET_MAX = 200;
+export const TARGET_STEP = 5;
+export const TARGET_DEFAULT = 10;
+
+export function isValidTarget(value: number): boolean {
+  return (
+    Number.isInteger(value) &&
+    value >= TARGET_MIN &&
+    value <= TARGET_MAX &&
+    value % TARGET_STEP === 0
+  );
+}
+
+/** One − / + press: a step of 5, kept within 5–200. */
+export function stepTarget(value: number, direction: 1 | -1): number {
+  return Math.min(TARGET_MAX, Math.max(TARGET_MIN, value + direction * TARGET_STEP));
+}
+
+/** Unit names are learning content, one per exam medium (plus English for admins). */
+export const UnitNames = z.record(z.string(), z.string());
+export type UnitNames = z.infer<typeof UnitNames>;
+
+/** A unit's name in the student's medium, else English, else "Unit <n>". */
+export function unitName(names: UnitNames, medium: string, position?: number): string {
+  return names[medium] ?? names.en ?? (position ? `Unit ${position}` : '');
+}
+
+const MyTargetRow = z.object({
+  unit_id: z.string().uuid(),
+  unit_position: z.number().int().positive(),
+  names: UnitNames,
+  daily_target: z.number().int(),
+  done_today: z.number().int().nonnegative(),
+});
+
+export interface MyTarget {
+  unitId: string;
+  position: number;
+  names: UnitNames;
+  target: number;
+  done: number;
+}
+
+/** Rows from `my_targets()`; malformed rows are dropped, never shown. */
+export function parseMyTargets(value: unknown): MyTarget[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((raw) => {
+    const row = MyTargetRow.safeParse(raw);
+    return row.success
+      ? [
+          {
+            unitId: row.data.unit_id,
+            position: row.data.unit_position,
+            names: row.data.names,
+            target: row.data.daily_target,
+            done: row.data.done_today,
+          },
+        ]
+      : [];
+  });
+}

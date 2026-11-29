@@ -27,7 +27,11 @@ import {
   type AccountError,
   type Stream,
 } from './account';
-import { loadPrivacyNotice, type ConsentError } from '@/features/consent/consent';
+import {
+  fetchPrivacyNotice,
+  loadPrivacyNotice,
+  type ConsentError,
+} from '@/features/consent/consent';
 import { AgeRange, PrivacyConsent } from '@/features/consent/privacy-consent';
 
 type FieldError =
@@ -141,10 +145,12 @@ export function AccountScreen() {
 
     setBusy(true);
     setFormError(null);
-    const current = notice ?? (await loadPrivacyNotice());
+    const loaded = notice ? { notice, error: null } : await fetchPrivacyNotice();
+    const current = loaded.notice;
     if (!current) {
       setBusy(false);
-      setFormError('network');
+      // No internet → "No internet"; anything else → "Something went wrong" (never a code).
+      setFormError(loaded.error ?? 'internal');
       return;
     }
     setNotice(current);

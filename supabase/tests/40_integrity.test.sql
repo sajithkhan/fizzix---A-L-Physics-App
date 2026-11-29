@@ -10,7 +10,7 @@ insert into auth.users (id, phone) values
 update public.profiles set role = 'admin' where id = '44444444-4444-4444-4444-444444444444';
 
 insert into public.units (id, subject_id, position, names)
-select 'a0000000-0000-0000-0000-000000000001', s.id, 1, '{"ta":"அளவீடு","si":"මිනුම්"}'
+select 'a0000000-0000-0000-0000-000000000001', s.id, 99, '{"ta":"அளவீடு","si":"මිනුම්"}'
 from public.subjects s where s.slug = 'physics';
 insert into public.questions (id, subject_id, unit_id, locale_code, difficulty, source)
 select 'b0000000-0000-0000-0000-000000000001', s.id, 'a0000000-0000-0000-0000-000000000001', 'ta', 2, 'ai_variant'

@@ -36,7 +36,7 @@ async function fillAccount() {
 
 const serverCalls = (calls: { rpc: Array<[string, unknown]> }) =>
   calls.rpc.filter(
-    ([n]) => n !== 'username_available' && n !== 'consent_status' && n !== 'session_status',
+    ([n]) => !['username_available', 'consent_status', 'session_status', 'my_targets'].includes(n),
   );
 
 let openURL: jest.SpyInstance;

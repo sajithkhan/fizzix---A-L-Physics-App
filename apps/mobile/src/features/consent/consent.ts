@@ -6,6 +6,7 @@ import {
   type PrivacyNotice,
 } from '@fizzix/shared';
 import { getSupabase } from '@/lib/supabase';
+import { toLoadError, type LoadError } from '@/lib/errors';
 
 /** Errors the consent UI turns into translated text (consent.errors.*). */
 export type ConsentError =
@@ -34,21 +35,32 @@ export function toConsentError(error: unknown): ConsentError {
   return 'internal';
 }
 
-/** The current notice (app_config.privacy_notice), or null when offline or misconfigured. */
-export async function loadPrivacyNotice(): Promise<PrivacyNotice | null> {
+/**
+ * The current notice (app_config.privacy_notice). `error` says why it is missing: no
+ * connection (`network`), or a server or configuration problem (`internal`).
+ */
+export async function fetchPrivacyNotice(): Promise<
+  { notice: PrivacyNotice; error: null } | { notice: null; error: LoadError }
+> {
   const supabase = getSupabase();
-  if (!supabase) return null;
+  if (!supabase) return { notice: null, error: 'network' };
   try {
     const { data, error } = await supabase
       .from('app_config')
       .select('value')
       .eq('key', 'privacy_notice')
       .maybeSingle();
-    if (error) return null;
-    return parsePrivacyNotice((data as { value?: unknown } | null)?.value);
-  } catch {
-    return null;
+    if (error) return { notice: null, error: toLoadError(error) };
+    const notice = parsePrivacyNotice((data as { value?: unknown } | null)?.value);
+    return notice ? { notice, error: null } : { notice: null, error: 'internal' };
+  } catch (err) {
+    return { notice: null, error: toLoadError(err) };
   }
+}
+
+/** The current notice, or null when it cannot be loaded (see fetchPrivacyNotice for why). */
+export async function loadPrivacyNotice(): Promise<PrivacyNotice | null> {
+  return (await fetchPrivacyNotice()).notice;
 }
 
 /** Saves acceptance of this notice version with the age range (public.record_consent). */

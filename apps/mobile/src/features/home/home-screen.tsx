@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { unitName, type MyTarget } from '@fizzix/shared';
+import { stepTarget, unitName, type MyTarget } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { TextButton } from '@/components/text-button';
 import { EmptyState } from '@/components/empty-state';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { useLocaleState } from '@/features/language/locale-context';
@@ -15,7 +16,16 @@ import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { AddUnitSheet } from './add-unit-sheet';
 import { TodayCard } from './today-card';
-import { addTarget, loadMyTargets, loadUnits, type AddTargetError, type Unit } from './targets';
+import {
+  addTarget,
+  loadMyTargets,
+  loadUnits,
+  removeTarget,
+  setTarget,
+  type AddTargetError,
+  type EditTargetError,
+  type Unit,
+} from './targets';
 
 type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { status: 'ready' };
 
@@ -24,8 +34,9 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * daily target, which then shows as a selected chip. Chips scroll sideways (ST-10).
  * ST-09: the dashboard shows today's total across all units, refreshed whenever Home is
  * shown again (e.g. after answering MCQs). ST-10: tapping a unit chip shows that unit's
- * numbers; tapping it again, or "All", goes back to the total. Streak (ST-12) and the tab
- * bar arrive with their own stories.
+ * numbers; tapping it again, or "All", goes back to the total. ST-11: − / + and Remove on
+ * the dashboard for the selected unit. Streak (ST-12) and the tab bar arrive with their
+ * own stories.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -42,6 +53,9 @@ export function HomeScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<AddTargetError | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState<EditTargetError | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -126,6 +140,49 @@ export function HomeScreen() {
         name: unitName(selectedTarget.names, medium, selectedTarget.position),
       }
     : null;
+
+  // ST-11: − / + save at once; the number changes straight away and goes back if the save
+  // fails. Remove asks first; past progress in the unit is kept on the server.
+  const onStep = async (direction: 1 | -1) => {
+    if (!selectedTarget || editing) return;
+    const before = selectedTarget.target;
+    const next = stepTarget(before, direction);
+    if (next === before) return;
+    const unitId = selectedTarget.unitId;
+    const put = (value: number) =>
+      setTargets((all) => all.map((tg) => (tg.unitId === unitId ? { ...tg, target: value } : tg)));
+    setEditError(null);
+    setEditing(true);
+    put(next);
+    const result = await setTarget(unitId, next);
+    setEditing(false);
+    if (!result.ok) {
+      put(before);
+      setEditError(result.error);
+      analytics.track('target_change_failed', { reason: result.error });
+      return;
+    }
+    analytics.track('target_changed', { unit_position: selectedTarget.position, target: next });
+  };
+
+  const onRemove = async () => {
+    setConfirmRemove(false);
+    if (!selectedTarget || editing) return;
+    const { unitId, position } = selectedTarget;
+    setEditError(null);
+    setEditing(true);
+    const result = await removeTarget(unitId);
+    setEditing(false);
+    if (!result.ok && result.error !== 'target_not_found') {
+      setEditError(result.error);
+      analytics.track('target_remove_failed', { reason: result.error });
+      return;
+    }
+    // Gone (or already gone elsewhere): off the list, back to the total.
+    setTargets((all) => all.filter((tg) => tg.unitId !== unitId));
+    setSelected(null);
+    analytics.track('target_removed', { unit_position: position });
+  };
 
   const totalDone = targets.reduce((sum, tg) => sum + tg.done, 0);
   const totalTarget = targets.reduce((sum, tg) => sum + tg.target, 0);
@@ -226,7 +283,19 @@ export function HomeScreen() {
       </View>
 
       {load.status === 'ready' && targets.length > 0 ? (
-        <TodayCard targets={targets} unit={selectedUnit} />
+        <TodayCard
+          targets={targets}
+          unit={selectedUnit}
+          editor={{
+            busy: editing,
+            onStep: (direction) => void onStep(direction),
+            onRemove: () => setConfirmRemove(true),
+          }}
+        />
+      ) : null}
+
+      {editError ? (
+        <ErrorMessage testID="edit-error" message={t(`home.edit.errors.${editError}`)} />
       ) : null}
 
       <View style={styles.footer}>
@@ -236,6 +305,18 @@ export function HomeScreen() {
           onPress={() => router.push('/settings')}
         />
       </View>
+
+      <ConfirmDialog
+        testID="remove-confirm"
+        visible={confirmRemove}
+        title={t('home.edit.confirmTitle', { name: selectedUnit?.name ?? '' })}
+        body={t('home.edit.confirmBody')}
+        confirmLabel={t('home.edit.confirmOk')}
+        cancelLabel={t('home.edit.confirmCancel')}
+        destructive
+        onConfirm={() => void onRemove()}
+        onCancel={() => setConfirmRemove(false)}
+      />
 
       <AddUnitSheet
         visible={sheetOpen}

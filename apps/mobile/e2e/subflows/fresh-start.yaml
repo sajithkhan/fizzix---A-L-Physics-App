@@ -1,0 +1,17 @@
+# A clean first launch: wipe the app's data and open it on the medium screen.
+# A cold start right after a wipe sometimes hangs on the CI emulator (the app never draws,
+# even after two minutes). A relaunch gets past it, so up to three launches of 60 s each,
+# instead of one 120 s wait that then needs the whole flow retried.
+appId: lk.fizzix.app
+---
+- stopApp
+- clearState
+- retry:
+    maxRetries: 2
+    commands:
+      - stopApp
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: language-screen
+          timeout: 60000

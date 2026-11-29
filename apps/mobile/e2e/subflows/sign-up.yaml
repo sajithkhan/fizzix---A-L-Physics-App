@@ -3,15 +3,7 @@
 # 123456) → account details, 16+, privacy accepted → home.
 appId: lk.fizzix.app
 ---
-# Wipe the app the reliable way: stop it, clear its data, then start it. Starting right
-# after a wipe can take over a minute on the CI emulator, hence the longer wait.
-- stopApp
-- clearState
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: language-screen
-    timeout: 120000
+- runFlow: fresh-start.yaml
 - tapOn:
     id: language-continue
 - extendedWaitUntil:

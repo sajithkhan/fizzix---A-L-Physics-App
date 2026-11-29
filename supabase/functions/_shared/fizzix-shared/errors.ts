@@ -41,6 +41,7 @@ export const ERROR_CODES = [
   'answer_key_missing',
   'invalid_target',
   'target_exists',
+  'target_not_found',
   'internal',
 ] as const;
 
@@ -86,6 +87,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   answer_key_missing: 500,
   invalid_target: 400,
   target_exists: 409,
+  target_not_found: 404,
   internal: 500,
 };
 

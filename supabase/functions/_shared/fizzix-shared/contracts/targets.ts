@@ -66,3 +66,18 @@ export function parseMyTargets(value: unknown): MyTarget[] {
       : [];
   });
 }
+
+/**
+ * ST-09 · today's total across all the student's units: MCQs answered today, the sum of the
+ * daily targets, and progress toward it (0–100, capped; extra answers still count in `done`).
+ */
+export function todayTotals(targets: readonly Pick<MyTarget, 'done' | 'target'>[]): {
+  done: number;
+  total: number;
+  percent: number;
+} {
+  const done = targets.reduce((sum, t) => sum + t.done, 0);
+  const total = targets.reduce((sum, t) => sum + t.target, 0);
+  const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  return { done, total, percent };
+}

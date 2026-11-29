@@ -45,6 +45,14 @@ fresh_install() {
 # ST-06 flows log in from "another phone" with Maestro's http client on this machine.
 ENV_ARGS=(-e "SUPABASE_URL=${SUPABASE_URL:-http://127.0.0.1:54321}" -e "SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-${EXPO_PUBLIC_SUPABASE_ANON_KEY:-}}")
 
+# Flows share one database during the combined run, so two flows signing up the same
+# number or username break each other (only the second fails, and passes on its retry).
+dupes=$(for f in "$DIR"/*.yaml; do grep -hoE "(PHONE|USERNAME): '[^']+'" "$f" | sort -u; done | sort | uniq -d)
+if [ -n "$dupes" ]; then
+  echo "::error::Each flow needs its own test number and username. Used twice: $dupes"
+  exit 1
+fi
+
 adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
 reset_test_data
 adb logcat -c || true
@@ -94,6 +102,27 @@ FAILED=0
 for flow in $failed; do
   name="$(basename "$flow" .yaml)"
   echo "::warning::$name failed in the combined run; retrying it once on its own"
+  # What failed in the combined run, so a flaky flow can be diagnosed from the log alone.
+  echo "::group::$name in the combined run: last steps and app log"
+  python3 - "$OUT/all" "$flow" <<'PY' || true
+import json, pathlib, re, sys
+root, flow = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+m = re.search(r'^name:\s*(.+)$', flow.read_text(encoding='utf-8'), re.M)
+title = m.group(1).strip() if m else flow.stem
+files = [f for f in root.rglob('commands*.json') if title in f.name or flow.stem in f.name]
+for f in files[:1]:
+    steps = json.loads(f.read_text(encoding='utf-8'))
+    for step in steps[-8:]:
+        cmd = step.get('command', {})
+        kind = next(iter(cmd), '?')
+        meta = step.get('metadata', {})
+        detail = json.dumps(cmd.get(kind), ensure_ascii=False)[:160]
+        print(f"{meta.get('status', '?'):10} {kind} {detail}")
+if not files:
+    print('no step log found for', title, '; files:', [f.name for f in root.rglob('*.json')][:20])
+PY
+  adb logcat -d -v time | grep -E "ReactNativeJS" | tail -40 || true
+  echo "::endgroup::"
   # ST-59 turns airplane mode on; never retry (or carry on) without a network.
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
   reset_test_data

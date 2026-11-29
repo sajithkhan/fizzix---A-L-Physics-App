@@ -6,6 +6,7 @@ import {
   isValidTarget,
   parseMyTargets,
   stepTarget,
+  todayTotals,
   unitName,
 } from '../src/index.ts';
 
@@ -48,5 +49,24 @@ describe('my_targets rows', () => {
     expect(unitName(row.names, 'si')).toBe('යාන්ත්‍ර විද්‍යාව');
     expect(unitName({ en: 'Mechanics' }, 'ta')).toBe('Mechanics');
     expect(unitName({}, 'ta', 2)).toBe('Unit 2');
+  });
+});
+
+describe("ST-09 today's total", () => {
+  it('adds up done and targets across units, e.g. 15 / 50', () => {
+    expect(
+      todayTotals([
+        { done: 6, target: 10 },
+        { done: 9, target: 40 },
+      ]),
+    ).toEqual({ done: 15, total: 50, percent: 30 });
+  });
+
+  it('caps progress at 100% but keeps every answer in the count', () => {
+    expect(todayTotals([{ done: 25, target: 20 }])).toEqual({ done: 25, total: 20, percent: 100 });
+  });
+
+  it('is zero with no units', () => {
+    expect(todayTotals([])).toEqual({ done: 0, total: 0, percent: 0 });
   });
 });

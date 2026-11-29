@@ -209,6 +209,14 @@
         "network": "No internet connection. Check it and try again.",
         "internal": "Something went wrong. Try again."
       }
+    },
+    "today": {
+      "label": "Today's total target",
+      "ofTotal": "/ {{total}} MCQs",
+      "units_one": "{{count}} unit",
+      "units_other": "{{count}} units",
+      "allDone": "All done for today!",
+      "progressA11y": "{{done}} of {{total}} MCQs done today"
     }
   },
   "settings": {

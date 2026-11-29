@@ -94,6 +94,25 @@ FAILED=0
 for flow in $failed; do
   name="$(basename "$flow" .yaml)"
   echo "::warning::$name failed in the combined run; retrying it once on its own"
+  # What failed in the combined run, so a flaky flow can be diagnosed from the log alone.
+  echo "::group::$name in the combined run: last steps and app log"
+  python3 - "$OUT/all" "$name" <<'PY' || true
+import json, pathlib, sys
+root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+files = [f for f in root.rglob('commands*.json') if name.replace('-', '') in f.name.replace('-', '').replace('_', '')]
+for f in files[:1]:
+    steps = json.loads(f.read_text(encoding='utf-8'))
+    for step in steps[-8:]:
+        cmd = step.get('command', {})
+        kind = next(iter(cmd), '?')
+        meta = step.get('metadata', {})
+        detail = json.dumps(cmd.get(kind), ensure_ascii=False)[:160]
+        print(f"{meta.get('status', '?'):10} {kind} {detail}")
+if not files:
+    print('no step log found for', name)
+PY
+  adb logcat -d -v time | grep -E "ReactNativeJS" | tail -40 || true
+  echo "::endgroup::"
   # ST-59 turns airplane mode on; never retry (or carry on) without a network.
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
   reset_test_data

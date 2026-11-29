@@ -1,11 +1,13 @@
-# ST-08 · Add a unit with a daily target (Screen 2, Home) — end to end against a local
-# Supabase. Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day
-# and checks it shows as a selected chip, and is still there after a restart (saved on the
-# server). Unit names are learning content, so they show in the Tamil medium.
+# ST-08 · Add a unit with a daily target, and ST-09 · today's total (Screen 2, Home) — end
+# to end against a local Supabase. Signs up test number 0770000013 (OTP 123456), adds
+# Mechanics with 15 MCQs a day, checks it shows as a selected chip and in today's total, and
+# is still there after a restart (saved on the server). Unit names are learning content, so
+# they show in the Tamil medium.
 appId: lk.fizzix.app
 name: ST-08 Add a unit with a daily target
 tags:
   - ST-08
+  - ST-09
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -57,6 +59,14 @@ tags:
 - assertVisible:
     id: chip-unit-2
     text: '.*பொறிமுறை, 0 of 15 done today.*'
+
+# ST-09: the dashboard shows today's total across all units.
+- assertVisible:
+    id: home-today
+- assertVisible: "Today's total target"
+- assertVisible:
+    id: home-today-total
+    text: '/ 15 MCQs'
 
 # Saved on the server: still there after a restart.
 - stopApp

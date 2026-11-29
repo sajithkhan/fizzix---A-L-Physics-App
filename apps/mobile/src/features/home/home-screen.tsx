@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { unitName, type MyTarget } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
@@ -14,14 +14,17 @@ import { analytics } from '@/lib/analytics';
 import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { AddUnitSheet } from './add-unit-sheet';
+import { TodayCard } from './today-card';
 import { addTarget, loadMyTargets, loadUnits, type AddTargetError, type Unit } from './targets';
 
 type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { status: 'ready' };
 
 /**
  * Screen 2 · Home. ST-08: "My units" with an Add button; a bottom sheet adds a unit with a
- * daily target, which then shows as a selected chip. Chips scroll sideways (ST-10). The
- * dashboard (ST-09/10), streak (ST-12) and tab bar arrive with their own stories.
+ * daily target, which then shows as a selected chip. Chips scroll sideways (ST-10).
+ * ST-09: the dashboard shows today's total across all units, refreshed whenever Home is
+ * shown again (e.g. after answering MCQs). Per-unit view (ST-10), streak (ST-12) and the
+ * tab bar arrive with their own stories.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -55,6 +58,21 @@ export function HomeScreen() {
     void refresh();
     void loadMyProfile().then((p) => setName(p.name));
   }, [refresh]);
+
+  // ST-09: counts change as soon as the student answers in any unit. Coming back to Home
+  // reloads today's numbers quietly (no skeleton); a failure keeps the last numbers shown.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      void loadMyTargets().then((mine) => {
+        if (mine.ok) setTargets(mine.targets);
+      });
+    }, []),
+  );
 
   const available = useMemo(() => {
     const added = new Set(targets.map((tg) => tg.unitId));
@@ -196,6 +214,8 @@ export function HomeScreen() {
           </ScrollView>
         )}
       </View>
+
+      {load.status === 'ready' && targets.length > 0 ? <TodayCard targets={targets} /> : null}
 
       <View style={styles.footer}>
         <TextButton

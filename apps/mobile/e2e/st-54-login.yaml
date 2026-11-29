@@ -54,9 +54,11 @@ tags:
     timeout: 20000
 - assertVisible: '.*Wrong number or password.*'
 
-# AC2: the right password opens home.
+# AC2: the right password opens home. The field was emptied after the wrong try; erase
+# anyway so the test never depends on how fast Android redraws a cleared input.
 - tapOn:
     id: login-password
+- eraseText: 20
 - inputText: 'physics26'
 - pressKey: Enter
 - extendedWaitUntil:
@@ -92,6 +94,7 @@ tags:
 - assertVisible: '.*again in 15 minutes.*'
 - tapOn:
     id: login-password
+- eraseText: 20
 - inputText: 'physics26'
 - pressKey: Enter
 - extendedWaitUntil:

@@ -296,6 +296,11 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     calls,
     /** The fake client itself, for tests that need to slow or spy on one call. */
     client,
+    /** ST-09: the student answered MCQs elsewhere; today's count for a unit changes. */
+    setDone(unitId: string, done: number) {
+      const target = targets.find((tg) => tg.unitId === unitId);
+      if (target) target.done = done;
+    },
     /** Simulates the admin publishing a new notice version. */
     publishNotice(version: string) {
       notice = { version, url: notice?.url ?? NOTICE.url };

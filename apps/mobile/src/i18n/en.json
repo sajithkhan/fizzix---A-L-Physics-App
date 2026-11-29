@@ -216,7 +216,11 @@
       "units_one": "{{count}} unit",
       "units_other": "{{count}} units",
       "allDone": "All done for today!",
-      "progressA11y": "{{done}} of {{total}} MCQs done today"
+      "progressA11y": "{{done}} of {{total}} MCQs done today",
+      "unitLabel": "{{name}} · today's target",
+      "left_one": "{{count}} MCQ left",
+      "left_other": "{{count}} MCQs left",
+      "unitDone": "Done for today!"
     }
   },
   "settings": {

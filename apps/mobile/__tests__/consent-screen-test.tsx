@@ -17,12 +17,11 @@ import { Linking } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, NOTICE } from '../test-utils/fake-backend';
 
-async function openAt(lng: 'ta' | 'si' = 'ta') {
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+async function openAt(medium: 'ta' | 'si' = 'ta') {
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   return renderRouter('src/app', { initialUrl: '/' });
 }
 
@@ -51,12 +50,12 @@ beforeEach(async () => {
 afterEach(() => openURL.mockRestore());
 
 describe('ST-58 AC1: privacy summary, link and required checkbox', () => {
-  it('shows the summary, the link and an unticked checkbox in Tamil', async () => {
+  it('shows the summary, the link and an unticked checkbox', async () => {
     fakeBackend({});
     await openAt();
     await screen.findByTestId('account-screen');
-    expect(screen.getByText(ta.consent.summary)).toBeOnTheScreen();
-    expect(screen.getByTestId('account-privacy-link')).toHaveTextContent(ta.consent.link);
+    expect(screen.getByText(en.consent.summary)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-privacy-link')).toHaveTextContent(en.consent.link);
     const box = screen.getByTestId('account-privacy-accept');
     expect(box).not.toBeChecked();
     await fireEvent.press(box);
@@ -88,7 +87,7 @@ describe('ST-58 AC1: privacy summary, link and required checkbox', () => {
     await fireEvent.press(screen.getByTestId('account-age-16_plus'));
     await fireEvent.press(screen.getByTestId('account-submit'));
     expect(screen.getByTestId('account-privacy-error')).toHaveTextContent(
-      ta.consent.errors.consent_missing,
+      en.consent.errors.consent_missing,
     );
     expect(serverCalls(calls)).toEqual([]);
   });
@@ -99,8 +98,8 @@ describe('ST-58 AC2: age range', () => {
     fakeBackend({});
     await openAt();
     await screen.findByTestId('account-screen');
-    expect(screen.getByTestId('account-age-16_plus')).toHaveTextContent(ta.consent.ages['16_plus']);
-    expect(screen.getByTestId('account-age-under_16')).toHaveTextContent(ta.consent.ages.under_16);
+    expect(screen.getByTestId('account-age-16_plus')).toHaveTextContent(en.consent.ages['16_plus']);
+    expect(screen.getByTestId('account-age-under_16')).toHaveTextContent(en.consent.ages.under_16);
   });
 
   it('an age range is required', async () => {
@@ -110,7 +109,7 @@ describe('ST-58 AC2: age range', () => {
     await fillAccount();
     await fireEvent.press(screen.getByTestId('account-privacy-accept'));
     await fireEvent.press(screen.getByTestId('account-submit'));
-    expect(screen.getByText(ta.consent.errors.invalid_age_band)).toBeOnTheScreen();
+    expect(screen.getByText(en.consent.errors.invalid_age_band)).toBeOnTheScreen();
     expect(serverCalls(calls)).toEqual([]);
   });
 
@@ -120,7 +119,7 @@ describe('ST-58 AC2: age range', () => {
     await screen.findByTestId('account-screen');
     expect(screen.queryByTestId('account-age-parent-note')).toBeNull();
     await fireEvent.press(screen.getByTestId('account-age-under_16'));
-    expect(screen.getByTestId('account-age-parent-note')).toHaveTextContent(ta.consent.parentNote);
+    expect(screen.getByTestId('account-age-parent-note')).toHaveTextContent(en.consent.parentNote);
     await fireEvent.press(screen.getByTestId('account-age-16_plus'));
     expect(screen.queryByTestId('account-age-parent-note')).toBeNull();
   });
@@ -159,7 +158,7 @@ describe('ST-58 AC3: consent is recorded and asked again for a new notice', () =
     await fireEvent.press(screen.getByTestId('account-submit'));
     await waitFor(() =>
       expect(screen.getByTestId('account-privacy-error')).toHaveTextContent(
-        ta.consent.errors.notice_outdated,
+        en.consent.errors.notice_outdated,
       ),
     );
     expect(screen.getByTestId('account-privacy-accept')).not.toBeChecked();
@@ -170,13 +169,13 @@ describe('ST-58 AC3: consent is recorded and asked again for a new notice', () =
     const { calls } = fakeBackend({ completed: true, accepted: ['2026-01'], ageBand: '16_plus' });
     const router = await openAt();
     await waitFor(() => expect(router.getPathname()).toBe('/consent'));
-    expect(screen.getByText(ta.consent.updatedTitle)).toBeOnTheScreen();
+    expect(screen.getByText(en.consent.updatedTitle)).toBeOnTheScreen();
     // The age range already given is kept; the student only needs to tick and continue.
     expect(screen.getByTestId('consent-age-16_plus')).toBeChecked();
 
     await fireEvent.press(screen.getByTestId('consent-continue'));
     expect(screen.getByTestId('consent-privacy-error')).toHaveTextContent(
-      ta.consent.errors.consent_missing,
+      en.consent.errors.consent_missing,
     );
 
     await fireEvent.press(screen.getByTestId('consent-privacy-accept'));
@@ -207,21 +206,21 @@ describe('ST-58 AC3: consent is recorded and asked again for a new notice', () =
   });
 });
 
-describe('ST-58 in Sinhala', () => {
-  it('shows the summary, age ranges and checkbox in Sinhala', async () => {
+describe('ST-58 for a Sinhala-medium student', () => {
+  it('shows the summary, age ranges and checkbox in English for Sinhala medium too', async () => {
     fakeBackend({});
     await openAt('si');
     await screen.findByTestId('account-screen');
-    expect(screen.getByText(si.consent.summary)).toBeOnTheScreen();
-    expect(screen.getByTestId('account-age-under_16')).toHaveTextContent(si.consent.ages.under_16);
-    expect(screen.getByTestId('account-privacy-link')).toHaveTextContent(si.consent.link);
+    expect(screen.getByText(en.consent.summary)).toBeOnTheScreen();
+    expect(screen.getByTestId('account-age-under_16')).toHaveTextContent(en.consent.ages.under_16);
+    expect(screen.getByTestId('account-privacy-link')).toHaveTextContent(en.consent.link);
   });
 
-  it('the re-ask screen is in Sinhala too', async () => {
+  it('the re-ask screen is in English for Sinhala medium too', async () => {
     fakeBackend({ completed: true, accepted: ['2026-01'], ageBand: 'under_16' });
     const router = await openAt('si');
     await waitFor(() => expect(router.getPathname()).toBe('/consent'));
-    expect(screen.getByText(si.consent.updatedTitle)).toBeOnTheScreen();
-    expect(screen.getByTestId('consent-age-parent-note')).toHaveTextContent(si.consent.parentNote);
+    expect(screen.getByText(en.consent.updatedTitle)).toBeOnTheScreen();
+    expect(screen.getByTestId('consent-age-parent-note')).toHaveTextContent(en.consent.parentNote);
   });
 });

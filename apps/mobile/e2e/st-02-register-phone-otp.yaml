@@ -22,7 +22,7 @@ tags:
     visible:
       id: register-screen
     timeout: 20000
-- assertVisible: 'புதிய கணக்கு'
+- assertVisible: 'Create account'
 
 # Not a Sri Lankan mobile: refused in the app, no SMS requested.
 - tapOn:
@@ -40,7 +40,7 @@ tags:
 
 # AC1: a valid number gets an OTP and the code boxes appear.
 - inputText: '0770000001'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-send-otp
 - extendedWaitUntil:
@@ -54,14 +54,14 @@ tags:
 
 # AC3: a wrong code shows an error and stays here.
 - inputText: '000000'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 - extendedWaitUntil:
     visible:
       id: register-error
     timeout: 20000
-- assertVisible: '.*OTP தவறு.*'
+- assertVisible: '.*Wrong or expired OTP.*'
 - assertVisible:
     id: register-screen
 
@@ -72,7 +72,7 @@ tags:
     optional: true
 - eraseText: 6
 - inputText: '123456'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 - extendedWaitUntil:

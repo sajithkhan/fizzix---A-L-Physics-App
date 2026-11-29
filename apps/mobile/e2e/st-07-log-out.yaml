@@ -22,17 +22,17 @@ tags:
     timeout: 20000
 - assertVisible: 'Nimal Fernando'
 - assertVisible: '\+94 77 000 0007'
-- assertVisible: '.*நம்பர் \+ password மூலம் மீண்டும் உள்நுழையலாம்.*'
+- assertVisible: '.*Log back in anytime with your number and password.*'
 
-# AC1: tapping logout asks first, with the reminder. "இல்லை" keeps me signed in.
+# AC1: tapping logout asks first, with the reminder. "Cancel" keeps me signed in.
 - tapOn:
     id: settings-logout
 - extendedWaitUntil:
     visible:
       id: logout-confirm
     timeout: 10000
-- assertVisible: 'வெளியேற வேண்டுமா?'
-- assertVisible: '.*எப்போது வேண்டுமானாலும் மீண்டும் உள்நுழையலாம்.*'
+- assertVisible: 'Log out\?'
+- assertVisible: ".*You'll be logged out on this phone.*"
 - tapOn:
     id: logout-confirm-cancel
 - assertNotVisible:

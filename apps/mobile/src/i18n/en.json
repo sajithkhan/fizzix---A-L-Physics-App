@@ -1,0 +1,258 @@
+{
+  "language": {
+    "title": "Choose your exam medium",
+    "subtitle": "Questions, answers and explanations come in this language.",
+    "medium": {
+      "ta": "Tamil medium",
+      "si": "Sinhala medium",
+      "en": "English medium"
+    },
+    "comingSoon": "Coming soon",
+    "previewLabel": "Sample question",
+    "continue": "Continue",
+    "hint": "You can change this later in Settings",
+    "optionA11y": "{{name}}, {{medium}}"
+  },
+  "common": {
+    "loading": "Loading…",
+    "offline": "You're offline. Downloaded sets still work, and your answers will sync later."
+  },
+  "brand": {
+    "tagline": "A/L Physics MCQs\nOne step at a time"
+  },
+  "login": {
+    "title": "Log in",
+    "phoneLabel": "Mobile number",
+    "phonePlaceholder": "7X XXX XXXX",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Log in",
+    "newStudent": "New here?",
+    "registerLink": "Sign up",
+    "errors": {
+      "phone_not_supported": "Enter a Sri Lankan mobile number (07X XXX XXXX).",
+      "invalid_credentials": "Wrong number or password. Try again.",
+      "login_locked": "Too many wrong tries. Try this number again in 15 minutes.",
+      "rate_limited": "Too many tries. Wait a moment and try again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again."
+    },
+    "forgot": "Forgot password?",
+    "resetDone": "Password changed. Log in with your new password.",
+    "signedOutElsewhere": "You were logged out here because your account was used on another phone. One phone at a time.",
+    "accountDeleted": "Your account was deleted."
+  },
+  "reset": {
+    "title": "Reset password",
+    "intro": "We'll send an OTP to your registered number. Then you can set a new password.",
+    "back": "Back",
+    "phoneLabel": "Mobile number",
+    "phonePlaceholder": "7X XXX XXXX",
+    "sendOtp": "Send OTP",
+    "otpLabel": "OTP code (6 digits)",
+    "otpSentTo": "Sent to +94 {{phone}}",
+    "otpA11y": "OTP code, 6 digits",
+    "resendIn": "Resend in {{time}}",
+    "resend": "Resend",
+    "changeNumber": "Change number",
+    "newPassword": "New password",
+    "passwordHint": "At least 8 characters, with a letter and a number",
+    "confirm": "Confirm new password",
+    "match": "Passwords match",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "save": "Save new password",
+    "errors": {
+      "phone_not_supported": "Enter a Sri Lankan mobile number (07X XXX XXXX).",
+      "otp_rate_limited": "Too many OTPs for this number. Try again in an hour.",
+      "otp_resend_wait": "Wait a moment, then try again.",
+      "otp_invalid": "Wrong or expired OTP. Check it and try again.",
+      "sms_unavailable": "SMS isn't working right now. Try again in a while.",
+      "not_registered": "No account with this number. Sign up to create one.",
+      "reset_not_allowed": "Time's up. Ask for a new OTP and start again.",
+      "rate_limited": "Too many tries. Wait a moment and try again.",
+      "too_short": "Password needs at least 8 characters.",
+      "needs_letter": "Password needs at least one letter.",
+      "needs_digit": "Password needs at least one number.",
+      "weak_password": "That password is too easy to guess. Try another.",
+      "mismatch": "Passwords don't match.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again.",
+      "already_registered": "Something went wrong. Try again."
+    }
+  },
+  "register": {
+    "title": "Create account",
+    "step": "Step 1 of 2 · One-time OTP to confirm your number",
+    "phoneLabel": "Mobile number",
+    "phonePlaceholder": "7X XXX XXXX",
+    "sendOtp": "Send OTP",
+    "otpLabel": "OTP code (6 digits)",
+    "otpSentTo": "Sent to +94 {{phone}}",
+    "otpA11y": "OTP code, 6 digits",
+    "resendIn": "Resend in {{time}}",
+    "resend": "Resend",
+    "changeNumber": "Change number",
+    "verify": "Verify and continue →",
+    "errors": {
+      "phone_not_supported": "Enter a Sri Lankan mobile number (07X XXX XXXX).",
+      "already_registered": "This number already has an account. Log in with your password.",
+      "otp_rate_limited": "Too many OTPs for this number. Try again in an hour.",
+      "otp_resend_wait": "Wait a moment, then try again.",
+      "otp_invalid": "Wrong or expired OTP. Check it and try again.",
+      "sms_unavailable": "SMS isn't working right now. Try again in a while.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again."
+    },
+    "haveAccount": "Already have an account?",
+    "loginLink": "Log in"
+  },
+  "account": {
+    "verified": "+94 {{phone}} verified",
+    "title": "Set up your account",
+    "step": "Step 2 of 2 · From now on, log in with your number and password",
+    "name": "Name",
+    "namePlaceholder": "Your name",
+    "username": "Username (shown in challenges)",
+    "usernamePlaceholder": "e.g. arjun_27",
+    "usernameHint": "3–20 characters: English letters, numbers, _",
+    "usernameAvailable": "Username available",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, with a letter and a number",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "confirm": "Confirm password",
+    "match": "Passwords match",
+    "examYear": "A/L exam year",
+    "stream": "Stream",
+    "streams": {
+      "bio": "Biology",
+      "maths": "Maths"
+    },
+    "school": "School (optional)",
+    "schoolPlaceholder": "School name",
+    "submit": "Create account →",
+    "errors": {
+      "invalid_name": "Enter your name (up to 60 characters).",
+      "invalid_username": "Username: 3–20 characters, English letters, numbers and _ only.",
+      "username_taken": "That username is taken. Try another.",
+      "too_short": "Password needs at least 8 characters.",
+      "needs_letter": "Password needs at least one letter.",
+      "needs_digit": "Password needs at least one number.",
+      "weak_password": "That password is too easy to guess. Try another.",
+      "mismatch": "Passwords don't match.",
+      "invalid_exam_year": "Pick your exam year.",
+      "invalid_stream": "Pick your stream.",
+      "invalid_school": "School name is too long (up to 120 characters).",
+      "session_expired": "Your session timed out. Verify your number again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again."
+    }
+  },
+  "consent": {
+    "summary": "What we keep: your phone number, name, exam details and practice results. Only to help you learn and to improve the app. We never sell them.",
+    "accept": "I agree my data is used only for learning.",
+    "link": "Read the full privacy policy",
+    "ageLabel": "Age",
+    "ages": {
+      "16_plus": "16 or older",
+      "under_16": "Under 16"
+    },
+    "parentNote": "Under 16: a parent must confirm by SMS before you can use Premium or parent reports.",
+    "updatedTitle": "Privacy policy updated",
+    "updatedBody": "Please read and accept the new policy to continue.",
+    "continue": "Continue",
+    "errors": {
+      "consent_missing": "Tick the box to accept the privacy policy and continue.",
+      "invalid_age_band": "Pick your age range.",
+      "notice_outdated": "The privacy policy was just updated. Read it and accept again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again.",
+      "session_expired": "Your session timed out. Verify your number again."
+    }
+  },
+  "home": {
+    "title": "You're all set!",
+    "body": "Your home screen (daily targets, practice) is coming soon.",
+    "settingsLink": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "examStream": "A/L {{year}} · {{stream}}",
+    "logout": "Log out",
+    "logoutHint": "Log back in anytime with your number and password",
+    "confirmTitle": "Log out?",
+    "confirmBody": "You'll be logged out on this phone. Log back in anytime with your number and password.",
+    "confirmOk": "Log out",
+    "confirmCancel": "Cancel",
+    "logoutFailed": "Couldn't log out without internet. Check your connection and try again.",
+    "changePassword": "Change password",
+    "deleteAccount": "Delete account"
+  },
+  "changePassword": {
+    "title": "Change password",
+    "intro": "Just enter your current password. No OTP needed.",
+    "current": "Current password",
+    "newPassword": "New password",
+    "confirm": "Confirm new password",
+    "save": "Update password",
+    "done": "Password changed. Other phones were logged out.",
+    "back": "Back",
+    "doneButton": "Back to Settings",
+    "passwordHint": "At least 8 characters, with a letter and a number",
+    "match": "Passwords match",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "errors": {
+      "invalid_credentials": "Current password is wrong.",
+      "password_unchanged": "New password must be different from the old one.",
+      "too_short": "Password needs at least 8 characters.",
+      "needs_letter": "Password needs at least one letter.",
+      "needs_digit": "Password needs at least one number.",
+      "weak_password": "That password is too easy to guess. Try another.",
+      "mismatch": "Passwords don't match.",
+      "session_expired": "Your session timed out. Verify your number again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again.",
+      "rate_limited": "Too many tries. Try again in 15 minutes."
+    }
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "deletedHeading": "What gets deleted",
+    "deleted1": "Your name, username, mobile number and school",
+    "deleted2": "Practice results, targets, streaks and challenges",
+    "deleted3": "Privacy consents and settings",
+    "keptHeading": "What we keep",
+    "kept1": "Only payment records the law requires, without your name or study data.",
+    "when": "You'll be logged out on this phone right away. Your data is fully removed from our backups within 30 days.",
+    "play": "Your Google Play subscription doesn't cancel by itself. Cancel it in Google Play to stop future charges.",
+    "playLink": "Open Google Play subscriptions",
+    "password": "Your password, to confirm",
+    "confirm": "Delete my account forever",
+    "back": "Back",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "errors": {
+      "invalid_credentials": "Wrong password. Your account was not deleted.",
+      "rate_limited": "Too many tries. Try again in 15 minutes.",
+      "session_expired": "Your session timed out. Verify your number again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again."
+    }
+  },
+  "states": {
+    "slow": "This is taking longer than usual. Check your connection and try again.",
+    "retry": "Try again",
+    "upgrade": "Get Premium",
+    "daily_limit": {
+      "title": "You've used today's free questions",
+      "body": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time). Don't want to wait? Get Premium."
+    },
+    "premium_required": {
+      "title": "This is a Premium section",
+      "body": "Premium unlocks every unit and unlimited questions."
+    }
+  }
+}

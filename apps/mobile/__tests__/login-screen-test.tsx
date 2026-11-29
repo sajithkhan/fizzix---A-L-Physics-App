@@ -14,13 +14,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function openLogin(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function openLogin(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ signedOut: true, completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('login-screen');
   return { router, ...backend };
@@ -43,7 +42,7 @@ describe('ST-54 AC1: the login screen', () => {
     expect(screen.getByText('+94')).toBeOnTheScreen();
     expect(screen.getByTestId('login-phone')).toBeOnTheScreen();
     expect(screen.getByTestId('login-password')).toBeOnTheScreen();
-    expect(screen.getByTestId('login-submit')).toHaveTextContent(ta.login.submit);
+    expect(screen.getByTestId('login-submit')).toHaveTextContent(en.login.submit);
   });
 
   it('the eye button shows and hides the password', async () => {
@@ -86,7 +85,7 @@ describe('ST-54 AC2: correct and wrong details', () => {
     await typeDetails('0770000001', 'wrong123');
     await fireEvent.press(screen.getByTestId('login-submit'));
     const shown = await screen.findByTestId('login-error');
-    expect(shown).toHaveTextContent(ta.login.errors.invalid_credentials);
+    expect(shown).toHaveTextContent(en.login.errors.invalid_credentials);
     expect(router.getPathname()).toBe('/login');
     // The password is cleared so the next try starts fresh; the number stays.
     expect(screen.getByTestId('login-password').props.value).toBe('');
@@ -98,7 +97,7 @@ describe('ST-54 AC2: correct and wrong details', () => {
     await typeDetails('12345', 'physics26');
     await fireEvent.press(screen.getByTestId('login-submit'));
     expect(screen.getByTestId('login-error')).toHaveTextContent(
-      ta.login.errors.phone_not_supported,
+      en.login.errors.phone_not_supported,
     );
     expect(calls.functions).toEqual([]);
   });
@@ -107,7 +106,7 @@ describe('ST-54 AC2: correct and wrong details', () => {
     await openLogin({ loginErrorCode: 'network' });
     await typeDetails();
     await fireEvent.press(screen.getByTestId('login-submit'));
-    expect(await screen.findByTestId('login-error')).toHaveTextContent(ta.login.errors.network);
+    expect(await screen.findByTestId('login-error')).toHaveTextContent(en.login.errors.network);
   });
 
   it('records the failure reason only, never the number or password', async () => {
@@ -127,7 +126,7 @@ describe('ST-54 AC3: lockout', () => {
     await typeDetails();
     await fireEvent.press(screen.getByTestId('login-submit'));
     expect(await screen.findByTestId('login-error')).toHaveTextContent(
-      ta.login.errors.login_locked,
+      en.login.errors.login_locked,
     );
   });
 
@@ -136,7 +135,7 @@ describe('ST-54 AC3: lockout', () => {
     await typeDetails();
     await fireEvent.press(screen.getByTestId('login-submit'));
     expect(await screen.findByTestId('login-error')).toHaveTextContent(
-      ta.login.errors.rate_limited,
+      en.login.errors.rate_limited,
     );
   });
 });
@@ -144,7 +143,7 @@ describe('ST-54 AC3: lockout', () => {
 describe('ST-54 AC4: new students', () => {
   it('"பதிவு செய்க" opens sign-up, and sign-up links back to login', async () => {
     const { router } = await openLogin();
-    expect(screen.getByText(ta.login.newStudent)).toBeOnTheScreen();
+    expect(screen.getByText(en.login.newStudent)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('login-register-link'));
     await waitFor(() => expect(router.getPathname()).toBe('/register'));
     await fireEvent.press(screen.getByTestId('register-login-link'));
@@ -152,15 +151,15 @@ describe('ST-54 AC4: new students', () => {
   });
 });
 
-describe('ST-54 in Sinhala', () => {
-  it('shows the login screen in Sinhala', async () => {
+describe('ST-54 for a Sinhala-medium student', () => {
+  it('shows the login screen in English for Sinhala medium too', async () => {
     await openLogin({ loginErrorCode: 'invalid_credentials' }, 'si');
-    expect(screen.getByTestId('login-submit')).toHaveTextContent(si.login.submit);
-    expect(screen.getByText(si.login.newStudent)).toBeOnTheScreen();
+    expect(screen.getByTestId('login-submit')).toHaveTextContent(en.login.submit);
+    expect(screen.getByText(en.login.newStudent)).toBeOnTheScreen();
     await typeDetails();
     await fireEvent.press(screen.getByTestId('login-submit'));
     expect(await screen.findByTestId('login-error')).toHaveTextContent(
-      si.login.errors.invalid_credentials,
+      en.login.errors.invalid_credentials,
     );
   });
 });

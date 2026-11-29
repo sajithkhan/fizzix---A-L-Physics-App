@@ -13,13 +13,12 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { analytics } from '@/lib/analytics';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-async function openSettings(opts: FakeBackendOptions = {}, lng: 'ta' | 'si' = 'ta') {
+async function openSettings(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = 'ta') {
   const backend = fakeBackend({ completed: true, ...opts });
-  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, lng);
+  await AsyncStorage.setItem(LOCALE_STORAGE_KEY, medium);
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen');
@@ -37,16 +36,16 @@ describe('ST-07 Settings screen', () => {
   it('home opens Settings, which shows who is signed in', async () => {
     const { router } = await openSettings();
     expect(router.getPathname()).toBe('/settings');
-    expect(screen.getByText(ta.settings.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.settings.title)).toBeOnTheScreen();
     expect(await screen.findByText('Arjun Kumar')).toBeOnTheScreen();
     expect(screen.getByText('+94 77 000 0003')).toBeOnTheScreen();
-    expect(screen.getByText(`A/L 2027 · ${ta.account.streams.bio}`)).toBeOnTheScreen();
+    expect(screen.getByText(`A/L 2027 · ${en.account.streams.bio}`)).toBeOnTheScreen();
   });
 
   it('the logout row reminds that number and password sign in again', async () => {
     await openSettings();
-    expect(screen.getByTestId('settings-logout')).toHaveTextContent(new RegExp(ta.settings.logout));
-    expect(screen.getByText(ta.settings.logoutHint)).toBeOnTheScreen();
+    expect(screen.getByTestId('settings-logout')).toHaveTextContent(new RegExp(en.settings.logout));
+    expect(screen.getByText(en.settings.logoutHint)).toBeOnTheScreen();
   });
 });
 
@@ -56,8 +55,8 @@ describe('ST-07 AC1: confirm before logging out', () => {
     await fireEvent.press(screen.getByTestId('settings-logout'));
     const dialog = await screen.findByTestId('logout-confirm');
     expect(dialog).toBeOnTheScreen();
-    expect(screen.getByText(ta.settings.confirmTitle)).toBeOnTheScreen();
-    expect(screen.getByText(ta.settings.confirmBody)).toBeOnTheScreen();
+    expect(screen.getByText(en.settings.confirmTitle)).toBeOnTheScreen();
+    expect(screen.getByText(en.settings.confirmBody)).toBeOnTheScreen();
     expect(calls.signOut).toEqual([]);
   });
 
@@ -100,19 +99,19 @@ describe('ST-07 AC2: confirmed logout', () => {
     await fireEvent.press(screen.getByTestId('settings-logout'));
     await fireEvent.press(await screen.findByTestId('logout-confirm-ok'));
     expect(await screen.findByTestId('settings-logout-error')).toHaveTextContent(
-      ta.settings.logoutFailed,
+      en.settings.logoutFailed,
     );
     expect(router.getPathname()).toBe('/settings');
   });
 });
 
-describe('ST-07 in Sinhala', () => {
-  it('shows Settings and the question in Sinhala', async () => {
+describe('ST-07 for a Sinhala-medium student', () => {
+  it('shows Settings and the question in English for Sinhala medium too', async () => {
     await openSettings({}, 'si');
-    expect(screen.getByText(si.settings.title)).toBeOnTheScreen();
-    expect(screen.getByText(si.settings.logoutHint)).toBeOnTheScreen();
+    expect(screen.getByText(en.settings.title)).toBeOnTheScreen();
+    expect(screen.getByText(en.settings.logoutHint)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('settings-logout'));
-    expect(await screen.findByText(si.settings.confirmBody)).toBeOnTheScreen();
-    expect(screen.getByTestId('logout-confirm-ok')).toHaveTextContent(si.settings.confirmOk);
+    expect(await screen.findByText(en.settings.confirmBody)).toBeOnTheScreen();
+    expect(screen.getByTestId('logout-confirm-ok')).toHaveTextContent(en.settings.confirmOk);
   });
 });

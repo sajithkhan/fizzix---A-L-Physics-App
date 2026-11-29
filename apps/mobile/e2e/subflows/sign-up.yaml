@@ -21,7 +21,7 @@ appId: lk.fizzix.app
 - tapOn:
     id: register-phone
 - inputText: ${PHONE}
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-send-otp
 - extendedWaitUntil:
@@ -29,7 +29,7 @@ appId: lk.fizzix.app
       id: register-verify
     timeout: 20000
 - inputText: '123456'
-- tapOn: 'புதிய கணக்கு'
+- tapOn: 'Create account'
 - tapOn:
     id: register-verify
 - extendedWaitUntil:

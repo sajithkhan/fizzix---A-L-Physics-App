@@ -8,40 +8,40 @@ import { PrimaryButton } from '@/components/primary-button';
 import { analytics } from '@/lib/analytics';
 import { saveLocale } from '@/lib/locale-store';
 import { radius, space, useTheme, type Palette } from '@/theme';
-import { resources } from '@/i18n';
+import samples from '@/i18n/content/medium-samples.json';
 import { useLocaleState } from './locale-context';
 import { useLocales } from './use-locales';
 
 /** Short script sample shown in each option's badge. Falls back to the first letter. */
 const GLYPHS: Record<string, string> = { ta: 'த', si: 'සි', en: 'En' };
 
+/** A sample question in each medium, so the student sees what their content will look like. */
+const SAMPLES: Record<string, string> = samples;
+
 /**
- * ST-01 · Screen 0. First-launch language choice. The selected language previews instantly;
- * Continue saves it on the device (and the profile when signed in).
+ * ST-01 · Screen 0. First-launch exam-medium choice (ADR-0018). The app's own text stays in
+ * English; the medium picks the language of questions, answers, explanations and audio. A
+ * sample question in the picked medium shows straight away; Continue saves the choice on the
+ * device (and the profile when signed in).
  */
 export function LanguageScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const { saved, setSaved } = useLocaleState();
   const rows = useLocales();
   const selectable = selectableLocales(rows);
 
-  const current = isLocale(i18n.language) ? i18n.language : 'ta';
-  const [picked, setPicked] = useState<Locale>(current);
+  const [picked, setPicked] = useState<Locale>(saved ?? 'ta');
   const [saving, setSaving] = useState(false);
   const active: Locale = selectable.includes(picked) ? picked : (selectable[0] ?? picked);
 
-  const pick = (locale: Locale) => {
-    setPicked(locale);
-    void i18n.changeLanguage(locale);
-  };
+  const pick = (locale: Locale) => setPicked(locale);
 
   const onContinue = async () => {
     if (saving) return;
     setSaving(true);
     try {
-      if (i18n.language !== active) await i18n.changeLanguage(active);
       await saveLocale(active);
       analytics.track('language_selected', { locale: active, first_launch: saved === null });
       setSaved(active);
@@ -51,9 +51,6 @@ export function LanguageScreen() {
       setSaving(false);
     }
   };
-
-  // Title in every available language, so a student who reads only one can still find it.
-  const titles = (Object.keys(resources) as Locale[]).map((lng) => t('language.title', { lng }));
 
   return (
     <Screen testID="language-screen">
@@ -65,13 +62,10 @@ export function LanguageScreen() {
             accessibilityIgnoresInvertColors
           />
         </View>
-        <View accessibilityRole="header">
-          {titles.map((title) => (
-            <Text key={title} style={[styles.title, { color: colors.text }]}>
-              {title}
-            </Text>
-          ))}
-        </View>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          {t('language.title')}
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>{t('language.subtitle')}</Text>
       </View>
 
       <View style={styles.list} accessibilityRole="radiogroup">
@@ -106,8 +100,8 @@ export function LanguageScreen() {
         <Text style={[styles.previewLabel, { color: colors.label }]}>
           {t('language.previewLabel')}
         </Text>
-        <Text style={[styles.previewText, { color: colors.text }]}>
-          {t('language.previewText')}
+        <Text testID="language-sample" style={[styles.previewText, { color: colors.text }]}>
+          {SAMPLES[active] ?? ''}
         </Text>
       </View>
 
@@ -214,7 +208,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoMark: { width: 34, height: 34 },
-  title: { fontSize: 22, fontWeight: '700', lineHeight: 33, textAlign: 'center' },
+  title: { fontSize: 22, fontWeight: '700', lineHeight: 30, textAlign: 'center' },
+  subtitle: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   list: { gap: space.md },
   option: {
     minHeight: 72,

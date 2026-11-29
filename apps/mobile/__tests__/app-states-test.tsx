@@ -20,8 +20,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ErrorMessage } from '@/components/error-message';
 import { LimitState } from '@/components/limit-state';
 import { ScreenSkeleton } from '@/components/skeleton';
-import ta from '@/i18n/ta.json';
-import si from '@/i18n/si.json';
+import en from '@/i18n/en.json';
 import { fakeBackend } from '../test-utils/fake-backend';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -29,9 +28,8 @@ const netinfo = require('@react-native-community/netinfo') as {
   __setState(s: { isConnected?: boolean | null; isInternetReachable?: boolean | null }): void;
 };
 
-async function inLanguage(lng: 'ta' | 'si', node: ReactNode) {
+async function renderUi(node: ReactNode) {
   const i18n = createI18n();
-  await i18n.changeLanguage(lng);
   return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>);
 }
 
@@ -46,9 +44,9 @@ afterEach(() => {
 
 describe('AC1 loading', () => {
   it('the skeleton is announced as loading, not a blank screen', async () => {
-    await inLanguage('ta', <ScreenSkeleton />);
+    await renderUi(<ScreenSkeleton />);
     const skeleton = screen.getByTestId('screen-skeleton');
-    expect(skeleton).toHaveAccessibleName(ta.common.loading);
+    expect(skeleton).toHaveAccessibleName(en.common.loading);
     expect(skeleton).toHaveProp('accessibilityState', { busy: true });
   });
 
@@ -77,7 +75,7 @@ describe('AC1 loading', () => {
     await act(async () => {
       jest.advanceTimersByTime(1_500);
     });
-    expect(screen.getByTestId('entry-slow')).toHaveTextContent(ta.states.slow);
+    expect(screen.getByTestId('entry-slow')).toHaveTextContent(en.states.slow);
 
     const callsBefore = getSession.mock.calls.length;
     await fireEvent.press(screen.getByTestId('entry-slow-action'));
@@ -101,7 +99,7 @@ describe('AC2 offline', () => {
     expect(screen.queryByTestId('offline-banner')).toBeNull();
 
     await act(async () => netinfo.__setState({ isConnected: false }));
-    expect(screen.getByTestId('offline-banner')).toHaveTextContent(ta.common.offline);
+    expect(screen.getByTestId('offline-banner')).toHaveTextContent(en.common.offline);
 
     await act(async () => netinfo.__setState({ isConnected: true }));
     expect(screen.queryByTestId('offline-banner')).toBeNull();
@@ -112,15 +110,14 @@ describe('AC2 offline', () => {
     await renderRouter('src/app', { initialUrl: '/' });
     await screen.findByTestId('language-screen').catch(() => undefined);
     await act(async () => netinfo.__setState({ isConnected: true, isInternetReachable: false }));
-    expect(screen.getByTestId('offline-banner')).toHaveTextContent(si.common.offline);
+    expect(screen.getByTestId('offline-banner')).toHaveTextContent(en.common.offline);
   });
 });
 
 describe('AC3 empty states', () => {
   it('say what to do next, with a button', async () => {
     const onAction = jest.fn();
-    await inLanguage(
-      'ta',
+    await renderUi(
       <EmptyState testID="empty" title="T" body="B" actionLabel="Go" onAction={onAction} />,
     );
     expect(screen.getByRole('header')).toHaveTextContent('T');
@@ -133,17 +130,16 @@ describe('AC3 empty states', () => {
 describe('AC4 errors', () => {
   it('offer a next step when one is given', async () => {
     const onAction = jest.fn();
-    await inLanguage(
-      'si',
+    await renderUi(
       <ErrorMessage
         testID="err"
-        message={si.states.slow}
-        actionLabel={si.states.retry}
+        message={en.states.slow}
+        actionLabel={en.states.retry}
         onAction={onAction}
       />,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(si.states.slow);
-    await fireEvent.press(screen.getByRole('button', { name: si.states.retry }));
+    expect(screen.getByRole('alert')).toHaveTextContent(en.states.slow);
+    await fireEvent.press(screen.getByRole('button', { name: en.states.retry }));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 });
@@ -152,13 +148,10 @@ describe('AC5 limit and paywall', () => {
   // 21:15 Sri Lanka time (15:45 UTC): the free allowance comes back at midnight, in 3 hours.
   const now = new Date('2026-11-28T15:45:00Z');
 
-  it.each([
-    ['ta', ta],
-    ['si', si],
-  ] as const)('%s: daily limit says the limit and when it resets', async (lng, strings) => {
+  it('daily limit says the limit and when it resets', async () => {
+    const strings = en;
     const onUpgrade = jest.fn();
-    await inLanguage(
-      lng,
+    await renderUi(
       <LimitState testID="limit" kind="daily_limit" limit={10} now={now} onUpgrade={onUpgrade} />,
     );
     expect(screen.getByRole('header')).toHaveTextContent(strings.states.daily_limit.title);
@@ -171,12 +164,9 @@ describe('AC5 limit and paywall', () => {
   });
 
   it('paywall explains what Premium opens', async () => {
-    await inLanguage(
-      'ta',
-      <LimitState testID="pay" kind="premium_required" onUpgrade={() => {}} />,
-    );
-    expect(screen.getByRole('header')).toHaveTextContent(ta.states.premium_required.title);
-    expect(screen.getByText(ta.states.premium_required.body)).toBeOnTheScreen();
-    expect(screen.getByTestId('pay-upgrade')).toHaveTextContent(ta.states.upgrade);
+    await renderUi(<LimitState testID="pay" kind="premium_required" onUpgrade={() => {}} />);
+    expect(screen.getByRole('header')).toHaveTextContent(en.states.premium_required.title);
+    expect(screen.getByText(en.states.premium_required.body)).toBeOnTheScreen();
+    expect(screen.getByTestId('pay-upgrade')).toHaveTextContent(en.states.upgrade);
   });
 });

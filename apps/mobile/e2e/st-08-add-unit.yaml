@@ -13,8 +13,8 @@ tags:
     file: subflows/sign-up.yaml
     env:
       PHONE: '0770000013'
-      NAME: 'Kavin Raj'
-      USERNAME: 'kavin_e2e'
+      NAME: 'Mala Perera'
+      USERNAME: 'mala_e2e'
 
 # No units yet: the empty state says what to do next.
 - extendedWaitUntil:

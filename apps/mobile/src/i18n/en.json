@@ -221,6 +221,23 @@
       "left_one": "{{count}} MCQ left",
       "left_other": "{{count}} MCQs left",
       "unitDone": "Done for today!"
+    },
+    "edit": {
+      "dailyTarget": "Daily target",
+      "decrease": "Lower the daily target",
+      "increase": "Raise the daily target",
+      "remove": "Remove {{name}}",
+      "confirmTitle": "Remove {{name}}?",
+      "confirmBody": "It leaves your list. Your progress in this unit is kept, and you can add it back any time.",
+      "confirmOk": "Remove",
+      "confirmCancel": "Cancel",
+      "errors": {
+        "target_not_found": "This unit is no longer on your list.",
+        "invalid_target": "Pick 5 to 200, in steps of 5.",
+        "session_expired": "Your session timed out. Log in again.",
+        "network": "No internet connection. Your change wasn't saved.",
+        "internal": "Something went wrong. Your change wasn't saved."
+      }
     }
   },
   "settings": {

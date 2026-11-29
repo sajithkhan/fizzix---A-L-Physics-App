@@ -6,16 +6,7 @@ tags:
   - ST-01
 ---
 # AC1: first launch shows the medium screen, Tamil selected, English medium disabled.
-# Wipe the app the reliable way: stop it, clear its data, then start it. Starting right
-# after a wipe can take over a minute on the CI emulator, hence the longer wait.
-- stopApp
-- clearState
-- launchApp
-# The emulator may still be settling right after boot: allow a slow first start.
-- extendedWaitUntil:
-    visible:
-      id: language-screen
-    timeout: 120000
+- runFlow: subflows/fresh-start.yaml
 - assertVisible: 'Choose your exam medium'
 - assertVisible:
     id: language-option-ta

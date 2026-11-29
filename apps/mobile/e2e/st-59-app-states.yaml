@@ -12,13 +12,7 @@ onFlowComplete:
   - setAirplaneMode: disabled
 ---
 - setAirplaneMode: disabled
-- stopApp
-- clearState
-- launchApp
-- extendedWaitUntil:
-    visible:
-      id: language-screen
-    timeout: 120000
+- runFlow: subflows/fresh-start.yaml
 - assertNotVisible:
     id: offline-banner
 

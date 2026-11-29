@@ -77,3 +77,45 @@ export async function addTarget(
     return { ok: false, error: toLoadError(err) };
   }
 }
+
+export type EditTargetError = 'target_not_found' | 'invalid_target' | 'session_expired' | LoadError;
+
+function toEditError(error: unknown): EditTargetError {
+  if (isNetworkError(error)) return 'network';
+  const code = toErrorCode(error as { message?: unknown });
+  if (code === 'target_not_found' || code === 'invalid_target') return code;
+  if (code === 'not_authenticated') return 'session_expired';
+  return 'internal';
+}
+
+/** ST-11 · change a unit's daily target (public.set_daily_target). */
+export async function setTarget(
+  unitId: string,
+  target: number,
+): Promise<{ ok: true } | { ok: false; error: EditTargetError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { error } = await supabase.rpc('set_daily_target', {
+      p_unit_id: unitId,
+      p_target: target,
+    });
+    return error ? { ok: false, error: toEditError(error) } : { ok: true };
+  } catch (err) {
+    return { ok: false, error: toEditError(err) };
+  }
+}
+
+/** ST-11 · take a unit off my list; past progress stays (public.remove_daily_target). */
+export async function removeTarget(
+  unitId: string,
+): Promise<{ ok: true } | { ok: false; error: EditTargetError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { error } = await supabase.rpc('remove_daily_target', { p_unit_id: unitId });
+    return error ? { ok: false, error: toEditError(error) } : { ok: true };
+  } catch (err) {
+    return { ok: false, error: toEditError(err) };
+  }
+}

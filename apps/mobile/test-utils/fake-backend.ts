@@ -48,6 +48,9 @@ export interface FakeBackendOptions {
   targetsError?: FakeError;
   unitsError?: FakeError;
   addTargetError?: FakeError;
+  /** ST-11: changing or removing a target fails. */
+  setTargetError?: FakeError;
+  removeTargetError?: FakeError;
 }
 
 export interface FakeUnit {
@@ -192,6 +195,19 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       if (name === 'add_daily_target') {
         if (opts.addTargetError) return Promise.resolve({ data: null, error: opts.addTargetError });
         targets.push({ unitId: String(args?.p_unit_id), target: Number(args?.p_target), done: 0 });
+        return Promise.resolve({ data: null, error: null });
+      }
+      if (name === 'set_daily_target') {
+        if (opts.setTargetError) return Promise.resolve({ data: null, error: opts.setTargetError });
+        const tg = targets.find((x) => x.unitId === String(args?.p_unit_id));
+        if (tg) tg.target = Number(args?.p_target);
+        return Promise.resolve({ data: null, error: null });
+      }
+      if (name === 'remove_daily_target') {
+        if (opts.removeTargetError)
+          return Promise.resolve({ data: null, error: opts.removeTargetError });
+        const i = targets.findIndex((x) => x.unitId === String(args?.p_unit_id));
+        if (i >= 0) targets.splice(i, 1);
         return Promise.resolve({ data: null, error: null });
       }
       if (name === 'complete_account') {

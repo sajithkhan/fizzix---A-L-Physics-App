@@ -1,15 +1,16 @@
-# ST-08 · Add a unit with a daily target, ST-09 · today's total and ST-10 · one unit's
-# target (Screen 2, Home) — end to end against a local Supabase. Signs up test number
-# 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks the selected chip shows
-# that unit on the dashboard, tapping it again shows the total, and it is still there after
-# a restart (saved on the server). Unit names are learning content, so they show in the
-# Tamil medium.
+# Home (Screen 2), end to end against a local Supabase: ST-08 add a unit with a daily
+# target, ST-09 today's total, ST-10 one unit's target, ST-11 edit and remove it.
+# Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
+# the dashboard for the unit and the total, raises the target to 20 (still 20 after a
+# restart, so it is saved on the server), then removes the unit after a confirm. Unit
+# names are learning content, so they show in the Tamil medium.
 appId: lk.fizzix.app
-name: ST-08 Add a unit with a daily target
+name: ST-08 to ST-11 Home daily targets
 tags:
   - ST-08
   - ST-09
   - ST-10
+  - ST-11
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -77,10 +78,40 @@ tags:
     text: '/ 15 MCQs'
 - assertVisible: '1 unit'
 
-# Saved on the server: still there after a restart.
+# ST-11 AC1: with the unit selected, + raises its daily target by 5.
+- tapOn:
+    id: chip-unit-2
+- tapOn:
+    id: edit-inc
+- assertVisible:
+    id: edit-target
+    text: '20'
+- assertVisible: '20 MCQs left'
+
+# Saved on the server: the unit and its new target are still there after a restart.
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible:
       id: chip-unit-2
     timeout: 30000
+- tapOn:
+    id: chip-unit-2
+- assertVisible:
+    id: edit-target
+    text: '20'
+
+# ST-11 AC2: Remove asks first, then takes the unit off the list.
+- tapOn:
+    id: edit-remove
+- extendedWaitUntil:
+    visible:
+      id: remove-confirm
+    timeout: 10000
+- assertVisible: '.*progress in this unit is kept.*'
+- tapOn:
+    id: remove-confirm-ok
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 20000

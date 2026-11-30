@@ -7,6 +7,8 @@ import { Screen } from '@/components/screen';
 import { TextButton } from '@/components/text-button';
 import { EmptyState } from '@/components/empty-state';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { InfoDialog } from '@/components/info-dialog';
+import { BottomNav } from '@/components/bottom-nav';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { useLocaleState } from '@/features/language/locale-context';
@@ -39,7 +41,7 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * numbers; tapping it again, or "All", goes back to the total. ST-11: − / + and Remove on
  * the dashboard for the selected unit. ST-12: the streak chip (days in a row with 5+ MCQs).
  * ST-13: counts start again at midnight Sri Lanka time; Home reloads when the day changes.
- * The tab bar arrives with its own story.
+ * ST-14: tapping the streak chip explains how the streak works; the tab bar leads to Units.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -60,6 +62,7 @@ export function HomeScreen() {
   const [editError, setEditError] = useState<EditTargetError | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [streak, setStreak] = useState<number | null>(null);
+  const [streakInfo, setStreakInfo] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -208,22 +211,28 @@ export function HomeScreen() {
   const totalTarget = targets.reduce((sum, tg) => sum + tg.target, 0);
 
   return (
-    <Screen testID="home-screen">
+    <Screen testID="home-screen" footer={<BottomNav current="home" />}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.hello, { color: colors.text }]}>
           {name ? t('home.greeting', { name }) : t('home.greetingNoName')}
         </Text>
         {streak !== null ? (
-          <View
+          <Pressable
             testID="home-streak"
-            accessible
+            accessibilityRole="button"
             accessibilityLabel={t('home.streak.a11y', { count: streak })}
+            accessibilityHint={t('home.streak.hint')}
+            onPress={() => {
+              setStreakInfo(true);
+              analytics.track('streak_info_opened', { streak });
+            }}
+            hitSlop={6}
             style={[styles.streak, { borderColor: colors.warning }]}
           >
             <Text style={[styles.streakText, { color: colors.warning }]}>
               {streak > 0 ? t('home.streak.days', { count: streak }) : t('home.streak.none')}
             </Text>
-          </View>
+          </Pressable>
         ) : null}
       </View>
 
@@ -350,6 +359,19 @@ export function HomeScreen() {
         onCancel={() => setConfirmRemove(false)}
       />
 
+      <InfoDialog
+        testID="streak-info"
+        visible={streakInfo}
+        title={t('home.streak.infoTitle')}
+        body={
+          streak && streak > 0
+            ? `${t('home.streak.infoCount', { count: streak })} ${t('home.streak.infoBody')}`
+            : t('home.streak.infoBody')
+        }
+        okLabel={t('home.streak.infoOk')}
+        onClose={() => setStreakInfo(false)}
+      />
+
       <AddUnitSheet
         visible={sheetOpen}
         units={available}
@@ -419,7 +441,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
   },
-  streak: { borderWidth: 1, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 12 },
+  streak: {
+    minHeight: 36,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
   streakText: { fontSize: 13, fontWeight: '700' },
   hello: { flexShrink: 1, fontSize: 22, fontWeight: '700' },
   section: { gap: space.md },

@@ -66,3 +66,26 @@ describe("the streak follows today's answers", () => {
     );
   });
 });
+
+describe('ST-14: tapping the streak chip explains it', () => {
+  it('opens a short explanation of how the streak works; OK closes it', async () => {
+    await openHome({ streak: 0 });
+    const chip = await screen.findByTestId('home-streak');
+    expect(chip.props.accessibilityHint).toBe(en.home.streak.hint);
+    await fireEvent.press(chip);
+    const info = await screen.findByTestId('streak-info');
+    expect(info).toHaveTextContent(en.home.streak.infoTitle, { exact: false });
+    expect(info).toHaveTextContent(en.home.streak.infoBody, { exact: false });
+    await fireEvent.press(screen.getByTestId('streak-info-ok'));
+    await waitFor(() => expect(screen.queryByTestId('streak-info')).toBeNull());
+  });
+
+  it('with a streak, it also says the current count', async () => {
+    await openHome({ streak: 4 });
+    await fireEvent.press(await screen.findByTestId('home-streak'));
+    expect(await screen.findByTestId('streak-info')).toHaveTextContent(
+      "You're on a 4-day streak.",
+      { exact: false },
+    );
+  });
+});

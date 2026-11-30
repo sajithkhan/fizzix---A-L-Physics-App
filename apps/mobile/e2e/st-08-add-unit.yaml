@@ -1,18 +1,22 @@
 # Home (Screen 2), end to end against a local Supabase: ST-08 add a unit with a daily
 # target, ST-09 today's total, ST-10 one unit's target, ST-11 edit and remove it, ST-12 the
-# streak chip (a new student has none yet; the day rules are tested on the server).
+# streak chip (a new student has none yet; the day rules are tested on the server), and
+# ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set.
 # Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
 # the dashboard for the unit and the total, raises the target to 20 (still 20 after a
-# restart, so it is saved on the server), then removes the unit after a confirm. Unit
-# names are learning content, so they show in the Tamil medium.
+# restart, so it is saved on the server), then removes the unit after a confirm. Then opens
+# Units: the local database has no questions, so a unit says so instead of starting an
+# empty set (sets with questions: Jest and pgTAP). Unit names are learning content, so they
+# show in the Tamil medium.
 appId: lk.fizzix.app
-name: ST-08 to ST-12 Home daily targets
+name: ST-08 to ST-14 Home daily targets and units
 tags:
   - ST-08
   - ST-09
   - ST-10
   - ST-11
   - ST-12
+  - ST-14
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -117,6 +121,64 @@ tags:
 - assertVisible: '.*progress in this unit is kept.*'
 - tapOn:
     id: remove-confirm-ok
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 20000
+
+# ST-14: tapping the streak chip explains how the streak works.
+- tapOn:
+    id: home-streak
+- extendedWaitUntil:
+    visible:
+      id: streak-info
+    timeout: 10000
+- assertVisible: 'Your streak'
+- tapOn:
+    id: streak-info-ok
+- assertNotVisible:
+    id: streak-info
+
+# ST-14 AC1: the Units tab lists every syllabus unit with progress.
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- assertVisible:
+    id: nav-units
+    selected: true
+# A row reads as one button: "<name>, <progress>".
+- assertVisible:
+    id: unit-row-1
+    text: 'அளவீடு, No questions yet'
+
+# ST-14 AC2: search finds a unit by its English name; a difficulty level can be chosen.
+- tapOn:
+    id: units-search
+- inputText: 'mechan'
+- hideKeyboard
+- assertVisible:
+    id: unit-row-2
+- assertNotVisible:
+    id: unit-row-1
+- tapOn:
+    id: units-level-2
+- assertVisible:
+    id: units-level-2
+    selected: true
+
+# ST-14 AC3: tapping a unit starts a set; with no questions yet it says so instead.
+- tapOn:
+    id: unit-row-2
+- assertVisible:
+    id: units-notice
+    text: '.*no level 2 questions yet.*'
+
+# Back to Home with the tab bar.
+- tapOn:
+    id: nav-home
 - extendedWaitUntil:
     visible:
       id: home-empty

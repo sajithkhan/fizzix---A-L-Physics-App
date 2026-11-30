@@ -1,0 +1,64 @@
+import {
+  GetPracticeSetResponse,
+  toErrorCode,
+  type Difficulty,
+  type GetPracticeSetResponse as PracticeSet,
+} from '@fizzix/shared';
+import { getSupabase } from '@/lib/supabase';
+import { isNetworkError, toLoadError, type LoadError } from '@/lib/errors';
+
+export const SET_SIZE = 10;
+
+export type StartError =
+  'no_questions' | 'daily_limit_reached' | 'rate_limited' | 'session_expired' | LoadError;
+
+/**
+ * ST-14 · starts a practice set from one unit (public.get_practice_set). The server picks the
+ * questions, applies the free daily limit and records what was served. Questions come without
+ * answers; the response is checked strictly so a leaked answer field fails loudly.
+ */
+export async function startPractice(
+  unitId: string,
+  difficulty: Difficulty | null,
+): Promise<{ ok: true; set: PracticeSet } | { ok: false; error: StartError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('get_practice_set', {
+      p_unit_id: unitId,
+      p_size: SET_SIZE,
+      ...(difficulty ? { p_difficulty: difficulty } : {}),
+    });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      const code = toErrorCode(error);
+      if (code === 'no_questions' || code === 'daily_limit_reached' || code === 'rate_limited') {
+        return { ok: false, error: code };
+      }
+      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+      return { ok: false, error: 'internal' };
+    }
+    const parsed = GetPracticeSetResponse.safeParse(data);
+    return parsed.success ? { ok: true, set: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+/** The free plan's daily allowance (public app_config), for the limit message. */
+export async function loadFreeDailyLimit(): Promise<number | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'free_daily_mcq')
+      .maybeSingle();
+    if (error || !data) return null;
+    const value = Number((data as { value: unknown }).value);
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}

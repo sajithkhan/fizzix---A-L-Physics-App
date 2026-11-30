@@ -16,15 +16,20 @@ import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
 import en from '@/i18n/en.json';
 import { fakeBackend, type FakeBackendOptions } from '../test-utils/fake-backend';
 
-let appStateListener: ((s: AppStateStatus) => void) | null = null;
+// Every screen may listen (session guard, Home's day change), so keep them all.
+let listeners: ((s: AppStateStatus) => void)[] = [];
+const appStateListener = (s: AppStateStatus) => listeners.forEach((fn) => fn(s));
 
 beforeEach(async () => {
   await AsyncStorage.clear();
   analytics.reset();
-  appStateListener = null;
+  listeners = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-    appStateListener = listener as (s: AppStateStatus) => void;
-    return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    const fn = listener as (s: AppStateStatus) => void;
+    listeners.push(fn);
+    return { remove: () => (listeners = listeners.filter((l) => l !== fn)) } as ReturnType<
+      typeof AppState.addEventListener
+    >;
   });
 });
 
@@ -79,8 +84,8 @@ describe('ST-06 AC1: coming back to the app', () => {
     // Another phone signs in while this one is in the background.
     const { calls } = fakeBackend({ completed: true, sessionActive: false });
     await act(async () => {
-      appStateListener?.('background');
-      appStateListener?.('active');
+      appStateListener('background');
+      appStateListener('active');
     });
     await waitFor(() => expect(backend.router.getPathname()).toBe('/login'));
     expect(screen.getByTestId('login-elsewhere')).toHaveTextContent(en.login.signedOutElsewhere);
@@ -92,7 +97,7 @@ describe('ST-06 AC1: coming back to the app', () => {
     const { router } = await open();
     await screen.findByTestId('home-screen');
     await act(async () => {
-      appStateListener?.('active');
+      appStateListener('active');
     });
     expect(router.getPathname()).toBe('/home');
   });

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { useLocaleState } from '@/features/language/locale-context';
+import { useDayChange } from '@/hooks/use-day-change';
 import { loadMyProfile } from '@/features/settings/profile';
 import { analytics } from '@/lib/analytics';
 import type { LoadError } from '@/lib/errors';
@@ -37,6 +38,7 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * shown again (e.g. after answering MCQs). ST-10: tapping a unit chip shows that unit's
  * numbers; tapping it again, or "All", goes back to the total. ST-11: − / + and Remove on
  * the dashboard for the selected unit. ST-12: the streak chip (days in a row with 5+ MCQs).
+ * ST-13: counts start again at midnight Sri Lanka time; Home reloads when the day changes.
  * The tab bar arrives with its own story.
  */
 export function HomeScreen() {
@@ -76,6 +78,17 @@ export function HomeScreen() {
     void loadMyProfile().then((p) => setName(p.name));
     void loadStreak().then(setStreak);
   }, [refresh]);
+
+  // ST-13: at midnight Sri Lanka time every unit's count starts again at 0 (the server
+  // counts from 00:00). If Home is open then, or opened again on a later day, reload.
+  useDayChange(() => {
+    void loadMyTargets().then((mine) => {
+      if (mine.ok) setTargets(mine.targets);
+    });
+    void loadStreak().then((value) => {
+      if (value !== null) setStreak(value);
+    });
+  });
 
   // ST-09: counts change as soon as the student answers in any unit. Coming back to Home
   // reloads today's numbers quietly (no skeleton); a failure keeps the last numbers shown.

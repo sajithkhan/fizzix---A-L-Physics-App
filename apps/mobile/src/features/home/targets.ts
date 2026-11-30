@@ -1,4 +1,4 @@
-import { parseMyTargets, toErrorCode, UnitNames, type MyTarget } from '@fizzix/shared';
+import { parseMyTargets, parseStreak, toErrorCode, UnitNames, type MyTarget } from '@fizzix/shared';
 import { getSupabase } from '@/lib/supabase';
 import { isNetworkError, toLoadError, type LoadError } from '@/lib/errors';
 
@@ -117,5 +117,17 @@ export async function removeTarget(
     return error ? { ok: false, error: toEditError(error) } : { ok: true };
   } catch (err) {
     return { ok: false, error: toEditError(err) };
+  }
+}
+
+/** ST-12 · days in a row with 5+ MCQs (public.my_streak); null when it cannot be loaded. */
+export async function loadStreak(): Promise<number | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('my_streak');
+    return error ? null : parseStreak(data);
+  } catch {
+    return null;
   }
 }

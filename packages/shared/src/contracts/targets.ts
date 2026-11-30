@@ -81,3 +81,11 @@ export function todayTotals(targets: readonly Pick<MyTarget, 'done' | 'target'>[
   const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return { done, total, percent };
 }
+
+/** ST-12 · a day counts toward the streak with this many MCQs answered (public.my_streak). */
+export const STREAK_MIN_PER_DAY = 5;
+
+/** The streak from `my_streak()`; anything unexpected reads as no streak. */
+export function parseStreak(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0;
+}

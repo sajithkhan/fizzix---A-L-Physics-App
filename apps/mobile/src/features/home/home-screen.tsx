@@ -19,6 +19,7 @@ import { TodayCard } from './today-card';
 import {
   addTarget,
   loadMyTargets,
+  loadStreak,
   loadUnits,
   removeTarget,
   setTarget,
@@ -35,8 +36,8 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * ST-09: the dashboard shows today's total across all units, refreshed whenever Home is
  * shown again (e.g. after answering MCQs). ST-10: tapping a unit chip shows that unit's
  * numbers; tapping it again, or "All", goes back to the total. ST-11: − / + and Remove on
- * the dashboard for the selected unit. Streak (ST-12) and the tab bar arrive with their
- * own stories.
+ * the dashboard for the selected unit. ST-12: the streak chip (days in a row with 5+ MCQs).
+ * The tab bar arrives with its own story.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -56,6 +57,7 @@ export function HomeScreen() {
   const [editing, setEditing] = useState(false);
   const [editError, setEditError] = useState<EditTargetError | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [streak, setStreak] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -72,6 +74,7 @@ export function HomeScreen() {
   useEffect(() => {
     void refresh();
     void loadMyProfile().then((p) => setName(p.name));
+    void loadStreak().then(setStreak);
   }, [refresh]);
 
   // ST-09: counts change as soon as the student answers in any unit. Coming back to Home
@@ -85,6 +88,10 @@ export function HomeScreen() {
       }
       void loadMyTargets().then((mine) => {
         if (mine.ok) setTargets(mine.targets);
+      });
+      // ST-12: answering may have completed today's 5 MCQs. A failed load keeps the last value.
+      void loadStreak().then((value) => {
+        if (value !== null) setStreak(value);
       });
     }, []),
   );
@@ -189,10 +196,22 @@ export function HomeScreen() {
 
   return (
     <Screen testID="home-screen">
-      <View style={styles.greeting}>
+      <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.hello, { color: colors.text }]}>
           {name ? t('home.greeting', { name }) : t('home.greetingNoName')}
         </Text>
+        {streak !== null ? (
+          <View
+            testID="home-streak"
+            accessible
+            accessibilityLabel={t('home.streak.a11y', { count: streak })}
+            style={[styles.streak, { borderColor: colors.warning }]}
+          >
+            <Text style={[styles.streakText, { color: colors.warning }]}>
+              {streak > 0 ? t('home.streak.days', { count: streak }) : t('home.streak.none')}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.section}>
@@ -381,8 +400,15 @@ function Chip(props: {
 }
 
 const styles = StyleSheet.create({
-  greeting: { gap: 2 },
-  hello: { fontSize: 22, fontWeight: '700' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  streak: { borderWidth: 1, borderRadius: radius.pill, paddingVertical: 6, paddingHorizontal: 12 },
+  streakText: { fontSize: 13, fontWeight: '700' },
+  hello: { flexShrink: 1, fontSize: 22, fontWeight: '700' },
   section: { gap: space.md },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 16, fontWeight: '700' },

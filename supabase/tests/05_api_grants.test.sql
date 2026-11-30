@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -19,6 +19,10 @@ select table_privs_are('public', t, 'authenticated', array['SELECT', 'INSERT', '
 select table_privs_are('public', t, 'authenticated', array['SELECT'], t || ': read own rows')
   from unnest(array['profiles', 'consents', 'subscriptions', 'audit_log', 'practice_sets',
                     'practice_set_items', 'attempts']) t;
+select table_privs_are('public', 'daily_history', 'authenticated', array['SELECT'],
+                       'daily_history: read own, written only by the nightly job');
+select table_privs_are('public', 'daily_history', 'anon', array[]::text[],
+                       'daily_history: nothing for anon');
 select table_privs_are('public', 'daily_targets', 'authenticated',
                        array['SELECT', 'INSERT', 'UPDATE', 'DELETE'], 'daily_targets: own targets');
 select table_privs_are('public', 'error_reports', 'authenticated', array['SELECT', 'UPDATE'],

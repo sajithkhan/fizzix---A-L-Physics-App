@@ -238,6 +238,11 @@
         "network": "No internet connection. Your change wasn't saved.",
         "internal": "Something went wrong. Your change wasn't saved."
       }
+    },
+    "streak": {
+      "days": "{{count}}-day streak",
+      "none": "No streak yet",
+      "a11y": "Streak: {{count}} days in a row with 5 or more MCQs"
     }
   },
   "settings": {

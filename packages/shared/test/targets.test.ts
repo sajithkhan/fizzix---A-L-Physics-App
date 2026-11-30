@@ -7,6 +7,8 @@ import {
   parseMyTargets,
   stepTarget,
   todayTotals,
+  parseStreak,
+  STREAK_MIN_PER_DAY,
   unitName,
 } from '../src/index.ts';
 
@@ -68,5 +70,16 @@ describe("ST-09 today's total", () => {
 
   it('is zero with no units', () => {
     expect(todayTotals([])).toEqual({ done: 0, total: 0, percent: 0 });
+  });
+});
+
+describe('ST-12 streak', () => {
+  it('a day counts with 5 MCQs, matching the server', () => {
+    expect(STREAK_MIN_PER_DAY).toBe(5);
+  });
+
+  it('reads the server value, treating anything odd as no streak', () => {
+    expect(parseStreak(7)).toBe(7);
+    expect([null, -1, 2.5, '3'].map(parseStreak)).toEqual([0, 0, 0, 0]);
   });
 });

@@ -51,6 +51,9 @@ export interface FakeBackendOptions {
   /** ST-11: changing or removing a target fails. */
   setTargetError?: FakeError;
   removeTargetError?: FakeError;
+  /** ST-12: days in a row with 5+ MCQs, or a failure. */
+  streak?: number;
+  streakError?: FakeError;
 }
 
 export interface FakeUnit {
@@ -92,6 +95,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
   let signedIn = !opts.signedOut;
   const units = opts.units ?? UNITS;
   const targets = (opts.targets ?? []).map((tg) => ({ done: 0, ...tg }));
+  let streak = opts.streak ?? 0;
 
   const query = (table: string) => {
     let key: unknown = null;
@@ -196,6 +200,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         if (opts.addTargetError) return Promise.resolve({ data: null, error: opts.addTargetError });
         targets.push({ unitId: String(args?.p_unit_id), target: Number(args?.p_target), done: 0 });
         return Promise.resolve({ data: null, error: null });
+      }
+      if (name === 'my_streak') {
+        if (opts.streakError) return Promise.resolve({ data: null, error: opts.streakError });
+        return Promise.resolve({ data: streak, error: null });
       }
       if (name === 'set_daily_target') {
         if (opts.setTargetError) return Promise.resolve({ data: null, error: opts.setTargetError });
@@ -312,6 +320,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     calls,
     /** The fake client itself, for tests that need to slow or spy on one call. */
     client,
+    /** ST-12: the streak changes (e.g. today's 5th MCQ was answered elsewhere). */
+    setStreak(value: number) {
+      streak = value;
+    },
     /** ST-09: the student answered MCQs elsewhere; today's count for a unit changes. */
     setDone(unitId: string, done: number) {
       const target = targets.find((tg) => tg.unitId === unitId);

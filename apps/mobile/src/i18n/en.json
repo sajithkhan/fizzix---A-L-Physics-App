@@ -242,7 +242,13 @@
     "streak": {
       "days": "{{count}}-day streak",
       "none": "No streak yet",
-      "a11y": "Streak: {{count}} days in a row with 5 or more MCQs"
+      "a11y": "Streak: {{count}} days in a row with 5 or more MCQs",
+      "hint": "Shows how the streak works",
+      "infoTitle": "Your streak",
+      "infoBody": "Answer at least 5 MCQs a day to keep your streak going. Miss a day and it starts again from 0.",
+      "infoCount_one": "You're on a {{count}}-day streak.",
+      "infoCount_other": "You're on a {{count}}-day streak.",
+      "infoOk": "Got it"
     }
   },
   "settings": {
@@ -316,7 +322,8 @@
     "upgrade": "Get Premium",
     "daily_limit": {
       "title": "You've used today's free questions",
-      "body": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time). Don't want to wait? Get Premium."
+      "body": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time). Don't want to wait? Get Premium.",
+      "bodyWait": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time)."
     },
     "premium_required": {
       "title": "This is a Premium section",
@@ -330,6 +337,46 @@
       "digit": "A number",
       "met": "{{rule}}: done",
       "missing": "{{rule}}: missing"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "units": "Units"
+  },
+  "units": {
+    "title": "Units",
+    "searchLabel": "Search units or topics",
+    "searchPlaceholder": "Unit or topic name",
+    "levelGroup": "Difficulty",
+    "levelAll": "All",
+    "levelAllA11y": "All difficulty levels",
+    "level": "Level {{level}}",
+    "levelA11y": "Difficulty level {{level}}",
+    "rowMeta": "{{pct}}% done · {{done}} of {{count}} questions",
+    "rowEmpty": "No questions yet",
+    "rowA11y": "{{name}}, {{meta}}",
+    "rowHint": "Starts a practice set",
+    "noQuestions": "{{name}} has no questions yet. Try another unit.",
+    "noQuestionsLevel": "{{name}} has no level {{level}} questions yet. Try another level or unit.",
+    "noMatch": "No units or topics match your search.",
+    "none": "No units to show yet.",
+    "clearSearch": "Clear search",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load the units. Try again."
+    }
+  },
+  "practice": {
+    "back": "Back to units",
+    "allLevels": "All levels",
+    "progress": "Question {{n}} of {{count}}",
+    "emptyTitle": "No questions here yet",
+    "emptyBody": "This unit has no questions at this level yet. Try another level or unit.",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't start the practice set. Try again.",
+      "rate_limited": "You've started a lot of sets. Wait a few minutes and try again.",
+      "session_expired": "Your session timed out. Log in again."
     }
   }
 }

@@ -8,11 +8,14 @@ export function Screen({
   children,
   testID,
   scrollRef,
+  footer,
 }: {
   children: ReactNode;
   testID?: string;
   /** Lets a form scroll to its first error. */
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  /** Stays at the bottom while the content scrolls (the tab bar). */
+  footer?: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
@@ -28,6 +31,7 @@ export function Screen({
       >
         {children}
       </ScrollView>
+      {footer}
     </SafeAreaView>
   );
 }

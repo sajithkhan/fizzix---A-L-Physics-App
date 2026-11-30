@@ -54,6 +54,18 @@ export interface FakeBackendOptions {
   /** ST-12: days in a row with 5+ MCQs, or a failure. */
   streak?: number;
   streakError?: FakeError;
+  /** ST-14: per unit, questions in my medium and how many I answered, overall and per level. */
+  progress?: Record<string, FakeProgress>;
+  myUnitsError?: FakeError;
+  /** ST-14: starting a practice set fails (e.g. daily_limit_reached). */
+  practiceError?: FakeError;
+}
+
+export interface FakeProgress {
+  questions: number;
+  done: number;
+  topics?: Array<Record<string, string>>;
+  levels?: Partial<Record<1 | 2 | 3, { questions: number; done: number }>>;
 }
 
 export interface FakeUnit {
@@ -132,6 +144,9 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
             error: null,
           });
         }
+        if (table === 'app_config' && key === 'free_daily_mcq') {
+          return Promise.resolve({ data: { value: 10 }, error: null });
+        }
         if (table === 'app_config' && key === 'privacy_notice') {
           if (opts.noticeError) return Promise.resolve({ data: null, error: opts.noticeError });
           return Promise.resolve({ data: notice ? { value: notice } : null, error: null });
@@ -204,6 +219,45 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       if (name === 'my_streak') {
         if (opts.streakError) return Promise.resolve({ data: null, error: opts.streakError });
         return Promise.resolve({ data: streak, error: null });
+      }
+      if (name === 'my_units') {
+        if (opts.myUnitsError) return Promise.resolve({ data: null, error: opts.myUnitsError });
+        const level = args?.p_difficulty as 1 | 2 | 3 | undefined;
+        const rows = units.map((u) => {
+          const p = opts.progress?.[u.id];
+          const counts = level ? (p?.levels?.[level] ?? { questions: 0, done: 0 }) : p;
+          return {
+            unit_id: u.id,
+            unit_position: u.position,
+            names: u.names,
+            topics: p?.topics ?? [],
+            questions: counts?.questions ?? 0,
+            done: counts?.done ?? 0,
+          };
+        });
+        return Promise.resolve({ data: rows, error: null });
+      }
+      if (name === 'get_practice_set') {
+        if (opts.practiceError) return Promise.resolve({ data: null, error: opts.practiceError });
+        const p = opts.progress?.[String(args?.p_unit_id)];
+        const level = args?.p_difficulty as 1 | 2 | 3 | undefined;
+        const available = level ? (p?.levels?.[level]?.questions ?? 0) : (p?.questions ?? 0);
+        const size = Math.min(available, Number(args?.p_size ?? 10));
+        if (size === 0) {
+          return Promise.resolve({ data: null, error: { message: 'no_questions', code: 'P0002' } });
+        }
+        const items = Array.from({ length: size }, (_, i) => ({
+          item_id: `20000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+          position: i + 1,
+          stem: `கேள்வி ${i + 1}: ஒரு கம்பியின் தடை என்ன?`,
+          options: ['1 Ω', '2 Ω', '3 Ω', '4 Ω', '5 Ω'],
+          diagram_path: null,
+          difficulty: level ?? 1,
+        }));
+        return Promise.resolve({
+          data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
+          error: null,
+        });
       }
       if (name === 'set_daily_target') {
         if (opts.setTargetError) return Promise.resolve({ data: null, error: opts.setTargetError });

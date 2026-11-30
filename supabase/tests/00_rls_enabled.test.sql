@@ -18,7 +18,7 @@ select ok(
 );
 
 select ok(
-  not has_function_privilege('anon', 'public.get_practice_set(uuid, integer)', 'execute')
+  not has_function_privilege('anon', 'public.get_practice_set(uuid, integer, smallint)', 'execute')
   and not has_function_privilege('anon', 'public.submit_answer(uuid, smallint)', 'execute'),
   'anonymous callers cannot fetch questions or submit answers'
 );

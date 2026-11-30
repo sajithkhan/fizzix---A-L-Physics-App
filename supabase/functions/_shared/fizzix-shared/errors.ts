@@ -42,6 +42,8 @@ export const ERROR_CODES = [
   'invalid_target',
   'target_exists',
   'target_not_found',
+  'invalid_difficulty',
+  'no_questions',
   'internal',
 ] as const;
 
@@ -88,6 +90,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   invalid_target: 400,
   target_exists: 409,
   target_not_found: 404,
+  invalid_difficulty: 400,
+  no_questions: 404,
   internal: 500,
 };
 

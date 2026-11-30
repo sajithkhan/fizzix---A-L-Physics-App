@@ -14,7 +14,8 @@ export function LimitState(props: {
   /** The free daily allowance, e.g. 10 MCQs (from app_config on the server). */
   limit?: number;
   now?: Date;
-  onUpgrade(): void;
+  /** Opens Premium. Left out until the paywall exists: no button, and no Premium line. */
+  onUpgrade?(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -30,10 +31,19 @@ export function LimitState(props: {
       </Text>
       <Text style={[styles.body, { color: colors.textMuted }]}>
         {kind === 'daily_limit'
-          ? t('states.daily_limit.body', { limit: limit ?? 0, hours })
+          ? t(onUpgrade ? 'states.daily_limit.body' : 'states.daily_limit.bodyWait', {
+              limit: limit ?? 0,
+              hours,
+            })
           : t('states.premium_required.body')}
       </Text>
-      <PrimaryButton testID={`${testID}-upgrade`} label={t('states.upgrade')} onPress={onUpgrade} />
+      {onUpgrade ? (
+        <PrimaryButton
+          testID={`${testID}-upgrade`}
+          label={t('states.upgrade')}
+          onPress={onUpgrade}
+        />
+      ) : null}
     </View>
   );
 }

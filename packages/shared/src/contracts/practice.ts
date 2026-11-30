@@ -14,6 +14,8 @@ export const GetPracticeSetRequest = z
   .object({
     unit_id: uuid,
     size: z.number().int().min(1).max(MAX_SET_SIZE).default(10),
+    /** ST-14: the difficulty filter the student chose on the units screen; none = all. */
+    difficulty: difficulty.optional(),
   })
   .strict();
 

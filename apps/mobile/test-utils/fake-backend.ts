@@ -62,6 +62,8 @@ export interface FakeBackendOptions {
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
+  /** ST-20: get_similar_question fails (e.g. no_similar). */
+  similarError?: FakeError;
   /** ST-17: the explanation submit_answer returns. */
   explanation?: Record<string, unknown>;
   /** ST-15: where the served questions come from (default ai_variant). */
@@ -264,6 +266,27 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         }));
         return Promise.resolve({
           data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
+          error: null,
+        });
+      }
+      if (name === 'get_similar_question') {
+        if (opts.similarError) return Promise.resolve({ data: null, error: opts.similarError });
+        return Promise.resolve({
+          data: {
+            set_id: '30000000-0000-4000-8000-000000000002',
+            premium: false,
+            items: [
+              {
+                item_id: '20000000-0000-4000-8000-000000000099',
+                position: 1,
+                stem: 'ஒத்த கேள்வி: 8 V இல் 4 A ஓட்டம் எனின் தடை யாது?',
+                options: ['1 Ω', '2 Ω', '3 Ω', '4 Ω', '5 Ω'],
+                diagram_path: null,
+                difficulty: 2,
+                source: opts.source ?? 'ai_variant',
+              },
+            ],
+          },
           error: null,
         });
       }

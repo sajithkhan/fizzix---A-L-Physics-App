@@ -404,7 +404,10 @@
     "doneTitle": "Set finished",
     "doneScore": "You got {{correct}} of {{count}} right.",
     "again": "Practise again",
-    "explain": "See explanation"
+    "explain": "See explanation",
+    "backToSet": "Back to my set",
+    "noSimilarTitle": "No similar question left",
+    "noSimilarBody": "You've already seen every question like this one. Try another unit or level."
   },
   "explanation": {
     "back": "Back to question",
@@ -417,7 +420,8 @@
     "missing": "A full explanation for this question is on its way.",
     "wrongTitle": "Why the other options are wrong",
     "wrongA11y": "{{option}}: {{reason}}",
-    "yourAnswer": "Your answer"
+    "yourAnswer": "Your answer",
+    "similar": "Try a similar question →"
   },
   "whatIf": {
     "title": "What if…",

@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/empty-state';
 import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
-import { loadFreeDailyLimit, startPractice, type StartError } from './practice';
+import { loadFreeDailyLimit, startPractice, startSimilar, type StartError } from './practice';
 import { McqQuestion } from './mcq-question';
 
 type State =
@@ -32,6 +32,7 @@ function toDifficulty(value: unknown): Difficulty | null {
  * was served; questions arrive without answers. ST-15: answer it with instant feedback.
  * ST-16: the top bar shows "7 / 10" and a progress bar; "Next question" moves on, and after
  * the last one a short "Set finished" card shows the score (the game-style result is ST-35).
+ * ST-20: with `similar`, it serves one question like an answered one; Back returns to the set.
  */
 export function PracticeScreen() {
   const { t } = useTranslation();
@@ -42,11 +43,14 @@ export function PracticeScreen() {
     name?: string;
     position?: string;
     difficulty?: string;
+    /** ST-20: an answered item; serve one question like it instead of a set. */
+    similar?: string;
   }>();
   const unitId = typeof params.unit === 'string' ? params.unit : '';
   const name = typeof params.name === 'string' ? params.name : '';
   const position = Number(params.position) || 0;
   const difficulty = toDifficulty(params.difficulty);
+  const similarTo = typeof params.similar === 'string' ? params.similar : null;
 
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState<number | null>(null);
@@ -64,7 +68,9 @@ export function PracticeScreen() {
     setIndex(0);
     setResults({});
     setFinished(false);
-    const result = await startPractice(unitId, difficulty);
+    const result = similarTo
+      ? await startSimilar(similarTo)
+      : await startPractice(unitId, difficulty);
     busy.current = false;
     if (!result.ok) {
       setState({ status: 'error', error: result.error });
@@ -78,7 +84,7 @@ export function PracticeScreen() {
       difficulty: difficulty ?? 'all',
       size: result.set.items.length,
     });
-  }, [unitId, difficulty, position]);
+  }, [unitId, difficulty, position, similarTo]);
 
   // One set per visit: a re-render never starts another.
   const started = useRef(false);
@@ -168,6 +174,14 @@ export function PracticeScreen() {
       ) : state.status === 'error' ? (
         state.error === 'daily_limit_reached' ? (
           <LimitState testID="practice-limit" kind="daily_limit" limit={limit ?? undefined} />
+        ) : state.error === 'no_similar' ? (
+          <EmptyState
+            testID="practice-no-similar"
+            title={t('practice.noSimilarTitle')}
+            body={t('practice.noSimilarBody')}
+            actionLabel={t('practice.backToSet')}
+            onAction={back}
+          />
         ) : state.error === 'no_questions' ? (
           <EmptyState
             testID="practice-empty"
@@ -199,12 +213,18 @@ export function PracticeScreen() {
               {t('practice.doneScore', { correct, count: total })}
             </Text>
           </View>
-          <PrimaryButton
-            testID="practice-again"
-            label={t('practice.again')}
-            onPress={() => void start()}
+          {similarTo ? null : (
+            <PrimaryButton
+              testID="practice-again"
+              label={t('practice.again')}
+              onPress={() => void start()}
+            />
+          )}
+          <TextButton
+            testID="practice-done-back"
+            label={similarTo ? t('practice.backToSet') : t('practice.back')}
+            onPress={back}
           />
-          <TextButton testID="practice-done-back" label={t('practice.back')} onPress={back} />
         </View>
       ) : current ? (
         <View style={styles.gap}>
@@ -216,6 +236,18 @@ export function PracticeScreen() {
             onAnswered={(r) =>
               setResults((prev) => ({ ...prev, [current.item_id]: r ? r.is_correct : null }))
             }
+            onSimilar={() => {
+              analytics.track('similar_requested', { unit_position: position });
+              router.push({
+                pathname: '/practice',
+                params: {
+                  unit: unitId,
+                  name,
+                  position: String(position),
+                  similar: current.item_id,
+                },
+              });
+            }}
           />
           {answered ? (
             <PrimaryButton

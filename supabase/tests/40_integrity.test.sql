@@ -40,7 +40,7 @@ select is((select count(*)::int from public.audit_log), 0, 'students cannot read
 
 select set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-4444-444444444444"}', true);
 select is((select count(*)::int from public.audit_log), 1, 'admins can read the audit log');
-select is((select count(*)::int from public.question_versions), 1, 'staff can read question versions');
+select ok(exists (select 1 from public.question_versions where id = 'c0000000-0000-0000-0000-000000000001'), 'staff can read question versions');
 
 reset role;
 select * from finish();

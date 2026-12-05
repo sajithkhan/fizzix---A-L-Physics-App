@@ -1,0 +1,265 @@
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
+import { analytics } from '@/lib/analytics';
+import { radius, space, useTheme, type Palette } from '@/theme';
+import { submitAnswer, type AnswerError } from './practice';
+
+type Answer =
+  | { status: 'open'; error?: Exclude<AnswerError, 'already_answered'> }
+  | { status: 'sending'; picked: number }
+  | { status: 'done'; picked: number; result: SubmitAnswerResponse }
+  /** The server already has an answer for this question (e.g. a reply was lost). */
+  | { status: 'locked' };
+
+/**
+ * ST-15 · one MCQ with instant feedback (Screen 4). Five numbered options like the A/L paper.
+ * Tapping one sends it; the server records the attempt and only then says whether it was
+ * right. The correct option turns green with ✓, a wrong pick red with ✗ (never colour
+ * alone), the options lock, and a short message gives the result. Tags: unit, level, source.
+ */
+export function McqQuestion(props: { item: ServedItem; unitName: string; unitPosition: number }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const { item, unitName, unitPosition } = props;
+  const [answer, setAnswer] = useState<Answer>({ status: 'open' });
+  const sending = useRef(false);
+
+  const pick = async (option: number) => {
+    if (sending.current || answer.status === 'done' || answer.status === 'locked') return;
+    sending.current = true;
+    setAnswer({ status: 'sending', picked: option });
+    const res = await submitAnswer(item.item_id, option);
+    sending.current = false;
+    if (res.ok) {
+      setAnswer({ status: 'done', picked: option, result: res.result });
+      analytics.track('answer_submitted', {
+        unit_position: unitPosition,
+        difficulty: item.difficulty,
+        source: item.source,
+        correct: res.result.is_correct,
+      });
+      return;
+    }
+    analytics.track('answer_failed', { reason: res.error });
+    setAnswer(
+      res.error === 'already_answered'
+        ? { status: 'locked' }
+        : { status: 'open', error: res.error },
+    );
+  };
+
+  const locked = answer.status === 'done' || answer.status === 'locked';
+  const result = answer.status === 'done' ? answer.result : null;
+
+  return (
+    <View testID="practice-question" style={styles.gap}>
+      <View style={styles.tags}>
+        <Tag testID="practice-tag-unit" label={unitName} colors={colors} strong />
+        <Tag
+          testID="practice-tag-level"
+          label={t('units.level', { level: item.difficulty })}
+          colors={colors}
+        />
+        <Tag
+          testID="practice-tag-source"
+          label={t(`practice.source.${item.source}`)}
+          colors={colors}
+        />
+      </View>
+
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+        ]}
+      >
+        <Text testID="practice-stem" style={[styles.stem, { color: colors.text }]}>
+          {item.stem}
+        </Text>
+      </View>
+
+      <View
+        style={styles.gap}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('practice.optionsLabel')}
+      >
+        {item.options.map((text, i) => {
+          const n = i + 1;
+          const isCorrect = result?.correct_option === n;
+          const isWrongPick =
+            result !== null && answer.status === 'done' && answer.picked === n && !isCorrect;
+          const isSending = answer.status === 'sending' && answer.picked === n;
+          const mark = isCorrect
+            ? t('practice.markCorrect')
+            : isWrongPick
+              ? t('practice.markWrong')
+              : '';
+          return (
+            <Pressable
+              key={n}
+              testID={`practice-option-${n}`}
+              accessibilityRole="radio"
+              accessibilityLabel={[
+                t('practice.optionA11y', { n, text }),
+                isCorrect ? t('practice.optionCorrectA11y') : '',
+                isWrongPick ? t('practice.optionWrongA11y') : '',
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              accessibilityState={{
+                checked:
+                  (answer.status === 'done' || answer.status === 'sending') && answer.picked === n,
+                disabled: locked || answer.status === 'sending',
+                busy: isSending,
+              }}
+              disabled={locked || answer.status === 'sending'}
+              onPress={() => void pick(n)}
+              style={({ pressed }) => [
+                styles.option,
+                optionColors(colors, { isCorrect, isWrongPick, isSending }),
+                locked && !isCorrect && !isWrongPick && styles.dimmed,
+                pressed && !locked && styles.pressed,
+              ]}
+            >
+              <View style={[styles.number, { backgroundColor: colors.glyph }]}>
+                <Text style={[styles.numberText, { color: colors.glyphText }]}>({n})</Text>
+              </View>
+              <Text style={[styles.optionText, { color: colors.text }]}>{text}</Text>
+              {isSending ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : mark ? (
+                <Text
+                  testID={`practice-option-${n}-mark`}
+                  style={[
+                    styles.mark,
+                    { color: isCorrect ? colors.correctText : colors.wrongText },
+                  ]}
+                >
+                  {mark}
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {result ? (
+        <Text
+          testID="practice-result"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.result,
+            result.is_correct
+              ? { backgroundColor: colors.correctBg, color: colors.correctText }
+              : { backgroundColor: colors.wrongBg, color: colors.wrongText },
+          ]}
+        >
+          {result.is_correct
+            ? t('practice.resultCorrect')
+            : t('practice.resultWrong', {
+                n: result.correct_option,
+                text: item.options[result.correct_option - 1] ?? '',
+              })}
+        </Text>
+      ) : answer.status === 'locked' ? (
+        <Text
+          testID="practice-result"
+          accessibilityRole="alert"
+          style={[styles.result, { backgroundColor: colors.surface, color: colors.text }]}
+        >
+          {t('practice.alreadyAnswered')}
+        </Text>
+      ) : answer.status === 'open' && answer.error ? (
+        <Text
+          testID="practice-answer-error"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={[styles.result, { backgroundColor: colors.dangerBg, color: colors.danger }]}
+        >
+          {t(`practice.answerErrors.${answer.error}`)}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function optionColors(
+  colors: Palette,
+  s: { isCorrect: boolean; isWrongPick: boolean; isSending: boolean },
+) {
+  if (s.isCorrect)
+    return { backgroundColor: colors.correctBg, borderColor: colors.correctBorder, borderWidth: 2 };
+  if (s.isWrongPick)
+    return { backgroundColor: colors.wrongBg, borderColor: colors.wrongBorder, borderWidth: 2 };
+  if (s.isSending)
+    return {
+      backgroundColor: colors.optionSelected,
+      borderColor: colors.optionSelectedBorder,
+      borderWidth: 2,
+    };
+  return { backgroundColor: colors.option, borderColor: colors.optionBorder, borderWidth: 1 };
+}
+
+function Tag(props: { testID: string; label: string; colors: Palette; strong?: boolean }) {
+  const { testID, label, colors, strong } = props;
+  // The id sits on the text itself so end-to-end tests on Android can read it.
+  return (
+    <View
+      style={[
+        styles.tag,
+        {
+          backgroundColor: strong ? colors.glyph : colors.surface,
+          borderColor: colors.surfaceBorder,
+        },
+      ]}
+    >
+      <Text
+        testID={testID}
+        style={[styles.tagText, { color: strong ? colors.glyphText : colors.textMuted }]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  gap: { gap: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { borderWidth: 1, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 10 },
+  tagText: { fontSize: 12, fontWeight: '600' },
+  card: { borderWidth: 1, borderRadius: radius.card, padding: space.lg },
+  stem: { fontSize: 16, lineHeight: 26 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  dimmed: { opacity: 0.6 },
+  pressed: { opacity: 0.75 },
+  number: {
+    minWidth: 34,
+    height: 30,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numberText: { fontSize: 14, fontWeight: '700' },
+  optionText: { flex: 1, fontSize: 16, lineHeight: 23 },
+  mark: { fontSize: 13, fontWeight: '700' },
+  result: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 21,
+    padding: 12,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  },
+});

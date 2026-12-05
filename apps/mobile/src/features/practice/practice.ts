@@ -1,8 +1,10 @@
 import {
   GetPracticeSetResponse,
+  SubmitAnswerResponse,
   toErrorCode,
   type Difficulty,
   type GetPracticeSetResponse as PracticeSet,
+  type SubmitAnswerResponse as AnswerResult,
 } from '@fizzix/shared';
 import { getSupabase } from '@/lib/supabase';
 import { isNetworkError, toLoadError, type LoadError } from '@/lib/errors';
@@ -60,5 +62,37 @@ export async function loadFreeDailyLimit(): Promise<number | null> {
     return Number.isInteger(value) && value > 0 ? value : null;
   } catch {
     return null;
+  }
+}
+
+export type AnswerError = 'already_answered' | 'rate_limited' | 'session_expired' | LoadError;
+
+/**
+ * ST-15 · sends the student's pick (public.submit_answer). The server records the attempt
+ * first and only then returns whether it was right, the correct option and the explanation.
+ * A question can be answered once; the server refuses a second try.
+ */
+export async function submitAnswer(
+  itemId: string,
+  selected: number,
+): Promise<{ ok: true; result: AnswerResult } | { ok: false; error: AnswerError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('submit_answer', {
+      p_item_id: itemId,
+      p_selected: selected,
+    });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      const code = toErrorCode(error);
+      if (code === 'already_answered' || code === 'rate_limited') return { ok: false, error: code };
+      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+      return { ok: false, error: 'internal' };
+    }
+    const parsed = SubmitAnswerResponse.safeParse(data);
+    return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
   }
 }

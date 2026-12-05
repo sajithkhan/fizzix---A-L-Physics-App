@@ -65,12 +65,13 @@ enabled = true
 schema_paths = []
 
 [db.seed]
-# Local/CI only (never production): test phone numbers for the OTP flow. Reference data
-# (locales, brand, subjects) ships in migrations, not here.
+# Local, CI and staging only (never production): test phone numbers for the OTP flow, and
+# sample questions to practise with (seeds/sample_questions.sql). Reference data (locales,
+# brand, subjects, units) ships in migrations, not here.
 enabled = true
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+sql_paths = ["./seed.sql", "./seeds/sample_questions.sql"]
 
 [db.network_restrictions]
 # Enable management of network restrictions.

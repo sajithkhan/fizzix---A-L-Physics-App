@@ -12,13 +12,14 @@ import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
 import { loadFreeDailyLimit, startPractice, type StartError } from './practice';
+import { McqQuestion } from './mcq-question';
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; error: StartError }
   | { status: 'ready'; set: GetPracticeSetResponse };
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+const SKELETON_OPTIONS = [1, 2, 3, 4, 5];
 
 function toDifficulty(value: unknown): Difficulty | null {
   return value === '1' ? 1 : value === '2' ? 2 : value === '3' ? 3 : null;
@@ -27,8 +28,7 @@ function toDifficulty(value: unknown): Difficulty | null {
 /**
  * ST-14 · tapping a unit starts a practice set from it, at the difficulty chosen on the
  * units screen. The server picks the questions, applies the free daily limit and records what
- * was served; questions arrive without answers. This screen shows the set's first question.
- * Answering with instant feedback is ST-15.
+ * was served; questions arrive without answers. ST-15: answer it with instant feedback.
  */
 export function PracticeScreen() {
   const { t } = useTranslation();
@@ -79,6 +79,7 @@ export function PracticeScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/units'));
 
+  // One question for now; moving through the set (Next, n / total bar) is ST-16.
   const first = state.status === 'ready' ? state.set.items[0] : undefined;
 
   return (
@@ -86,14 +87,14 @@ export function PracticeScreen() {
       <View style={styles.top}>
         <TextButton testID="practice-back" label={t('practice.back')} onPress={back} />
       </View>
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          {name}
-        </Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-          {difficulty ? t('units.level', { level: difficulty }) : t('practice.allLevels')}
-        </Text>
-      </View>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+        {first
+          ? t('practice.progress', {
+              n: first.position,
+              count: state.status === 'ready' ? state.set.items.length : 0,
+            })
+          : name}
+      </Text>
 
       {state.status === 'loading' ? (
         <View
@@ -104,8 +105,8 @@ export function PracticeScreen() {
         >
           <SkeletonBlock height={20} width="40%" />
           <SkeletonBlock height={96} />
-          {LETTERS.map((l) => (
-            <SkeletonBlock key={l} height={52} />
+          {SKELETON_OPTIONS.map((n) => (
+            <SkeletonBlock key={n} height={52} />
           ))}
         </View>
       ) : state.status === 'error' ? (
@@ -128,38 +129,7 @@ export function PracticeScreen() {
           />
         )
       ) : first ? (
-        <View testID="practice-question" style={styles.gap}>
-          <Text testID="practice-progress" style={[styles.progress, { color: colors.textMuted }]}>
-            {t('practice.progress', { n: first.position, count: state.set.items.length })}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
-            ]}
-          >
-            <Text testID="practice-stem" style={[styles.stem, { color: colors.text }]}>
-              {first.stem}
-            </Text>
-          </View>
-          <View style={styles.gap}>
-            {first.options.map((option, i) => (
-              <View
-                key={LETTERS[i]}
-                testID={`practice-option-${i + 1}`}
-                style={[
-                  styles.option,
-                  { backgroundColor: colors.option, borderColor: colors.optionBorder },
-                ]}
-              >
-                <View style={[styles.letter, { backgroundColor: colors.glyph }]}>
-                  <Text style={[styles.letterText, { color: colors.glyphText }]}>{LETTERS[i]}</Text>
-                </View>
-                <Text style={[styles.optionText, { color: colors.text }]}>{option}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+        <McqQuestion item={first} unitName={name} unitPosition={position} />
       ) : null}
     </Screen>
   );

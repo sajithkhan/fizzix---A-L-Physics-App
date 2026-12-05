@@ -102,7 +102,7 @@ Then delete `keystore.b64`. Never paste these values anywhere else, including ch
 
 ## What it changes
 
-- Staging database: migrations plus `supabase/seed.sql` (test numbers only).
+- Staging database: migrations plus the seeds: `supabase/seed.sql` (test numbers) and `supabase/seeds/sample_questions.sql` (sample questions, marked [மாதிரி] / [නියැදි]). Production never gets the seeds.
 - Staging auth: everything in `supabase/config.toml`, including the auth hooks and the
   test OTP numbers. Never point this workflow at the production project.
 - The staging app is `lk.fizzix.app.staging`, named "Fizzix Staging", so it can sit beside

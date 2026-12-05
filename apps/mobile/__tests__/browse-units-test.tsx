@@ -215,10 +215,10 @@ describe('ST-14 AC3: tapping a unit starts a practice set', () => {
     expect(calls.rpc.filter(([n]) => n === 'get_practice_set').map(([, a]) => a)).toEqual([
       { p_unit_id: U1.id, p_size: 10 },
     ]);
-    expect(screen.getByRole('header', { name: U1.names.ta })).toBeOnTheScreen();
-    expect(screen.getByTestId('practice-progress')).toHaveTextContent('Question 1 of 10');
+    expect(screen.getByRole('header', { name: 'Question 1 of 10' })).toBeOnTheScreen();
+    expect(screen.getByTestId('practice-tag-unit')).toHaveTextContent(U1.names.ta!);
     expect(screen.getByTestId('practice-stem')).toHaveTextContent(/கேள்வி 1/);
-    expect(screen.getByTestId('practice-option-5')).toHaveTextContent('E5 Ω');
+    expect(screen.getByTestId('practice-option-5')).toHaveTextContent('(5)5 Ω');
     expect(analytics.events()).toContainEqual({
       name: 'practice_started',
       props: { unit_position: 1, difficulty: 'all', size: 10 },

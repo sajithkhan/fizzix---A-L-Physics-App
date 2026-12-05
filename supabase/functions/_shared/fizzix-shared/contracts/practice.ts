@@ -7,6 +7,9 @@ export const OPTION_COUNT = 5;
 export const uuid = z.string().uuid();
 export const optionNumber = z.number().int().min(1).max(OPTION_COUNT);
 export const difficulty = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+/** Where a question comes from (ST-15 tags): past paper based, AI variant or Photo AI. */
+export const questionSource = z.enum(['past_paper', 'ai_variant', 'photo_ai']);
+export type QuestionSource = z.infer<typeof questionSource>;
 
 // get_practice_set ---------------------------------------------------------------
 
@@ -31,6 +34,7 @@ export const ServedItem = z
     options: z.array(z.string()).length(OPTION_COUNT),
     diagram_path: z.string().nullable(),
     difficulty,
+    source: questionSource,
   })
   .strict();
 

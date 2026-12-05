@@ -421,12 +421,39 @@
     "wrongTitle": "Why the other options are wrong",
     "wrongA11y": "{{option}}: {{reason}}",
     "yourAnswer": "Your answer",
-    "similar": "Try a similar question →"
+    "similar": "Try a similar question →",
+    "report": "Found a mistake? Report it"
   },
   "whatIf": {
     "title": "What if…",
     "question": "What would make {{option}} the right answer?",
     "button": "If ({{n}}) were right?",
     "buttonA11y": "Show what would make {{option}} right"
+  },
+  "report": {
+    "title": "Report a problem",
+    "intro": "Tell us what's wrong with this question. We'll check it and fix it.",
+    "reasonLabel": "What's wrong?",
+    "reasons": {
+      "wrong_answer": "The answer is wrong",
+      "unclear_explanation": "The explanation is unclear",
+      "other": "Something else"
+    },
+    "noteLabel": "More details (optional)",
+    "notePlaceholder": "For example: I think the answer is (3)",
+    "count": "{{n}} / {{max}}",
+    "send": "Send report",
+    "cancel": "Back to explanation",
+    "sentTitle": "Thanks for reporting",
+    "sentBody": "We'll check this question and fix it if something is wrong.",
+    "alreadyTitle": "Already reported",
+    "alreadyBody": "You've already reported this question. We're checking it.",
+    "done": "Back to explanation",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't send your report. Try again.",
+      "rate_limited": "You've sent a lot of reports today. Try again tomorrow.",
+      "session_expired": "Your session timed out. Log in again."
+    }
   }
 }

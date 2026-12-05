@@ -11,6 +11,7 @@ import {
   maskPhone,
   ServedItem,
   Explanation,
+  ReportErrorResponse,
 } from '../src/index.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -53,6 +54,25 @@ describe('ST-19 what if', () => {
     const what_if = { '1': 'If u were 14 m s⁻¹', '3': 'If u were 28 m s⁻¹' };
     expect(Explanation.parse({ what_if }).what_if).toEqual(what_if);
     expect(Explanation.safeParse({ what_if: ['a list'] }).success).toBe(false);
+  });
+});
+
+describe('ST-21 report an error', () => {
+  it('takes one of three reasons and an optional note up to 500 characters', () => {
+    expect(ReportErrorRequest.safeParse({ item_id: ID, reason: 'wrong_answer' }).success).toBe(
+      true,
+    );
+    expect(ReportErrorRequest.safeParse({ item_id: ID, reason: 'typo' }).success).toBe(false);
+    expect(
+      ReportErrorRequest.safeParse({ item_id: ID, reason: 'other', note: 'x'.repeat(501) }).success,
+    ).toBe(false);
+  });
+  it('the reply says whether it was already reported', () => {
+    expect(ReportErrorResponse.parse({ report_id: ID, already_reported: true })).toEqual({
+      report_id: ID,
+      already_reported: true,
+    });
+    expect(ReportErrorResponse.safeParse({ report_id: ID }).success).toBe(false);
   });
 });
 

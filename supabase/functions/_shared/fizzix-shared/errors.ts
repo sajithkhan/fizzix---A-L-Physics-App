@@ -46,6 +46,7 @@ export const ERROR_CODES = [
   'no_questions',
   'not_answered',
   'no_similar',
+  'invalid_reason',
   'internal',
 ] as const;
 
@@ -96,6 +97,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   no_questions: 404,
   not_answered: 400,
   no_similar: 404,
+  invalid_reason: 400,
   internal: 500,
 };
 

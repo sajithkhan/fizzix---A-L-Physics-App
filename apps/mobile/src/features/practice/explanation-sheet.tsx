@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
 import { TextButton } from '@/components/text-button';
 import { radius, space, useTheme } from '@/theme';
+import { WhatIfCard, whatIfs } from './what-if-card';
 
 /**
  * ST-17 · Read a step-by-step explanation (Screen 5). Opens over the question with the
  * correct answer, the theory with its key formula, numbered steps, and (ST-18) a one-line
- * reason for each wrong option, "Your answer" marked. The explanation came
+ * reason for each wrong option, "Your answer" marked, and (ST-19) "What if…". The explanation came
  * with the server's reply to the answer (stored and checked content, never a live AI call),
  * so it opens instantly and works offline. Android Back closes it.
  */
@@ -166,7 +167,9 @@ export function ExplanationSheet(props: {
             </View>
           ) : null}
 
-          {!hasTheory && !hasSteps && wrong.length === 0 ? (
+          <WhatIfCard item={item} result={result} picked={picked} />
+
+          {!hasTheory && !hasSteps && wrong.length === 0 && whatIfs(result).length === 0 ? (
             <Text testID="explanation-missing" style={[styles.body, { color: colors.textMuted }]}>
               {t('explanation.missing')}
             </Text>

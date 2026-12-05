@@ -2,7 +2,7 @@
 # target, ST-09 today's total, ST-10 one unit's target, ST-11 edit and remove it, ST-12 the
 # streak chip (a new student has none yet; the day rules are tested on the server), and
 # ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set, and
-# ST-15 to ST-18: answering a set of sample questions with instant feedback, an explanation,
+# ST-15 to ST-19: answering a set of sample questions with instant feedback, an explanation,
 # Next and the score.
 # Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
 # the dashboard for the unit and the total, raises the target to 20 (still 20 after a
@@ -10,7 +10,7 @@
 # Units and answers a set of sample questions (seeds/sample_questions.sql). Unit names are
 # learning content, so they show in the Tamil medium.
 appId: lk.fizzix.app
-name: ST-08 to ST-18 Home, units and a practice set
+name: ST-08 to ST-19 Home, units and a practice set
 tags:
   - ST-08
   - ST-09
@@ -22,6 +22,7 @@ tags:
   - ST-16
   - ST-17
   - ST-18
+  - ST-19
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -237,6 +238,15 @@ tags:
       id: explanation-wrong
     direction: DOWN
     timeout: 10000
+# ST-19: "What if…" shows the change that would make a wrong option right.
+- scrollUntilVisible:
+    element:
+      id: what-if-change
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: what-if-question
+    text: 'What would make \([1-5]\) .* the right answer\?'
 # Android Back closes the explanation.
 - back
 - assertNotVisible:

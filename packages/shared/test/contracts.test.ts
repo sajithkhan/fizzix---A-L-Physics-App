@@ -48,6 +48,14 @@ describe('ST-17 explanation', () => {
   });
 });
 
+describe('ST-19 what if', () => {
+  it('is keyed by option number, one change per wrong option', () => {
+    const what_if = { '1': 'If u were 14 m s⁻¹', '3': 'If u were 28 m s⁻¹' };
+    expect(Explanation.parse({ what_if }).what_if).toEqual(what_if);
+    expect(Explanation.safeParse({ what_if: ['a list'] }).success).toBe(false);
+  });
+});
+
 describe('ST-15 question tags', () => {
   it('each served question says where it comes from', () => {
     expect(ServedItem.parse(servedItem).source).toBe('past_paper');

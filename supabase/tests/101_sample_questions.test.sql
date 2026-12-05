@@ -3,7 +3,7 @@
 -- live, answerable, clearly marked, and spread so every filter path can be tried.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 create temp table sample on commit drop as
 select q.id, q.unit_id, q.locale_code, q.difficulty, q.status, v.stem, v.options, k.correct_option, k.explanation
@@ -48,6 +48,14 @@ select ok(
           from jsonb_object_keys(s.explanation -> 'wrong_options') k))
    from sample s join public.units u on u.id = s.unit_id where u.position = 2),
   'Mechanics samples give a reason for each of the 4 wrong options, never the right one (ST-18)'
+);
+
+select ok(
+  (select bool_and(
+     (select array_agg(k order by k) from jsonb_object_keys(s.explanation -> 'what_if') k)
+     = (select array_agg(k order by k) from jsonb_object_keys(s.explanation -> 'wrong_options') k))
+   from sample s join public.units u on u.id = s.unit_id where u.position = 2),
+  'Mechanics samples say what would make each wrong option right (ST-19)'
 );
 
 select * from finish();

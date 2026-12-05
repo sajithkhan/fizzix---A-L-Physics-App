@@ -186,7 +186,6 @@
     "emptyTitle": "No units yet",
     "emptyBody": "Add a unit and set how many MCQs you'll do in it each day.",
     "emptyAction": "Add a unit",
-    "settingsLink": "Settings",
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load your units. Try again."
@@ -220,7 +219,11 @@
       "unitLabel": "{{name}} · today's target",
       "left_one": "{{count}} MCQ left",
       "left_other": "{{count}} MCQs left",
-      "unitDone": "Done for today!"
+      "unitDone": "Done for today!",
+      "practise": "Practise now →",
+      "chooseUnit": "Choose a unit →",
+      "openUnitHint": "Starts a practice set from this unit",
+      "openAllHint": "Opens Units"
     },
     "edit": {
       "dailyTarget": "Daily target",
@@ -341,7 +344,8 @@
   },
   "nav": {
     "home": "Home",
-    "units": "Units"
+    "units": "Units",
+    "settings": "Settings"
   },
   "units": {
     "title": "Units",
@@ -367,7 +371,7 @@
     }
   },
   "practice": {
-    "back": "Back to units",
+    "back": "Back",
     "allLevels": "All levels",
     "progress": "Question {{n}} of {{count}}",
     "emptyTitle": "No questions here yet",
@@ -396,7 +400,8 @@
       "network": "Couldn't send your answer. Check your connection and tap an option again.",
       "internal": "Couldn't check your answer. Tap an option to try again.",
       "rate_limited": "Too many answers in a short time. Wait a few minutes and try again.",
-      "session_expired": "Your session timed out. Log in again."
+      "session_expired": "Your session timed out. Log in again.",
+      "daily_limit_reached": "You've used today's free questions. New ones unlock at midnight (Sri Lanka time)."
     },
     "count": "{{n}} / {{count}}",
     "next": "Next question →",

@@ -2,7 +2,7 @@
 appId: lk.fizzix.app
 ---
 - tapOn:
-    id: home-settings
+    id: nav-settings
 - extendedWaitUntil:
     visible:
       id: settings-screen

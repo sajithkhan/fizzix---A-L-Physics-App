@@ -87,6 +87,23 @@ tags:
 - assertVisible: "பொறிமுறை · today's target"
 - assertVisible: '15 MCQs left'
 
+# Staging feedback (2026-12-06): tapping the card goes straight to that unit's questions.
+- tapOn:
+    id: home-today-open
+- extendedWaitUntil:
+    visible:
+      id: practice-question
+    timeout: 20000
+- assertVisible:
+    id: practice-tag-unit
+    text: 'பொறிமுறை'
+- tapOn:
+    id: practice-back
+- extendedWaitUntil:
+    visible:
+      id: home-today
+    timeout: 20000
+
 # ST-10 + ST-09: tapping the same chip again shows today's total across all units.
 - tapOn:
     id: chip-unit-2

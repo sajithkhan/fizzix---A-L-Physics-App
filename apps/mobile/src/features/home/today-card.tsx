@@ -8,18 +8,22 @@ import { radius, space, useTheme } from '@/theme';
  * units, with a progress bar. ST-10: with a unit selected, that unit's done / target and
  * how many are left. ST-11: with a unit selected, − / + change its daily target and Remove
  * takes it off the list (after a confirm). Numbers come from the server (my_targets), so
- * they include answers from any unit as soon as Home is shown again.
+ * they include answers from any unit as soon as Home is shown again. Tapping the card opens
+ * practice for the selected unit, or Units when all are shown (staging feedback, 2026-12-06).
  */
 export function TodayCard({
   targets,
   unit,
   editor,
+  onOpen,
 }: {
   targets: readonly MyTarget[];
   /** The selected unit and its name in the student's medium; none = the total (ST-09). */
   unit?: { target: MyTarget; name: string } | null;
   /** ST-11 controls for the selected unit. */
   editor?: { busy: boolean; onStep(direction: 1 | -1): void; onRemove(): void } | null;
+  /** Tapping the card: practise the selected unit, or (all units) go to Units. */
+  onOpen?(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -35,30 +39,44 @@ export function TodayCard({
       : t('home.today.units', { count: targets.length });
   return (
     <View testID="home-today" style={[styles.card, { backgroundColor: colors.primary }]}>
-      <Text testID="home-today-label" style={[styles.label, { color: colors.onPrimary }]}>
-        {label}
-      </Text>
-      <View style={styles.numbers}>
-        <Text testID="home-today-done" style={[styles.done, { color: colors.onPrimary }]}>
-          {done}
-        </Text>
-        <Text testID="home-today-total" style={[styles.total, { color: colors.onPrimary }]}>
-          {t('home.today.ofTotal', { total })}
-        </Text>
-      </View>
-      <View
-        testID="home-today-progress"
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={t('home.today.progressA11y', { done, total })}
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        style={styles.track}
+      <Pressable
+        testID="home-today-open"
+        accessibilityRole="button"
+        accessibilityHint={unit ? t('home.today.openUnitHint') : t('home.today.openAllHint')}
+        disabled={!onOpen}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.open, pressed && styles.pressed]}
       >
-        <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.accent }]} />
-      </View>
-      <Text testID="home-today-sub" style={[styles.sub, { color: colors.onPrimary }]}>
-        {sub}
-      </Text>
+        <Text testID="home-today-label" style={[styles.label, { color: colors.onPrimary }]}>
+          {label}
+        </Text>
+        <View style={styles.numbers}>
+          <Text testID="home-today-done" style={[styles.done, { color: colors.onPrimary }]}>
+            {done}
+          </Text>
+          <Text testID="home-today-total" style={[styles.total, { color: colors.onPrimary }]}>
+            {t('home.today.ofTotal', { total })}
+          </Text>
+        </View>
+        <View
+          testID="home-today-progress"
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t('home.today.progressA11y', { done, total })}
+          accessibilityValue={{ min: 0, max: 100, now: percent }}
+          style={styles.track}
+        >
+          <View style={[styles.fill, { width: `${percent}%`, backgroundColor: colors.accent }]} />
+        </View>
+        <Text testID="home-today-sub" style={[styles.sub, { color: colors.onPrimary }]}>
+          {sub}
+        </Text>
+        {onOpen ? (
+          <Text testID="home-today-cta" style={[styles.cta, { color: colors.onPrimary }]}>
+            {unit ? t('home.today.practise') : t('home.today.chooseUnit')}
+          </Text>
+        ) : null}
+      </Pressable>
       {unit && editor ? (
         <View style={styles.editRow}>
           <Text style={[styles.editLabel, { color: colors.onPrimary }]}>
@@ -130,6 +148,9 @@ function StepButton(props: {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, paddingVertical: 18, paddingHorizontal: 20, gap: space.md },
+  open: { gap: space.md },
+  pressed: { opacity: 0.8 },
+  cta: { fontSize: 15, fontWeight: '700' },
   label: { fontSize: 14, opacity: 0.85 },
   numbers: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   done: { fontSize: 34, fontWeight: '700' },

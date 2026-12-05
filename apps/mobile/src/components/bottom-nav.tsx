@@ -3,15 +3,35 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/theme';
 
-export type NavTab = 'home' | 'units';
+export type NavTab = 'home' | 'units' | 'settings';
 
-const TABS: { tab: NavTab; path: '/home' | '/units' }[] = [
+const TABS: { tab: NavTab; path: '/home' | '/units' | '/settings' }[] = [
   { tab: 'home', path: '/home' },
   { tab: 'units', path: '/units' },
+  { tab: 'settings', path: '/settings' },
 ];
 
 /** Simple line icons drawn with views (no icon font or SVG library needed). */
-function TabIcon({ tab, color }: { tab: NavTab; color: string }) {
+function TabIcon({ tab, color, bg }: { tab: NavTab; color: string; bg: string }) {
+  if (tab === 'settings') {
+    // A gear: a ring with eight short teeth.
+    return (
+      <View style={styles.icon} importantForAccessibility="no-hide-descendants">
+        <View style={styles.gear}>
+          {[0, 45, 90, 135].map((deg) => (
+            <View
+              key={deg}
+              style={[
+                styles.tooth,
+                { backgroundColor: color, transform: [{ rotate: `${deg}deg` }] },
+              ]}
+            />
+          ))}
+          <View style={[styles.ring, { borderColor: color, backgroundColor: bg }]} />
+        </View>
+      </View>
+    );
+  }
   if (tab === 'units') {
     return (
       <View style={styles.icon} importantForAccessibility="no-hide-descendants">
@@ -33,7 +53,8 @@ function TabIcon({ tab, color }: { tab: NavTab; color: string }) {
 
 /**
  * The tab bar at the bottom of the main screens (design: Home, Units, Photo AI, Account).
- * ST-14 adds Home and Units; Photo AI and Account arrive with their stories. Tabs swap the
+ * ST-14 added Home and Units; Settings joined from staging feedback (2026-12-06); Photo AI
+ * arrives with its story. Tabs swap the
  * screen in place, so Back never walks through every tab visited.
  */
 export function BottomNav({ current }: { current: NavTab }) {
@@ -64,7 +85,7 @@ export function BottomNav({ current }: { current: NavTab }) {
             }}
             style={styles.item}
           >
-            <TabIcon tab={tab} color={color} />
+            <TabIcon tab={tab} color={color} bg={colors.surface} />
             <Text style={[styles.label, { color }, active && styles.activeLabel]}>
               {t(`nav.${tab}`)}
             </Text>
@@ -89,6 +110,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderLeftWidth: 2,
     transform: [{ rotate: '45deg' }],
+  },
+  gear: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center', marginBottom: 1 },
+  tooth: { position: 'absolute', width: 4, height: 20, borderRadius: 1 },
+  ring: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 3,
   },
   house: { width: 14, height: 9, borderWidth: 2, borderTopWidth: 0, marginBottom: 2 },
   label: { fontSize: 12 },

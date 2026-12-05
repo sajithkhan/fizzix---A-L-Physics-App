@@ -43,6 +43,10 @@ select is(
   3, 'free student gets only what is left of the daily limit'
 );
 
+-- The limit counts answers (2026-12-06): answer all three, then no more sets today.
+select public.submit_answer(i.id, 1::smallint)
+from public.practice_set_items i join public.practice_sets s on s.id = i.set_id
+where s.user_id = '11111111-1111-1111-1111-111111111111';
 select throws_ok(
   $$ select public.get_practice_set('a0000000-0000-0000-0000-000000000001', 5) $$,
   'P0402', 'daily_limit_reached',

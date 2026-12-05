@@ -68,7 +68,7 @@ describe('ST-06 AC1+AC2: opening the app after a sign-in elsewhere', () => {
   it('a normal logout does not show the message', async () => {
     const { router } = await open();
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('home-settings'));
+    await fireEvent.press(screen.getByTestId('nav-settings'));
     await fireEvent.press(await screen.findByTestId('settings-logout'));
     await fireEvent.press(await screen.findByTestId('logout-confirm-ok'));
     await waitFor(() => expect(router.getPathname()).toBe('/login'));

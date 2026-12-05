@@ -15,7 +15,7 @@ tags:
 
 # Settings shows who is signed in, and the logout row with its reminder.
 - tapOn:
-    id: home-settings
+    id: nav-settings
 - extendedWaitUntil:
     visible:
       id: settings-screen

@@ -418,5 +418,11 @@
     "wrongTitle": "Why the other options are wrong",
     "wrongA11y": "{{option}}: {{reason}}",
     "yourAnswer": "Your answer"
+  },
+  "whatIf": {
+    "title": "What if…",
+    "question": "What would make {{option}} the right answer?",
+    "button": "If ({{n}}) were right?",
+    "buttonA11y": "Show what would make {{option}} right"
   }
 }

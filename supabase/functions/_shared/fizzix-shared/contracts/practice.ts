@@ -57,7 +57,8 @@ export const SubmitAnswerRequest = z
 
 /**
  * A stored, already-checked explanation (ST-17), in the question's medium. No live AI call.
- * theory: the idea in words; formula: the key formula; steps: the working, in order.
+ * theory: the idea in words; formula: the key formula; steps: the working, in order;
+ * wrong_options: why each wrong option is wrong (ST-18); what_if: what would make it right.
  */
 export const Explanation = z
   .object({
@@ -65,7 +66,8 @@ export const Explanation = z
     theory: z.string().optional(),
     formula: z.string().optional(),
     wrong_options: z.record(z.string(), z.string()).optional(),
-    what_if: z.array(z.string()).optional(),
+    /** ST-19: per wrong option number, the change to the question that would make it right. */
+    what_if: z.record(z.string(), z.string()).optional(),
   })
   .passthrough();
 

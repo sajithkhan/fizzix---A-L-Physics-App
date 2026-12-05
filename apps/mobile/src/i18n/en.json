@@ -414,6 +414,9 @@
     "formulaA11y": "Key formula: {{formula}}",
     "steps": "Step by step",
     "stepA11y": "Step {{n}}: {{step}}",
-    "missing": "A full explanation for this question is on its way."
+    "missing": "A full explanation for this question is on its way.",
+    "wrongTitle": "Why the other options are wrong",
+    "wrongA11y": "{{option}}: {{reason}}",
+    "yourAnswer": "Your answer"
   }
 }

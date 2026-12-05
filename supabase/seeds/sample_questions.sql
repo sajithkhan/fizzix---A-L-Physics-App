@@ -5,6 +5,7 @@
 -- 55 short questions (5 per syllabus unit: three at level 1, two at level 2, none at level 3),
 -- each in Tamil and Sinhala, so practice can be tried before real content (AD-01/03) exists.
 -- Every stem starts with [மாதிரி] / [නියැදි] so nobody mistakes them for checked content.
+-- Mechanics (unit 2) also gives a one-line reason for each wrong option (ST-18).
 -- Re-running is safe: fixed ids; keys refresh their explanation, nothing else changes.
 -- Generated from a data list; to change one, edit it here and keep ids stable.
 
@@ -252,16 +253,16 @@ values
   ('f9cae92f-bf24-5680-a971-f13f2510cb60', 3, '{"formula": "1 VSD = 9 mm / 10 = 0.9 mm", "steps": ["LC = 1 mm − 0.9 mm = 0.1 mm"]}'::jsonb),
   ('4736319e-8713-5ddb-95f0-4c9ffb285395', 5, '{"formula": "P = F / A", "steps": ["[P] = MLT⁻² / L² = ML⁻¹T⁻²"]}'::jsonb),
   ('4abe5a43-0c24-54aa-bfe9-4f3900b1f76d', 5, '{"formula": "P = F / A", "steps": ["[P] = MLT⁻² / L² = ML⁻¹T⁻²"]}'::jsonb),
-  ('faae9b6d-1682-5516-a267-d78720e1d43f', 3, '{"formula": "v² = u² − 2gh, v = 0", "steps": ["h = u² / 2g = 400 / 20 = 20 m"]}'::jsonb),
-  ('9288aad6-a6c6-53f0-a239-34c8b45f93fc', 3, '{"formula": "v² = u² − 2gh, v = 0", "steps": ["h = u² / 2g = 400 / 20 = 20 m"]}'::jsonb),
-  ('38945059-ac8b-5cf0-beda-0254818b6adb', 5, '{"formula": "F = ma", "steps": ["a = 6 / 2 = 3 m s⁻²"]}'::jsonb),
-  ('6af7d62d-f8c9-56b3-adf3-30ae90e273a5', 5, '{"formula": "F = ma", "steps": ["a = 6 / 2 = 3 m s⁻²"]}'::jsonb),
-  ('435115b9-179d-5c89-9db2-678ff7107d37', 2, '{"formula": "p = mv", "steps": ["p = 0.5 × 4 = 2 kg m s⁻¹"]}'::jsonb),
-  ('7ac38e7c-db8d-53bb-aed2-3cfc47cfb778', 2, '{"formula": "p = mv", "steps": ["p = 0.5 × 4 = 2 kg m s⁻¹"]}'::jsonb),
-  ('b5eac701-a64f-5932-b284-6edb25fc4dc1', 4, '{"formula": "E = ½mv²", "steps": ["E = ½ × 2 × 3² = 9 J"]}'::jsonb),
-  ('34a757d4-3d65-5bdf-8e0c-06f7ec2e2a8f', 4, '{"formula": "E = ½mv²", "steps": ["E = ½ × 2 × 3² = 9 J"]}'::jsonb),
-  ('46b42ed9-30c4-5308-a8c5-7fe83eab2077', 1, '{"formula": "h = ½gt²", "steps": ["t = √(2 × 5 / 10) = 1 s"]}'::jsonb),
-  ('52edaa2c-9ff9-560d-8bb8-6651ee0a5300', 1, '{"formula": "h = ½gt²", "steps": ["t = √(2 × 5 / 10) = 1 s"]}'::jsonb),
+  ('faae9b6d-1682-5516-a267-d78720e1d43f', 3, '{"formula": "v² = u² − 2gh, v = 0", "steps": ["h = u² / 2g = 400 / 20 = 20 m"], "wrong_options": {"4": "இரு முறை 2 ஆல் வகுத்த பிழை (u²/4g).", "5": "சூத்திரத்தில் உள்ள 2 ஐ மறந்தால் வரும் (u²/g).", "1": "u/g உயரம் அல்ல, அது உச்சிக்குச் செல்லும் நேரம் (2 s).", "2": "g ஐப் பயன்படுத்தாமல் u²/2 மட்டும் கணித்தால் வரும்."}}'::jsonb),
+  ('9288aad6-a6c6-53f0-a239-34c8b45f93fc', 3, '{"formula": "v² = u² − 2gh, v = 0", "steps": ["h = u² / 2g = 400 / 20 = 20 m"], "wrong_options": {"4": "2න් දෙවරක් බෙදූ විට ලැබේ (u²/4g).", "5": "සූත්‍රයේ 2 අමතක වූ විට ලැබේ (u²/g).", "1": "u/g උස නොවේ, එය ඉහළටම යාමට ගතවන කාලයයි (2 s).", "2": "g භාවිත නොකර u²/2 පමණක් ගණනය කළ විට ලැබේ."}}'::jsonb),
+  ('38945059-ac8b-5cf0-beda-0254818b6adb', 5, '{"formula": "F = ma", "steps": ["a = 6 / 2 = 3 m s⁻²"], "wrong_options": {"1": "திணிவையே ஆர்முடுகலாக எடுத்த பிழை.", "2": "6 − 2 எனக் கழித்த பிழை; F = ma இல் வகுக்க வேண்டும்.", "3": "விசையையே ஆர்முடுகலாக எடுத்த பிழை.", "4": "வகுப்பதற்குப் பதிலாகப் பெருக்கிய பிழை (F × m)."}}'::jsonb),
+  ('6af7d62d-f8c9-56b3-adf3-30ae90e273a5', 5, '{"formula": "F = ma", "steps": ["a = 6 / 2 = 3 m s⁻²"], "wrong_options": {"1": "ස්කන්ධයම ත්වරණය ලෙස ගත් වැරැද්ද.", "2": "6 − 2 ලෙස අඩු කළ වැරැද්ද; F = ma හි බෙදිය යුතුය.", "3": "බලයම ත්වරණය ලෙස ගත් වැරැද්ද.", "4": "බෙදීම වෙනුවට ගුණ කළ වැරැද්ද (F × m)."}}'::jsonb),
+  ('435115b9-179d-5c89-9db2-678ff7107d37', 2, '{"formula": "p = mv", "steps": ["p = 0.5 × 4 = 2 kg m s⁻¹"], "wrong_options": {"3": "m ÷ v எனக் கணித்த பிழை; p = m × v.", "4": "m + v எனக் கூட்டிய பிழை.", "5": "v ÷ m எனக் கணித்த பிழை.", "1": "திணிவை மட்டும் எடுத்த பிழை; வேகத்தால் பெருக்க வேண்டும்."}}'::jsonb),
+  ('7ac38e7c-db8d-53bb-aed2-3cfc47cfb778', 2, '{"formula": "p = mv", "steps": ["p = 0.5 × 4 = 2 kg m s⁻¹"], "wrong_options": {"3": "m ÷ v ලෙස ගණනය කළ වැරැද්ද; p = m × v.", "4": "m + v ලෙස එකතු කළ වැරැද්ද.", "5": "v ÷ m ලෙස ගණනය කළ වැරැද්ද.", "1": "ස්කන්ධය පමණක් ගත් වැරැද්ද; ප්‍රවේගයෙන් ගුණ කළ යුතුය."}}'::jsonb),
+  ('b5eac701-a64f-5932-b284-6edb25fc4dc1', 4, '{"formula": "E = ½mv²", "steps": ["E = ½ × 2 × 3² = 9 J"], "wrong_options": {"5": "½ × m × v எனக் கணித்தது; v ஐ வர்க்கமாக்க வேண்டும்.", "1": "m × v எனக் கணித்தது (உந்தம்), சக்தி அல்ல.", "2": "½ ஐ மறந்தால் வரும் (mv²).", "3": "(mv)² எனக் கணித்த பிழை."}}'::jsonb),
+  ('34a757d4-3d65-5bdf-8e0c-06f7ec2e2a8f', 4, '{"formula": "E = ½mv²", "steps": ["E = ½ × 2 × 3² = 9 J"], "wrong_options": {"5": "½ × m × v ලෙස ගණනය කළා; v වර්ග කළ යුතුය.", "1": "m × v ලෙස ගණනය කළා (ගම්‍යතාව), ශක්තිය නොවේ.", "2": "½ අමතක වූ විට ලැබේ (mv²).", "3": "(mv)² ලෙස ගණනය කළ වැරැද්ද."}}'::jsonb),
+  ('46b42ed9-30c4-5308-a8c5-7fe83eab2077', 1, '{"formula": "h = ½gt²", "steps": ["t = √(2 × 5 / 10) = 1 s"], "wrong_options": {"2": "h/(2g) எனக் கணித்த பிழை; t = √(2h/g).", "3": "கிடை எறிதல் நேரத்தை நீட்டும் என நினைத்த பிழை; நேரம் உயரத்தில் மட்டுமே தங்கியுள்ளது.", "4": "உயரத்தையே நேரமாக எடுத்த பிழை.", "5": "g ஐயே நேரமாக எடுத்த பிழை; t = √(2h/g)."}}'::jsonb),
+  ('52edaa2c-9ff9-560d-8bb8-6651ee0a5300', 1, '{"formula": "h = ½gt²", "steps": ["t = √(2 × 5 / 10) = 1 s"], "wrong_options": {"2": "h/(2g) ලෙස ගණනය කළ වැරැද්ද; t = √(2h/g).", "3": "තිරස් විසිකිරීම කාලය වැඩි කරයි යැයි සිතූ වැරැද්ද; කාලය රඳා පවතින්නේ උස මත පමණි.", "4": "උසම කාලය ලෙස ගත් වැරැද්ද.", "5": "g අගයම කාලය ලෙස ගත් වැරැද්ද; t = √(2h/g)."}}'::jsonb),
   ('e9c246ea-6cfc-51e4-bddd-47761e6380d7', 4, '{"formula": "v = fλ", "steps": ["v = 50 × 2 = 100 m s⁻¹"]}'::jsonb),
   ('28127f8e-7b16-534a-8497-47f12c994a41', 4, '{"formula": "v = fλ", "steps": ["v = 50 × 2 = 100 m s⁻¹"]}'::jsonb),
   ('6d0c8089-fd70-55ab-b87b-6391f7ce03db', 1, '{"formula": "T = 1 / f", "steps": ["T = 1 / 4 = 0.25 s"]}'::jsonb),

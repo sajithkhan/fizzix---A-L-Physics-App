@@ -2,14 +2,15 @@
 # target, ST-09 today's total, ST-10 one unit's target, ST-11 edit and remove it, ST-12 the
 # streak chip (a new student has none yet; the day rules are tested on the server), and
 # ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set, and
-# ST-15/16: answering a set of sample questions with instant feedback, Next and the score.
+# ST-15/16/17: answering a set of sample questions with instant feedback, an explanation,
+# Next and the score.
 # Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
 # the dashboard for the unit and the total, raises the target to 20 (still 20 after a
 # restart, so it is saved on the server), then removes the unit after a confirm. Then opens
 # Units and answers a set of sample questions (seeds/sample_questions.sql). Unit names are
 # learning content, so they show in the Tamil medium.
 appId: lk.fizzix.app
-name: ST-08 to ST-16 Home, units and a practice set
+name: ST-08 to ST-17 Home, units and a practice set
 tags:
   - ST-08
   - ST-09
@@ -19,6 +20,7 @@ tags:
   - ST-14
   - ST-15
   - ST-16
+  - ST-17
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -215,6 +217,23 @@ tags:
 - assertVisible:
     id: practice-option-2
     enabled: false
+
+# ST-17: "See explanation" opens the correct answer, the key formula and numbered steps.
+- tapOn:
+    id: practice-explain
+- extendedWaitUntil:
+    visible:
+      id: explanation-answer
+      text: 'Correct answer: \([1-5]\) .*'
+    timeout: 10000
+- assertVisible:
+    id: explanation-formula
+- assertVisible:
+    id: explanation-step-1
+- tapOn:
+    id: explanation-back
+- assertNotVisible:
+    id: explanation
 
 # ST-16: the top bar counts 1 / 3; Next moves on; after the last one the set finishes.
 - assertVisible:

@@ -1,4 +1,4 @@
--- Local development and CI only. `supabase start` / `supabase db reset` load this file after
+-- Local development, CI and staging. `supabase start` / `supabase db reset` load this file after
 -- the migrations. It is never applied to the production project.
 
 -- Test phone numbers for the OTP flow (ST-02). They must match [auth.sms.test_otp] in

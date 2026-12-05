@@ -14,6 +14,10 @@ insert into auth.users (id, phone) values
 insert into public.units (id, subject_id, position, names)
 select 'a0000000-0000-0000-0000-000000000001', s.id, 99, '{"en":"Test unit","ta":"சோதனை","si":"පරීක්ෂණ"}'
 from public.subjects s where s.slug = 'physics';
+-- And one with no questions at all.
+insert into public.units (id, subject_id, position, names)
+select 'a0000000-0000-0000-0000-000000000002', s.id, 98, '{"en":"Empty unit","ta":"வெறுமை"}'
+from public.subjects s where s.slug = 'physics';
 insert into public.topics (unit_id, position, names, in_syllabus) values
   ('a0000000-0000-0000-0000-000000000001', 2, '{"en":"Resistance","ta":"மின்தடை"}', true),
   ('a0000000-0000-0000-0000-000000000001', 1, '{"en":"Ohm law","ta":"ஓமின் விதி"}', true),
@@ -75,8 +79,8 @@ select is(
   3, 'done = different questions I answered (a repeat counts once; other students do not count)'
 );
 select is(
-  (select questions from public.my_units() where unit_position = 1),
-  0, 'a unit with no questions yet shows 0'
+  (select questions from public.my_units(3::smallint) where unit_id = 'a0000000-0000-0000-0000-000000000001'),
+  0, 'no questions at a level shows 0'
 );
 
 -- AC2 ----------------------------------------------------------------------------
@@ -116,7 +120,7 @@ select throws_ok(
   'P0002', 'no_questions', 'no questions at that level: a clear error'
 );
 select throws_ok(
-  $$ select public.get_practice_set((select id from public.units where position = 1 and in_syllabus limit 1), 10) $$,
+  $$ select public.get_practice_set('a0000000-0000-0000-0000-000000000002', 10) $$,
   'P0002', 'no_questions', 'a unit with no questions yet: a clear error'
 );
 select is(

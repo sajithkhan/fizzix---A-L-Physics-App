@@ -34,6 +34,13 @@ export interface Palette {
   success: string;
   /** Notices that need attention but are not errors (e.g. under-16 parent note). */
   warning: string;
+  /** ST-15 answer feedback. Never colour alone: always with ✓ / ✗ and words. */
+  correctBg: string;
+  correctBorder: string;
+  correctText: string;
+  wrongBg: string;
+  wrongBorder: string;
+  wrongText: string;
 }
 
 export const palettes: { light: Palette; dark: Palette } = {
@@ -66,6 +73,12 @@ export const palettes: { light: Palette; dark: Palette } = {
     dangerBg: '#FEF2F2',
     success: '#15803D',
     warning: '#9A3412',
+    correctBg: '#DCFCE7',
+    correctBorder: '#15803D',
+    correctText: '#14532D',
+    wrongBg: '#FEE2E2',
+    wrongBorder: '#B91C1C',
+    wrongText: '#7F1D1D',
   },
   dark: {
     background: '#0B1220',
@@ -96,6 +109,12 @@ export const palettes: { light: Palette; dark: Palette } = {
     dangerBg: '#2A1215',
     success: '#4ADE80',
     warning: '#FDBA74',
+    correctBg: '#0B2E1C',
+    correctBorder: '#4ADE80',
+    correctText: '#BBF7D0',
+    wrongBg: '#2A1215',
+    wrongBorder: '#F87171',
+    wrongText: '#FECACA',
   },
 };
 

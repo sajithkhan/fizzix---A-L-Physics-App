@@ -377,6 +377,26 @@
       "internal": "Couldn't start the practice set. Try again.",
       "rate_limited": "You've started a lot of sets. Wait a few minutes and try again.",
       "session_expired": "Your session timed out. Log in again."
+    },
+    "optionsLabel": "Answer options",
+    "optionA11y": "Option {{n}}: {{text}}",
+    "optionCorrectA11y": "correct answer",
+    "optionWrongA11y": "your answer, wrong",
+    "markCorrect": "✓ Correct",
+    "markWrong": "✗ Your answer",
+    "resultCorrect": "Correct! Well done.",
+    "resultWrong": "Not quite. The answer is ({{n}}) {{text}}.",
+    "alreadyAnswered": "You've already answered this question.",
+    "source": {
+      "past_paper": "Past paper based",
+      "ai_variant": "AI variant",
+      "photo_ai": "Photo AI"
+    },
+    "answerErrors": {
+      "network": "Couldn't send your answer. Check your connection and tap an option again.",
+      "internal": "Couldn't check your answer. Tap an option to try again.",
+      "rate_limited": "Too many answers in a short time. Wait a few minutes and try again.",
+      "session_expired": "Your session timed out. Log in again."
     }
   }
 }

@@ -26,6 +26,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
 done
 # Same as `supabase start`: the local/CI seed runs after the migrations.
 if [ -f "$ROOT/supabase/seed.sql" ]; then echo "seed: seed.sql"; "${PSQL[@]}" -f "$ROOT/supabase/seed.sql"; fi
+for f in "$ROOT"/supabase/seeds/*.sql; do echo "seed: seeds/$(basename "$f")"; "${PSQL[@]}" -f "$f"; done
 "${PSQL[@]}" -c "create extension if not exists pgtap with schema extensions;"
 
 FAILED=0

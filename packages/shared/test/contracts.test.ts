@@ -9,6 +9,7 @@ import {
   ERROR_STATUS,
   businessDate,
   maskPhone,
+  ServedItem,
 } from '../src/index.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -20,6 +21,7 @@ const servedItem = {
   options: ['10 m', '20 m', '40 m', '2 m', '200 m'],
   diagram_path: null,
   difficulty: 1,
+  source: 'past_paper',
 };
 
 describe('GetPracticeSetRequest', () => {
@@ -33,6 +35,16 @@ describe('GetPracticeSetRequest', () => {
 
   it('rejects unknown fields so clients cannot smuggle flags', () => {
     expect(GetPracticeSetRequest.safeParse({ unit_id: ID, premium: true }).success).toBe(false);
+  });
+});
+
+describe('ST-15 question tags', () => {
+  it('each served question says where it comes from', () => {
+    expect(ServedItem.parse(servedItem).source).toBe('past_paper');
+    expect(ServedItem.safeParse({ ...servedItem, source: 'ai_variant' }).success).toBe(true);
+    expect(ServedItem.safeParse({ ...servedItem, source: 'teacher' }).success).toBe(false);
+    const { source: _source, ...withoutSource } = servedItem;
+    expect(ServedItem.safeParse(withoutSource).success).toBe(false);
   });
 });
 

@@ -1,15 +1,15 @@
 # Home (Screen 2), end to end against a local Supabase: ST-08 add a unit with a daily
 # target, ST-09 today's total, ST-10 one unit's target, ST-11 edit and remove it, ST-12 the
 # streak chip (a new student has none yet; the day rules are tested on the server), and
-# ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set.
+# ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set, and
+# ST-15: answering a sample question with instant feedback.
 # Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
 # the dashboard for the unit and the total, raises the target to 20 (still 20 after a
 # restart, so it is saved on the server), then removes the unit after a confirm. Then opens
-# Units: the local database has no questions, so a unit says so instead of starting an
-# empty set (sets with questions: Jest and pgTAP). Unit names are learning content, so they
-# show in the Tamil medium.
+# Units and answers one sample question (seeds/sample_questions.sql). Unit names are
+# learning content, so they show in the Tamil medium.
 appId: lk.fizzix.app
-name: ST-08 to ST-14 Home daily targets and units
+name: ST-08 to ST-15 Home, units and answering
 tags:
   - ST-08
   - ST-09
@@ -17,6 +17,7 @@ tags:
   - ST-11
   - ST-12
   - ST-14
+  - ST-15
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -139,7 +140,8 @@ tags:
 - assertNotVisible:
     id: streak-info
 
-# ST-14 AC1: the Units tab lists every syllabus unit with progress.
+# ST-14 AC1: the Units tab lists every syllabus unit with progress. The sample questions
+# (supabase/seeds/sample_questions.sql) give each unit 5: three at level 1, two at level 2.
 - tapOn:
     id: nav-units
 - extendedWaitUntil:
@@ -152,7 +154,7 @@ tags:
 # A row reads as one button: "<name>, <progress>".
 - assertVisible:
     id: unit-row-1
-    text: 'அளவீடு, No questions yet'
+    text: 'அளவீடு, 0% done · 0 of 5 questions'
 
 # ST-14 AC2: search finds a unit by its English name; a difficulty level can be chosen.
 - tapOn:
@@ -164,17 +166,63 @@ tags:
 - assertNotVisible:
     id: unit-row-1
 - tapOn:
-    id: units-level-2
+    id: units-level-3
 - assertVisible:
-    id: units-level-2
+    id: units-level-3
     selected: true
 
-# ST-14 AC3: tapping a unit starts a set; with no questions yet it says so instead.
+# ST-14 AC3: there are no level 3 questions yet, so the unit says so instead of starting a set.
 - tapOn:
     id: unit-row-2
 - assertVisible:
     id: units-notice
-    text: '.*no level 2 questions yet.*'
+    text: '.*no level 3 questions yet.*'
+
+# At level 1 it starts a practice set.
+- tapOn:
+    id: units-level-1
+- extendedWaitUntil:
+    visible:
+      id: unit-row-2
+      text: '.*0 of 3 questions.*'
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: practice-question
+    timeout: 20000
+
+# ST-15 AC1/AC4: five options and the tags (unit, level, source).
+- assertVisible:
+    id: practice-option-5
+- assertVisible:
+    id: practice-tag-level
+    text: 'Level 1'
+- assertVisible:
+    id: practice-tag-source
+    text: 'AI variant'
+
+# ST-15 AC2/AC3: tapping an option says right or wrong at once, then the options lock.
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: practice-result
+      text: '(Correct! Well done\.|Not quite\. The answer is .*)'
+    timeout: 20000
+- assertVisible:
+    id: practice-option-2
+    enabled: false
+
+# The answer is saved on the server: back on Units, the unit shows 1 of 3 done.
+- tapOn:
+    id: practice-back
+- extendedWaitUntil:
+    visible:
+      id: unit-row-2
+      text: '.*33% done · 1 of 3 questions.*'
+    timeout: 20000
 
 # Back to Home with the tab bar.
 - tapOn:

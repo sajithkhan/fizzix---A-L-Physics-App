@@ -1,0 +1,43 @@
+-- Sample questions (supabase/seeds/sample_questions.sql): local, CI and staging only.
+-- They let practice be tried before real content exists, so they must be well formed:
+-- live, answerable, clearly marked, and spread so every filter path can be tried.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(7);
+
+create temp table sample on commit drop as
+select q.id, q.unit_id, q.locale_code, q.difficulty, q.status, v.stem, v.options, k.correct_option, k.explanation
+from public.questions q
+join public.question_versions v on v.id = q.live_version_id
+left join public.question_keys k on k.version_id = v.id
+where v.stem like '[மாதிரி]%' or v.stem like '[නියැදි]%';
+
+select is((select count(*)::int from sample), 110, '55 questions, each in Tamil and Sinhala');
+select is(
+  (select count(distinct (unit_id, locale_code))::int from sample s
+   join public.units u on u.id = s.unit_id where u.in_syllabus and u.position between 1 and 11),
+  22, 'every syllabus unit has sample questions in both mediums'
+);
+select ok(
+  (select bool_and(c = 5) from (select count(*) c from sample group by unit_id, locale_code) x),
+  '5 per unit per medium'
+);
+select is(
+  (select array_agg(distinct difficulty order by difficulty) from sample),
+  array[1, 2]::smallint[], 'levels 1 and 2 only, so "no level 3 questions yet" can be tried'
+);
+select ok(
+  (select bool_and(status = 'live' and jsonb_array_length(options) = 5) from sample),
+  'all live, with 5 options'
+);
+select ok(
+  (select bool_and(correct_option between 1 and 5 and explanation ? 'steps') from sample),
+  'every one has an answer key and explanation steps'
+);
+select is(
+  (select count(distinct correct_option)::int from sample), 5,
+  'the right answer is spread over all five positions'
+);
+
+select * from finish();
+rollback;

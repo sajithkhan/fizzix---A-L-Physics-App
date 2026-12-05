@@ -59,6 +59,11 @@ export interface FakeBackendOptions {
   myUnitsError?: FakeError;
   /** ST-14: starting a practice set fails (e.g. daily_limit_reached). */
   practiceError?: FakeError;
+  /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
+  correctOption?: number;
+  answerError?: FakeError;
+  /** ST-15: where the served questions come from (default ai_variant). */
+  source?: 'past_paper' | 'ai_variant' | 'photo_ai';
 }
 
 export interface FakeProgress {
@@ -253,9 +258,22 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           options: ['1 Ω', '2 Ω', '3 Ω', '4 Ω', '5 Ω'],
           diagram_path: null,
           difficulty: level ?? 1,
+          source: opts.source ?? 'ai_variant',
         }));
         return Promise.resolve({
           data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
+          error: null,
+        });
+      }
+      if (name === 'submit_answer') {
+        if (opts.answerError) return Promise.resolve({ data: null, error: opts.answerError });
+        const correct = opts.correctOption ?? 3;
+        return Promise.resolve({
+          data: {
+            is_correct: Number(args?.p_selected) === correct,
+            correct_option: correct,
+            explanation: { theory: 'R = V / I', steps: ['R = 6 / 2', 'R = 3 Ω'] },
+          },
           error: null,
         });
       }

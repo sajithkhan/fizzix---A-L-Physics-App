@@ -205,9 +205,9 @@ function optionColors(
 
 function Tag(props: { testID: string; label: string; colors: Palette; strong?: boolean }) {
   const { testID, label, colors, strong } = props;
+  // The id sits on the text itself so end-to-end tests on Android can read it.
   return (
     <View
-      testID={testID}
       style={[
         styles.tag,
         {
@@ -216,7 +216,10 @@ function Tag(props: { testID: string; label: string; colors: Palette; strong?: b
         },
       ]}
     >
-      <Text style={[styles.tagText, { color: strong ? colors.glyphText : colors.textMuted }]}>
+      <Text
+        testID={testID}
+        style={[styles.tagText, { color: strong ? colors.glyphText : colors.textMuted }]}
+      >
         {label}
       </Text>
     </View>

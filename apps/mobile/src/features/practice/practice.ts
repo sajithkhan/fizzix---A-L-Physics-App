@@ -12,7 +12,12 @@ import { isNetworkError, toLoadError, type LoadError } from '@/lib/errors';
 export const SET_SIZE = 10;
 
 export type StartError =
-  'no_questions' | 'daily_limit_reached' | 'rate_limited' | 'session_expired' | LoadError;
+  | 'no_questions'
+  | 'no_similar'
+  | 'daily_limit_reached'
+  | 'rate_limited'
+  | 'session_expired'
+  | LoadError;
 
 /**
  * ST-14 · starts a practice set from one unit (public.get_practice_set). The server picks the
@@ -31,20 +36,50 @@ export async function startPractice(
       p_size: SET_SIZE,
       ...(difficulty ? { p_difficulty: difficulty } : {}),
     });
-    if (error) {
-      if (isNetworkError(error)) return { ok: false, error: 'network' };
-      const code = toErrorCode(error);
-      if (code === 'no_questions' || code === 'daily_limit_reached' || code === 'rate_limited') {
-        return { ok: false, error: code };
-      }
-      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
-      return { ok: false, error: 'internal' };
-    }
-    const parsed = GetPracticeSetResponse.safeParse(data);
-    return parsed.success ? { ok: true, set: parsed.data } : { ok: false, error: 'internal' };
+    return toStartResult(data, error);
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }
+}
+
+/**
+ * ST-20 · one more question like an answered one (public.get_similar_question): same unit and
+ * topic, same or next level, never seen before. Same rules as a set: free limit on the
+ * server, no answer sent.
+ */
+export async function startSimilar(
+  itemId: string,
+): Promise<{ ok: true; set: PracticeSet } | { ok: false; error: StartError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('get_similar_question', { p_item_id: itemId });
+    return toStartResult(data, error);
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+function toStartResult(
+  data: unknown,
+  error: unknown,
+): { ok: true; set: PracticeSet } | { ok: false; error: StartError } {
+  if (error) {
+    if (isNetworkError(error)) return { ok: false, error: 'network' };
+    const code = toErrorCode(error);
+    if (
+      code === 'no_questions' ||
+      code === 'no_similar' ||
+      code === 'daily_limit_reached' ||
+      code === 'rate_limited'
+    ) {
+      return { ok: false, error: code };
+    }
+    if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+    return { ok: false, error: 'internal' };
+  }
+  const parsed = GetPracticeSetResponse.safeParse(data);
+  return parsed.success ? { ok: true, set: parsed.data } : { ok: false, error: 'internal' };
 }
 
 /** The free plan's daily allowance (public app_config), for the limit message. */

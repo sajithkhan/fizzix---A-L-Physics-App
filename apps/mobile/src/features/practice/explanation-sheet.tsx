@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
 import { TextButton } from '@/components/text-button';
+import { PrimaryButton } from '@/components/primary-button';
 import { radius, space, useTheme } from '@/theme';
 import { WhatIfCard, whatIfs } from './what-if-card';
 
@@ -20,10 +21,12 @@ export function ExplanationSheet(props: {
   /** The option the student picked, to mark "Your answer" among the wrong ones. */
   picked?: number;
   onClose(): void;
+  /** ST-20: "Try a similar question". */
+  onSimilar?(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { visible, item, result, picked, onClose } = props;
+  const { visible, item, result, picked, onClose, onSimilar } = props;
   const { theory, formula, steps } = result.explanation;
   const wrong = wrongReasons(result);
   const answer = `(${result.correct_option}) ${item.options[result.correct_option - 1] ?? ''}`;
@@ -168,6 +171,14 @@ export function ExplanationSheet(props: {
           ) : null}
 
           <WhatIfCard item={item} result={result} picked={picked} />
+
+          {onSimilar ? (
+            <PrimaryButton
+              testID="explanation-similar"
+              label={t('explanation.similar')}
+              onPress={onSimilar}
+            />
+          ) : null}
 
           {!hasTheory && !hasSteps && wrong.length === 0 && whatIfs(result).length === 0 ? (
             <Text testID="explanation-missing" style={[styles.body, { color: colors.textMuted }]}>

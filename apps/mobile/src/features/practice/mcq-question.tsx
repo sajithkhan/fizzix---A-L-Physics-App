@@ -26,10 +26,12 @@ export function McqQuestion(props: {
   unitPosition: number;
   /** ST-16: called once the question locks (its result, or null if the server already had one). */
   onAnswered?(result: SubmitAnswerResponse | null): void;
+  /** ST-20: open one more question like this one (from the explanation). */
+  onSimilar?(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { item, unitName, unitPosition, onAnswered } = props;
+  const { item, unitName, unitPosition, onAnswered, onSimilar } = props;
   const [answer, setAnswer] = useState<Answer>({ status: 'open' });
   const [explaining, setExplaining] = useState(false);
   const sending = useRef(false);
@@ -202,6 +204,14 @@ export function McqQuestion(props: {
             result={result}
             picked={answer.status === 'done' ? answer.picked : undefined}
             onClose={() => setExplaining(false)}
+            onSimilar={
+              onSimilar
+                ? () => {
+                    setExplaining(false);
+                    onSimilar();
+                  }
+                : undefined
+            }
           />
         </>
       ) : answer.status === 'locked' ? (

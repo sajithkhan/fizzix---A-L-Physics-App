@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +7,13 @@ import { TextButton } from '@/components/text-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { radius, space, useTheme } from '@/theme';
 import { WhatIfCard, whatIfs } from './what-if-card';
+import { ReportForm } from './report-form';
 
 /**
  * ST-17 · Read a step-by-step explanation (Screen 5). Opens over the question with the
  * correct answer, the theory with its key formula, numbered steps, and (ST-18) a one-line
- * reason for each wrong option, "Your answer" marked, and (ST-19) "What if…". The explanation came
+ * reason for each wrong option, "Your answer" marked, (ST-19) "What if…", (ST-20) a similar
+ * question and (ST-21) "Found a mistake? Report it". The explanation came
  * with the server's reply to the answer (stored and checked content, never a live AI call),
  * so it opens instantly and works offline. Android Back closes it.
  */
@@ -23,10 +26,15 @@ export function ExplanationSheet(props: {
   onClose(): void;
   /** ST-20: "Try a similar question". */
   onSimilar?(): void;
+  /** ST-21: for the report, and analytics. */
+  unitPosition?: number;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { visible, item, result, picked, onClose, onSimilar } = props;
+  const { visible, item, result, picked, onClose, onSimilar, unitPosition = 0 } = props;
+  const [reporting, setReporting] = useState(false);
+  // Android Back: from the report form back to the explanation, then to the question.
+  const back = () => (reporting ? setReporting(false) : onClose());
   const { theory, formula, steps } = result.explanation;
   const wrong = wrongReasons(result);
   const answer = `(${result.correct_option}) ${item.options[result.correct_option - 1] ?? ''}`;
@@ -34,157 +42,186 @@ export function ExplanationSheet(props: {
   const hasSteps = Boolean(steps && steps.length > 0);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={back}>
       <SafeAreaView
         testID="explanation"
         edges={['top', 'bottom']}
         style={[styles.safe, { backgroundColor: colors.background }]}
       >
-        <ScrollView contentContainerStyle={styles.content}>
-          <View style={styles.top}>
-            <TextButton testID="explanation-back" label={t('explanation.back')} onPress={onClose} />
-          </View>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-            {t('explanation.title')}
-          </Text>
-
-          <View
-            style={[
-              styles.answer,
-              { backgroundColor: colors.correctBg, borderColor: colors.correctBorder },
-            ]}
-          >
-            <Text
-              testID="explanation-answer"
-              style={[styles.answerText, { color: colors.correctText }]}
-            >
-              {t('explanation.answer', { answer })}
-            </Text>
-          </View>
-
-          {hasTheory ? (
-            <View
-              testID="explanation-theory"
-              style={[
-                styles.card,
-                { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
-              ]}
-            >
-              <Text accessibilityRole="header" style={[styles.label, { color: colors.label }]}>
-                {t('explanation.theory')}
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {reporting ? (
+            <ReportForm
+              itemId={item.item_id}
+              unitPosition={unitPosition}
+              onDone={() => setReporting(false)}
+            />
+          ) : (
+            <>
+              <View style={styles.top}>
+                <TextButton
+                  testID="explanation-back"
+                  label={t('explanation.back')}
+                  onPress={onClose}
+                />
+              </View>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+                {t('explanation.title')}
               </Text>
-              {theory ? <Text style={[styles.body, { color: colors.text }]}>{theory}</Text> : null}
-              {formula ? (
+
+              <View
+                style={[
+                  styles.answer,
+                  { backgroundColor: colors.correctBg, borderColor: colors.correctBorder },
+                ]}
+              >
                 <Text
-                  testID="explanation-formula"
-                  accessibilityLabel={t('explanation.formulaA11y', { formula })}
+                  testID="explanation-answer"
+                  style={[styles.answerText, { color: colors.correctText }]}
+                >
+                  {t('explanation.answer', { answer })}
+                </Text>
+              </View>
+
+              {hasTheory ? (
+                <View
+                  testID="explanation-theory"
                   style={[
-                    styles.formula,
-                    { backgroundColor: colors.glyph, color: colors.glyphText },
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
                   ]}
                 >
-                  {formula}
+                  <Text accessibilityRole="header" style={[styles.label, { color: colors.label }]}>
+                    {t('explanation.theory')}
+                  </Text>
+                  {theory ? (
+                    <Text style={[styles.body, { color: colors.text }]}>{theory}</Text>
+                  ) : null}
+                  {formula ? (
+                    <Text
+                      testID="explanation-formula"
+                      accessibilityLabel={t('explanation.formulaA11y', { formula })}
+                      style={[
+                        styles.formula,
+                        { backgroundColor: colors.glyph, color: colors.glyphText },
+                      ]}
+                    >
+                      {formula}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {hasSteps ? (
+                <View
+                  testID="explanation-steps"
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+                  ]}
+                >
+                  <Text accessibilityRole="header" style={[styles.label, { color: colors.label }]}>
+                    {t('explanation.steps')}
+                  </Text>
+                  {steps!.map((step, i) => (
+                    <View
+                      key={i}
+                      testID={`explanation-step-${i + 1}`}
+                      accessible
+                      accessibilityLabel={t('explanation.stepA11y', { n: i + 1, step })}
+                      style={styles.step}
+                    >
+                      <View style={[styles.stepNo, { backgroundColor: colors.primary }]}>
+                        <Text style={[styles.stepNoText, { color: colors.onPrimary }]}>
+                          {i + 1}
+                        </Text>
+                      </View>
+                      <Text style={[styles.stepText, { color: colors.text }]}>{step}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {wrong.length > 0 ? (
+                <View
+                  testID="explanation-wrong"
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+                  ]}
+                >
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.label, { color: colors.wrongBorder }]}
+                  >
+                    {t('explanation.wrongTitle')}
+                  </Text>
+                  {wrong.map(({ n, reason }, i) => {
+                    const option = `(${n}) ${item.options[n - 1] ?? ''}`;
+                    const mine = picked === n;
+                    return (
+                      <View
+                        key={n}
+                        testID={`explanation-wrong-${n}`}
+                        accessible
+                        accessibilityLabel={[
+                          t('explanation.wrongA11y', { option, reason }),
+                          mine ? t('explanation.yourAnswer') : '',
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                        style={[
+                          styles.wrongItem,
+                          i > 0 && { borderTopWidth: 1, borderTopColor: colors.surfaceBorder },
+                        ]}
+                      >
+                        <View style={styles.wrongHead}>
+                          <Text style={[styles.wrongOption, { color: colors.text }]}>{option}</Text>
+                          {mine ? (
+                            <Text
+                              style={[
+                                styles.mine,
+                                { color: colors.wrongText, backgroundColor: colors.wrongBg },
+                              ]}
+                            >
+                              {t('explanation.yourAnswer')}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text style={[styles.wrongReason, { color: colors.textMuted }]}>
+                          {reason}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              <WhatIfCard item={item} result={result} picked={picked} />
+
+              {onSimilar ? (
+                <PrimaryButton
+                  testID="explanation-similar"
+                  label={t('explanation.similar')}
+                  onPress={onSimilar}
+                />
+              ) : null}
+
+              {!hasTheory && !hasSteps && wrong.length === 0 && whatIfs(result).length === 0 ? (
+                <Text
+                  testID="explanation-missing"
+                  style={[styles.body, { color: colors.textMuted }]}
+                >
+                  {t('explanation.missing')}
                 </Text>
               ) : null}
-            </View>
-          ) : null}
 
-          {hasSteps ? (
-            <View
-              testID="explanation-steps"
-              style={[
-                styles.card,
-                { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
-              ]}
-            >
-              <Text accessibilityRole="header" style={[styles.label, { color: colors.label }]}>
-                {t('explanation.steps')}
-              </Text>
-              {steps!.map((step, i) => (
-                <View
-                  key={i}
-                  testID={`explanation-step-${i + 1}`}
-                  accessible
-                  accessibilityLabel={t('explanation.stepA11y', { n: i + 1, step })}
-                  style={styles.step}
-                >
-                  <View style={[styles.stepNo, { backgroundColor: colors.primary }]}>
-                    <Text style={[styles.stepNoText, { color: colors.onPrimary }]}>{i + 1}</Text>
-                  </View>
-                  <Text style={[styles.stepText, { color: colors.text }]}>{step}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {wrong.length > 0 ? (
-            <View
-              testID="explanation-wrong"
-              style={[
-                styles.card,
-                { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
-              ]}
-            >
-              <Text
-                accessibilityRole="header"
-                style={[styles.label, { color: colors.wrongBorder }]}
-              >
-                {t('explanation.wrongTitle')}
-              </Text>
-              {wrong.map(({ n, reason }, i) => {
-                const option = `(${n}) ${item.options[n - 1] ?? ''}`;
-                const mine = picked === n;
-                return (
-                  <View
-                    key={n}
-                    testID={`explanation-wrong-${n}`}
-                    accessible
-                    accessibilityLabel={[
-                      t('explanation.wrongA11y', { option, reason }),
-                      mine ? t('explanation.yourAnswer') : '',
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                    style={[
-                      styles.wrongItem,
-                      i > 0 && { borderTopWidth: 1, borderTopColor: colors.surfaceBorder },
-                    ]}
-                  >
-                    <View style={styles.wrongHead}>
-                      <Text style={[styles.wrongOption, { color: colors.text }]}>{option}</Text>
-                      {mine ? (
-                        <Text
-                          style={[
-                            styles.mine,
-                            { color: colors.wrongText, backgroundColor: colors.wrongBg },
-                          ]}
-                        >
-                          {t('explanation.yourAnswer')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text style={[styles.wrongReason, { color: colors.textMuted }]}>{reason}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-
-          <WhatIfCard item={item} result={result} picked={picked} />
-
-          {onSimilar ? (
-            <PrimaryButton
-              testID="explanation-similar"
-              label={t('explanation.similar')}
-              onPress={onSimilar}
-            />
-          ) : null}
-
-          {!hasTheory && !hasSteps && wrong.length === 0 && whatIfs(result).length === 0 ? (
-            <Text testID="explanation-missing" style={[styles.body, { color: colors.textMuted }]}>
-              {t('explanation.missing')}
-            </Text>
-          ) : null}
+              <TextButton
+                testID="explanation-report"
+                label={t('explanation.report')}
+                onPress={() => setReporting(true)}
+              />
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
     </Modal>

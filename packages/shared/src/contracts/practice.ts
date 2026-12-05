@@ -97,3 +97,13 @@ export type ServedItem = z.infer<typeof ServedItem>;
 export type SubmitAnswerRequest = z.infer<typeof SubmitAnswerRequest>;
 export type SubmitAnswerResponse = z.infer<typeof SubmitAnswerResponse>;
 export type ReportErrorRequest = z.infer<typeof ReportErrorRequest>;
+
+/** ST-21 · report_error's reply: the report, and whether it was already open. */
+export const ReportErrorResponse = z
+  .object({
+    report_id: uuid,
+    already_reported: z.boolean(),
+  })
+  .strict();
+export type ReportErrorResponse = z.infer<typeof ReportErrorResponse>;
+export const NOTE_MAX = 500;

@@ -203,6 +203,7 @@ export function McqQuestion(props: {
             item={item}
             result={result}
             picked={answer.status === 'done' ? answer.picked : undefined}
+            unitPosition={unitPosition}
             onClose={() => setExplaining(false)}
             onSimilar={
               onSimilar

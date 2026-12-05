@@ -1,5 +1,7 @@
 import {
   GetPracticeSetResponse,
+  NOTE_MAX,
+  ReportErrorResponse,
   SubmitAnswerResponse,
   toErrorCode,
   type Difficulty,
@@ -127,6 +129,44 @@ export async function submitAnswer(
     }
     const parsed = SubmitAnswerResponse.safeParse(data);
     return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+export type ReportReason = 'wrong_answer' | 'unclear_explanation' | 'other';
+export type ReportError = 'rate_limited' | 'session_expired' | LoadError;
+
+/**
+ * ST-21 · reports a wrong answer or explanation for the admin queue (public.report_error),
+ * with the question and version the student saw. Reporting again before it is handled
+ * returns the open report (alreadyReported).
+ */
+export async function reportError(
+  itemId: string,
+  reason: ReportReason,
+  note: string,
+): Promise<{ ok: true; alreadyReported: boolean } | { ok: false; error: ReportError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  const trimmed = note.trim().slice(0, NOTE_MAX);
+  try {
+    const { data, error } = await supabase.rpc('report_error', {
+      p_item_id: itemId,
+      p_reason: reason,
+      ...(trimmed ? { p_note: trimmed } : {}),
+    });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      const code = toErrorCode(error);
+      if (code === 'rate_limited') return { ok: false, error: code };
+      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+      return { ok: false, error: 'internal' };
+    }
+    const parsed = ReportErrorResponse.safeParse(data);
+    return parsed.success
+      ? { ok: true, alreadyReported: parsed.data.already_reported }
+      : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

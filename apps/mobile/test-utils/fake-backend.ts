@@ -62,6 +62,9 @@ export interface FakeBackendOptions {
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
+  /** ST-21: report_error fails, or says the question was already reported. */
+  reportError?: FakeError;
+  alreadyReported?: boolean;
   /** ST-20: get_similar_question fails (e.g. no_similar). */
   similarError?: FakeError;
   /** ST-17: the explanation submit_answer returns. */
@@ -266,6 +269,16 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         }));
         return Promise.resolve({
           data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
+          error: null,
+        });
+      }
+      if (name === 'report_error') {
+        if (opts.reportError) return Promise.resolve({ data: null, error: opts.reportError });
+        return Promise.resolve({
+          data: {
+            report_id: '40000000-0000-4000-8000-000000000001',
+            already_reported: opts.alreadyReported ?? false,
+          },
           error: null,
         });
       }

@@ -14,7 +14,8 @@ and topic, same or next difficulty, not seen before.
 - **`get_similar_question(item)`** (security definer) picks it on the server. It works
   only from the student's own, already answered item. It uses the same unit; the same topic
   when the question has one (otherwise any in the unit); the same level first, then one level
-  up (never two); the student's medium; and only questions never served to them.
+  up (never two); the student's medium; and only questions they have not answered and that are not later
+  in the same set (was "never served" until 2026-12-06, see ADR-0026).
   Otherwise it raises `no_similar`.
 - It follows every set rule: rate limit, the free daily limit decided on the server, the
   question served without its answer, and recorded as a one-question set, so it is answered

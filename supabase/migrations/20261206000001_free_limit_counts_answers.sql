@@ -8,6 +8,9 @@
 -- * submit_answer: refuses an answer past the limit (P0402), so questions served earlier
 --   cannot be answered beyond it. Answers and explanations stay behind the limit; question
 --   text alone was never secret.
+-- * get_similar_question: "not seen" means not answered (and not later in the same set).
+--   Serving counted as seen, so leaving a set of 10 after one answer used up every similar
+--   question. Same root cause, same fix.
 -- Premium is unchanged (no limit).
 
 create or replace function private.answered_today(p_user uuid)
@@ -137,7 +140,7 @@ begin
   end if;
 
   -- The question it should be like: one of mine, already answered.
-  select q.unit_id, q.topic_id, q.difficulty
+  select q.unit_id, q.topic_id, q.difficulty, i.set_id
     into v_source
   from public.practice_set_items i
   join public.practice_sets s on s.id = i.set_id
@@ -172,10 +175,14 @@ begin
     and q.locale_code = v_locale
     and q.status = 'live'
     and q.difficulty in (v_source.difficulty, least(v_source.difficulty + 1, 3))
+    -- "Not seen": not answered before, and not waiting later in the same set. A question
+    -- that was only served in a set the student left (never shown) still counts as new.
+    and not exists (
+      select 1 from public.attempts a where a.user_id = v_user and a.question_id = q.id
+    )
     and not exists (
       select 1 from public.practice_set_items i
-      join public.practice_sets s on s.id = i.set_id
-      where s.user_id = v_user and i.question_id = q.id
+      where i.set_id = v_source.set_id and i.question_id = q.id
     )
   order by (q.difficulty <> v_source.difficulty), random()
   limit 1;

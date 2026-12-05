@@ -20,6 +20,9 @@ questions" in every unit.
 - `submit_answer` also refuses an answer past the limit (`daily_limit_reached`, P0402)
   without recording it or revealing the answer, so questions served earlier cannot be
   answered beyond the limit.
+- Same root cause in `get_similar_question`: "not seen" counted served questions, so leaving
+  a set used up every similar question. "Not seen" now means not answered and not later in
+  the same set.
 - Answers and explanations stay behind the limit. Question text alone was never secret, and
   the hourly rate limit on sets still applies. Premium has no limit.
 

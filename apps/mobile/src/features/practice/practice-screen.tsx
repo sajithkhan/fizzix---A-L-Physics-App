@@ -128,10 +128,7 @@ export function PracticeScreen() {
             >
               {name}
             </Text>
-            <Text
-              testID="practice-count"
-              style={[styles.count, { color: colors.text }]}
-            >
+            <Text testID="practice-count" style={[styles.count, { color: colors.text }]}>
               {t('practice.count', { n: index + 1, count: total })}
             </Text>
           </View>

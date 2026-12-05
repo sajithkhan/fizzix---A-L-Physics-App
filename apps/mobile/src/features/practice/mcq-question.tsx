@@ -19,10 +19,16 @@ type Answer =
  * right. The correct option turns green with ✓, a wrong pick red with ✗ (never colour
  * alone), the options lock, and a short message gives the result. Tags: unit, level, source.
  */
-export function McqQuestion(props: { item: ServedItem; unitName: string; unitPosition: number }) {
+export function McqQuestion(props: {
+  item: ServedItem;
+  unitName: string;
+  unitPosition: number;
+  /** ST-16: called once the question locks (its result, or null if the server already had one). */
+  onAnswered?(result: SubmitAnswerResponse | null): void;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { item, unitName, unitPosition } = props;
+  const { item, unitName, unitPosition, onAnswered } = props;
   const [answer, setAnswer] = useState<Answer>({ status: 'open' });
   const sending = useRef(false);
 
@@ -34,6 +40,7 @@ export function McqQuestion(props: { item: ServedItem; unitName: string; unitPos
     sending.current = false;
     if (res.ok) {
       setAnswer({ status: 'done', picked: option, result: res.result });
+      onAnswered?.(res.result);
       analytics.track('answer_submitted', {
         unit_position: unitPosition,
         difficulty: item.difficulty,
@@ -43,11 +50,12 @@ export function McqQuestion(props: { item: ServedItem; unitName: string; unitPos
       return;
     }
     analytics.track('answer_failed', { reason: res.error });
-    setAnswer(
-      res.error === 'already_answered'
-        ? { status: 'locked' }
-        : { status: 'open', error: res.error },
-    );
+    if (res.error === 'already_answered') {
+      setAnswer({ status: 'locked' });
+      onAnswered?.(null);
+    } else {
+      setAnswer({ status: 'open', error: res.error });
+    }
   };
 
   const locked = answer.status === 'done' || answer.status === 'locked';

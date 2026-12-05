@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { Difficulty, GetPracticeSetResponse } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { TextButton } from '@/components/text-button';
+import { PrimaryButton } from '@/components/primary-button';
 import { ErrorMessage } from '@/components/error-message';
 import { LimitState } from '@/components/limit-state';
 import { EmptyState } from '@/components/empty-state';
@@ -29,6 +30,8 @@ function toDifficulty(value: unknown): Difficulty | null {
  * ST-14 · tapping a unit starts a practice set from it, at the difficulty chosen on the
  * units screen. The server picks the questions, applies the free daily limit and records what
  * was served; questions arrive without answers. ST-15: answer it with instant feedback.
+ * ST-16: the top bar shows "7 / 10" and a progress bar; "Next question" moves on, and after
+ * the last one a short "Set finished" card shows the score (the game-style result is ST-35).
  */
 export function PracticeScreen() {
   const { t } = useTranslation();
@@ -48,11 +51,19 @@ export function PracticeScreen() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState<number | null>(null);
   const busy = useRef(false);
+  // ST-16: where I am in the set, and each answer's result (true/false; null = locked unknown).
+  const [index, setIndex] = useState(0);
+  const [results, setResults] = useState<Record<string, boolean | null>>({});
+  const [finished, setFinished] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const start = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
     setState({ status: 'loading' });
+    setIndex(0);
+    setResults({});
+    setFinished(false);
     const result = await startPractice(unitId, difficulty);
     busy.current = false;
     if (!result.ok) {
@@ -79,22 +90,70 @@ export function PracticeScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/units'));
 
-  // One question for now; moving through the set (Next, n / total bar) is ST-16.
-  const first = state.status === 'ready' ? state.set.items[0] : undefined;
+  const items = state.status === 'ready' ? state.set.items : [];
+  const current = finished ? undefined : items[index];
+  const total = items.length;
+  const answered = current ? current.item_id in results : false;
+  const isLast = index === total - 1;
+  const correct = Object.values(results).filter((r) => r === true).length;
+
+  const next = () => {
+    if (!answered) return;
+    if (isLast) {
+      setFinished(true);
+      analytics.track('practice_finished', {
+        unit_position: position,
+        difficulty: difficulty ?? 'all',
+        size: total,
+        correct,
+      });
+    } else {
+      setIndex((i) => i + 1);
+    }
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
 
   return (
-    <Screen testID="practice-screen">
+    <Screen testID="practice-screen" scrollRef={scrollRef}>
       <View style={styles.top}>
         <TextButton testID="practice-back" label={t('practice.back')} onPress={back} />
       </View>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {first
-          ? t('practice.progress', {
-              n: first.position,
-              count: state.status === 'ready' ? state.set.items.length : 0,
-            })
-          : name}
-      </Text>
+      {current ? (
+        <View testID="practice-topbar" style={styles.topbar}>
+          <View style={styles.countRow}>
+            <Text
+              accessibilityRole="header"
+              accessibilityLabel={t('practice.progress', { n: index + 1, count: total })}
+              style={[styles.title, { color: colors.text }]}
+            >
+              {name}
+            </Text>
+            <Text
+              testID="practice-count"
+              style={[styles.count, { color: colors.text }]}
+            >
+              {t('practice.count', { n: index + 1, count: total })}
+            </Text>
+          </View>
+          <View
+            testID="practice-bar"
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: total, now: index + 1 }}
+            style={[styles.track, { backgroundColor: colors.surfaceBorder }]}
+          >
+            <View
+              style={[
+                styles.fill,
+                { width: `${((index + 1) / total) * 100}%`, backgroundColor: colors.primary },
+              ]}
+            />
+          </View>
+        </View>
+      ) : (
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          {name}
+        </Text>
+      )}
 
       {state.status === 'loading' ? (
         <View
@@ -128,8 +187,47 @@ export function PracticeScreen() {
             onAction={state.error === 'session_expired' ? undefined : () => void start()}
           />
         )
-      ) : first ? (
-        <McqQuestion item={first} unitName={name} unitPosition={position} />
+      ) : finished ? (
+        <View testID="practice-done" style={styles.gap}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+            ]}
+          >
+            <Text accessibilityRole="header" style={[styles.doneTitle, { color: colors.text }]}>
+              {t('practice.doneTitle')}
+            </Text>
+            <Text testID="practice-score" style={[styles.doneBody, { color: colors.textMuted }]}>
+              {t('practice.doneScore', { correct, count: total })}
+            </Text>
+          </View>
+          <PrimaryButton
+            testID="practice-again"
+            label={t('practice.again')}
+            onPress={() => void start()}
+          />
+          <TextButton testID="practice-done-back" label={t('practice.back')} onPress={back} />
+        </View>
+      ) : current ? (
+        <View style={styles.gap}>
+          <McqQuestion
+            key={current.item_id}
+            item={current}
+            unitName={name}
+            unitPosition={position}
+            onAnswered={(r) =>
+              setResults((prev) => ({ ...prev, [current.item_id]: r ? r.is_correct : null }))
+            }
+          />
+          {answered ? (
+            <PrimaryButton
+              testID="practice-next"
+              label={isLast ? t('practice.finish') : t('practice.next')}
+              onPress={next}
+            />
+          ) : null}
+        </View>
       ) : null}
     </Screen>
   );
@@ -137,30 +235,19 @@ export function PracticeScreen() {
 
 const styles = StyleSheet.create({
   top: { alignItems: 'flex-start', marginTop: -space.md },
-  heading: { gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 14 },
-  gap: { gap: 10 },
-  progress: { fontSize: 13, fontWeight: '600' },
-  card: { borderWidth: 1, borderRadius: radius.card, padding: space.lg },
-  stem: { fontSize: 16, lineHeight: 25 },
-  option: {
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700' },
+  topbar: { gap: 8 },
+  countRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
-    minHeight: 52,
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
   },
-  letter: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letterText: { fontSize: 14, fontWeight: '700' },
-  optionText: { flex: 1, fontSize: 15, lineHeight: 22 },
+  count: { fontSize: 15, fontWeight: '700' },
+  track: { height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: radius.pill },
+  gap: { gap: 12 },
+  card: { borderWidth: 1, borderRadius: radius.card, padding: space.lg, gap: 6 },
+  doneTitle: { fontSize: 20, fontWeight: '700' },
+  doneBody: { fontSize: 15, lineHeight: 22 },
 });

@@ -397,6 +397,12 @@
       "internal": "Couldn't check your answer. Tap an option to try again.",
       "rate_limited": "Too many answers in a short time. Wait a few minutes and try again.",
       "session_expired": "Your session timed out. Log in again."
-    }
+    },
+    "count": "{{n}} / {{count}}",
+    "next": "Next question →",
+    "finish": "Finish",
+    "doneTitle": "Set finished",
+    "doneScore": "You got {{correct}} of {{count}} right.",
+    "again": "Practise again"
   }
 }

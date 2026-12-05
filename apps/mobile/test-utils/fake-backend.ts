@@ -62,6 +62,8 @@ export interface FakeBackendOptions {
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
+  /** ST-17: the explanation submit_answer returns. */
+  explanation?: Record<string, unknown>;
   /** ST-15: where the served questions come from (default ai_variant). */
   source?: 'past_paper' | 'ai_variant' | 'photo_ai';
 }
@@ -272,7 +274,11 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           data: {
             is_correct: Number(args?.p_selected) === correct,
             correct_option: correct,
-            explanation: { theory: 'R = V / I', steps: ['R = 6 / 2', 'R = 3 Ω'] },
+            explanation: opts.explanation ?? {
+              theory: 'தடை = அழுத்த வித்தியாசம் ÷ ஓட்டம்.',
+              formula: 'R = V / I',
+              steps: ['V = 6 V, I = 2 A', 'R = 6 / 2 = 3 Ω'],
+            },
           },
           error: null,
         });

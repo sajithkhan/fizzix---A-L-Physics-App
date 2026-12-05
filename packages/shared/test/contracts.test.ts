@@ -10,6 +10,7 @@ import {
   businessDate,
   maskPhone,
   ServedItem,
+  Explanation,
 } from '../src/index.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -35,6 +36,15 @@ describe('GetPracticeSetRequest', () => {
 
   it('rejects unknown fields so clients cannot smuggle flags', () => {
     expect(GetPracticeSetRequest.safeParse({ unit_id: ID, premium: true }).success).toBe(false);
+  });
+});
+
+describe('ST-17 explanation', () => {
+  it('carries theory, key formula and numbered steps, all optional', () => {
+    const full = { theory: 'At the top v = 0.', formula: 'v² = u² − 2gs', steps: ['a', 'b'] };
+    expect(Explanation.parse(full)).toEqual(full);
+    expect(Explanation.parse({})).toEqual({});
+    expect(Explanation.safeParse({ formula: 3 }).success).toBe(false);
   });
 });
 

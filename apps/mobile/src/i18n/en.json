@@ -403,6 +403,17 @@
     "finish": "Finish",
     "doneTitle": "Set finished",
     "doneScore": "You got {{correct}} of {{count}} right.",
-    "again": "Practise again"
+    "again": "Practise again",
+    "explain": "See explanation"
+  },
+  "explanation": {
+    "back": "Back to question",
+    "title": "Explanation",
+    "answer": "Correct answer: {{answer}}",
+    "theory": "Theory",
+    "formulaA11y": "Key formula: {{formula}}",
+    "steps": "Step by step",
+    "stepA11y": "Step {{n}}: {{step}}",
+    "missing": "A full explanation for this question is on its way."
   }
 }

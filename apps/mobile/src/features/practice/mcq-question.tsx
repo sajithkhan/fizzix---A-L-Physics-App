@@ -5,6 +5,7 @@ import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { submitAnswer, type AnswerError } from './practice';
+import { ExplanationSheet } from './explanation-sheet';
 
 type Answer =
   | { status: 'open'; error?: Exclude<AnswerError, 'already_answered'> }
@@ -30,6 +31,7 @@ export function McqQuestion(props: {
   const { colors } = useTheme();
   const { item, unitName, unitPosition, onAnswered } = props;
   const [answer, setAnswer] = useState<Answer>({ status: 'open' });
+  const [explaining, setExplaining] = useState(false);
   const sending = useRef(false);
 
   const pick = async (option: number) => {
@@ -154,24 +156,53 @@ export function McqQuestion(props: {
       </View>
 
       {result ? (
-        <Text
-          testID="practice-result"
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.result,
-            result.is_correct
-              ? { backgroundColor: colors.correctBg, color: colors.correctText }
-              : { backgroundColor: colors.wrongBg, color: colors.wrongText },
-          ]}
-        >
-          {result.is_correct
-            ? t('practice.resultCorrect')
-            : t('practice.resultWrong', {
-                n: result.correct_option,
-                text: item.options[result.correct_option - 1] ?? '',
-              })}
-        </Text>
+        <>
+          <Text
+            testID="practice-result"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={[
+              styles.result,
+              result.is_correct
+                ? { backgroundColor: colors.correctBg, color: colors.correctText }
+                : { backgroundColor: colors.wrongBg, color: colors.wrongText },
+            ]}
+          >
+            {result.is_correct
+              ? t('practice.resultCorrect')
+              : t('practice.resultWrong', {
+                  n: result.correct_option,
+                  text: item.options[result.correct_option - 1] ?? '',
+                })}
+          </Text>
+          <Pressable
+            testID="practice-explain"
+            accessibilityRole="button"
+            accessibilityLabel={t('practice.explain')}
+            onPress={() => {
+              setExplaining(true);
+              analytics.track('explanation_opened', {
+                unit_position: unitPosition,
+                correct: result.is_correct,
+              });
+            }}
+            style={({ pressed }) => [
+              styles.explain,
+              { borderColor: colors.primary, backgroundColor: colors.surface },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={[styles.explainText, { color: colors.label }]}>
+              {t('practice.explain')}
+            </Text>
+          </Pressable>
+          <ExplanationSheet
+            visible={explaining}
+            item={item}
+            result={result}
+            onClose={() => setExplaining(false)}
+          />
+        </>
       ) : answer.status === 'locked' ? (
         <Text
           testID="practice-result"
@@ -251,6 +282,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   dimmed: { opacity: 0.6 },
+  explain: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  explainText: { fontSize: 15, fontWeight: '700' },
   pressed: { opacity: 0.75 },
   number: {
     minWidth: 34,

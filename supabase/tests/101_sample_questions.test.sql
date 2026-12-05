@@ -31,8 +31,9 @@ select ok(
   'all live, with 5 options'
 );
 select ok(
-  (select bool_and(correct_option between 1 and 5 and explanation ? 'steps') from sample),
-  'every one has an answer key and explanation steps'
+  (select bool_and(correct_option between 1 and 5 and explanation ? 'formula'
+                    and jsonb_array_length(explanation -> 'steps') >= 1) from sample),
+  'every one has an answer key, a key formula and at least one step (ST-17)'
 );
 select is(
   (select count(distinct correct_option)::int from sample), 5,

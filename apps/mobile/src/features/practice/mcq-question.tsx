@@ -200,6 +200,7 @@ export function McqQuestion(props: {
             visible={explaining}
             item={item}
             result={result}
+            picked={answer.status === 'done' ? answer.picked : undefined}
             onClose={() => setExplaining(false)}
           />
         </>

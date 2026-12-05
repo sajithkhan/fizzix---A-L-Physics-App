@@ -7,7 +7,8 @@ import { radius, space, useTheme } from '@/theme';
 
 /**
  * ST-17 · Read a step-by-step explanation (Screen 5). Opens over the question with the
- * correct answer, the theory with its key formula, and numbered steps. The explanation came
+ * correct answer, the theory with its key formula, numbered steps, and (ST-18) a one-line
+ * reason for each wrong option, "Your answer" marked. The explanation came
  * with the server's reply to the answer (stored and checked content, never a live AI call),
  * so it opens instantly and works offline. Android Back closes it.
  */
@@ -15,12 +16,15 @@ export function ExplanationSheet(props: {
   visible: boolean;
   item: ServedItem;
   result: SubmitAnswerResponse;
+  /** The option the student picked, to mark "Your answer" among the wrong ones. */
+  picked?: number;
   onClose(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { visible, item, result, onClose } = props;
+  const { visible, item, result, picked, onClose } = props;
   const { theory, formula, steps } = result.explanation;
+  const wrong = wrongReasons(result);
   const answer = `(${result.correct_option}) ${item.options[result.correct_option - 1] ?? ''}`;
   const hasTheory = Boolean(theory || formula);
   const hasSteps = Boolean(steps && steps.length > 0);
@@ -109,7 +113,60 @@ export function ExplanationSheet(props: {
             </View>
           ) : null}
 
-          {!hasTheory && !hasSteps ? (
+          {wrong.length > 0 ? (
+            <View
+              testID="explanation-wrong"
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+              ]}
+            >
+              <Text
+                accessibilityRole="header"
+                style={[styles.label, { color: colors.wrongBorder }]}
+              >
+                {t('explanation.wrongTitle')}
+              </Text>
+              {wrong.map(({ n, reason }, i) => {
+                const option = `(${n}) ${item.options[n - 1] ?? ''}`;
+                const mine = picked === n;
+                return (
+                  <View
+                    key={n}
+                    testID={`explanation-wrong-${n}`}
+                    accessible
+                    accessibilityLabel={[
+                      t('explanation.wrongA11y', { option, reason }),
+                      mine ? t('explanation.yourAnswer') : '',
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    style={[
+                      styles.wrongItem,
+                      i > 0 && { borderTopWidth: 1, borderTopColor: colors.surfaceBorder },
+                    ]}
+                  >
+                    <View style={styles.wrongHead}>
+                      <Text style={[styles.wrongOption, { color: colors.text }]}>{option}</Text>
+                      {mine ? (
+                        <Text
+                          style={[
+                            styles.mine,
+                            { color: colors.wrongText, backgroundColor: colors.wrongBg },
+                          ]}
+                        >
+                          {t('explanation.yourAnswer')}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.wrongReason, { color: colors.textMuted }]}>{reason}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {!hasTheory && !hasSteps && wrong.length === 0 ? (
             <Text testID="explanation-missing" style={[styles.body, { color: colors.textMuted }]}>
               {t('explanation.missing')}
             </Text>
@@ -118,6 +175,21 @@ export function ExplanationSheet(props: {
       </SafeAreaView>
     </Modal>
   );
+}
+
+/**
+ * ST-18 · reasons for the wrong options, in option order. The right option never appears,
+ * keys outside 1–5 and empty reasons are ignored.
+ */
+export function wrongReasons(result: SubmitAnswerResponse): { n: number; reason: string }[] {
+  const reasons = result.explanation.wrong_options ?? {};
+  return Object.entries(reasons)
+    .map(([key, reason]) => ({ n: Number(key), reason: reason.trim() }))
+    .filter(
+      ({ n, reason }) =>
+        Number.isInteger(n) && n >= 1 && n <= 5 && n !== result.correct_option && reason !== '',
+    )
+    .sort((a, b) => a.n - b.n);
 }
 
 const styles = StyleSheet.create({
@@ -149,4 +221,16 @@ const styles = StyleSheet.create({
   },
   stepNoText: { fontSize: 13, fontWeight: '700' },
   stepText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  wrongItem: { gap: 4, paddingTop: 10 },
+  wrongHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  wrongOption: { fontSize: 14, fontWeight: '700' },
+  mine: {
+    fontSize: 11,
+    fontWeight: '700',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  wrongReason: { fontSize: 14, lineHeight: 22 },
 });

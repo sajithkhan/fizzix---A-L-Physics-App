@@ -278,6 +278,12 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
               theory: 'தடை = அழுத்த வித்தியாசம் ÷ ஓட்டம்.',
               formula: 'R = V / I',
               steps: ['V = 6 V, I = 2 A', 'R = 6 / 2 = 3 Ω'],
+              wrong_options: {
+                '1': 'V − I எனக் கழித்த பிழை.',
+                '2': 'I ஐயே தடையாக எடுத்த பிழை.',
+                '4': 'V + I ÷ 2 எனக் கணித்த பிழை.',
+                '5': 'V − I ÷ 2 எனக் கணித்த பிழை.',
+              },
             },
           },
           error: null,

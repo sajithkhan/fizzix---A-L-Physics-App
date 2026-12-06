@@ -102,7 +102,8 @@ export async function loadFreeDailyLimit(): Promise<number | null> {
   }
 }
 
-export type AnswerError = 'already_answered' | 'rate_limited' | 'session_expired' | LoadError;
+export type AnswerError =
+  'already_answered' | 'daily_limit_reached' | 'rate_limited' | 'session_expired' | LoadError;
 
 /**
  * ST-15 · sends the student's pick (public.submit_answer). The server records the attempt
@@ -123,7 +124,13 @@ export async function submitAnswer(
     if (error) {
       if (isNetworkError(error)) return { ok: false, error: 'network' };
       const code = toErrorCode(error);
-      if (code === 'already_answered' || code === 'rate_limited') return { ok: false, error: code };
+      if (
+        code === 'already_answered' ||
+        code === 'rate_limited' ||
+        code === 'daily_limit_reached'
+      ) {
+        return { ok: false, error: code };
+      }
       if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
       return { ok: false, error: 'internal' };
     }

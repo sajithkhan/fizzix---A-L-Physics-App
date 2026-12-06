@@ -40,7 +40,7 @@ describe('ST-05 AC2: after logout', () => {
   it('number and password sign in again, without any OTP', async () => {
     const { router, calls } = await reopen();
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('home-settings'));
+    await fireEvent.press(screen.getByTestId('nav-settings'));
     await fireEvent.press(await screen.findByTestId('settings-logout'));
     await fireEvent.press(await screen.findByTestId('logout-confirm-ok'));
     await screen.findByTestId('login-screen');

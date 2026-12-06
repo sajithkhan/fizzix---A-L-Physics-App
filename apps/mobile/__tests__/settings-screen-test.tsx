@@ -22,7 +22,7 @@ async function openSettings(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' =
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen');
-  await fireEvent.press(screen.getByTestId('home-settings'));
+  await fireEvent.press(screen.getByTestId('nav-settings'));
   await screen.findByTestId('settings-screen');
   return { router, ...backend };
 }
@@ -36,7 +36,7 @@ describe('ST-07 Settings screen', () => {
   it('home opens Settings, which shows who is signed in', async () => {
     const { router } = await openSettings();
     expect(router.getPathname()).toBe('/settings');
-    expect(screen.getByText(en.settings.title)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: en.settings.title })).toBeOnTheScreen();
     expect(await screen.findByText('Arjun Kumar')).toBeOnTheScreen();
     expect(screen.getByText('+94 77 000 0003')).toBeOnTheScreen();
     expect(screen.getByText(`A/L 2027 · ${en.account.streams.bio}`)).toBeOnTheScreen();
@@ -108,7 +108,7 @@ describe('ST-07 AC2: confirmed logout', () => {
 describe('ST-07 for a Sinhala-medium student', () => {
   it('shows Settings and the question in English for Sinhala medium too', async () => {
     await openSettings({}, 'si');
-    expect(screen.getByText(en.settings.title)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: en.settings.title })).toBeOnTheScreen();
     expect(screen.getByText(en.settings.logoutHint)).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('settings-logout'));
     expect(await screen.findByText(en.settings.confirmBody)).toBeOnTheScreen();

@@ -131,7 +131,7 @@ describe('ST-16 AC2: after the last question, the result opens', () => {
     expect(calls.rpc.filter(([n]) => n === 'get_practice_set')).toHaveLength(2);
   });
 
-  it('"Back to units" leaves the finished set', async () => {
+  it('"Back" leaves the finished set', async () => {
     await openSet(1);
     await answer(3);
     await fireEvent.press(screen.getByTestId('practice-next'));

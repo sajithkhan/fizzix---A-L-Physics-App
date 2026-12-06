@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { stepTarget, unitName, type MyTarget } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
-import { TextButton } from '@/components/text-button';
 import { EmptyState } from '@/components/empty-state';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { InfoDialog } from '@/components/info-dialog';
@@ -327,6 +326,25 @@ export function HomeScreen() {
         <TodayCard
           targets={targets}
           unit={selectedUnit}
+          onOpen={() => {
+            if (!selectedUnit) {
+              analytics.track('home_today_opened', { scope: 'all' });
+              router.replace('/units');
+              return;
+            }
+            analytics.track('home_today_opened', {
+              scope: 'unit',
+              unit_position: selectedUnit.target.position,
+            });
+            router.push({
+              pathname: '/practice',
+              params: {
+                unit: selectedUnit.target.unitId,
+                name: selectedUnit.name,
+                position: String(selectedUnit.target.position),
+              },
+            });
+          }}
           editor={{
             busy: editing,
             onStep: (direction) => void onStep(direction),
@@ -338,14 +356,6 @@ export function HomeScreen() {
       {editError ? (
         <ErrorMessage testID="edit-error" message={t(`home.edit.errors.${editError}`)} />
       ) : null}
-
-      <View style={styles.footer}>
-        <TextButton
-          testID="home-settings"
-          label={t('home.settingsLink')}
-          onPress={() => router.push('/settings')}
-        />
-      </View>
 
       <ConfirmDialog
         testID="remove-confirm"
@@ -478,5 +488,4 @@ const styles = StyleSheet.create({
   chipCount: { fontSize: 12 },
   track: { height: 4, borderRadius: radius.pill, overflow: 'hidden', minWidth: 56 },
   fill: { height: 4, borderRadius: radius.pill },
-  footer: { marginTop: 'auto', alignItems: 'center' },
 });

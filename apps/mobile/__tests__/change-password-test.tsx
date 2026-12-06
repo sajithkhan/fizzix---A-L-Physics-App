@@ -21,7 +21,7 @@ async function openChange(opts: FakeBackendOptions = {}, medium: 'ta' | 'si' = '
   await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
   const router = await renderRouter('src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen');
-  await fireEvent.press(screen.getByTestId('home-settings'));
+  await fireEvent.press(screen.getByTestId('nav-settings'));
   await fireEvent.press(await screen.findByTestId('settings-change-password'));
   await screen.findByTestId('change-password-screen');
   return { router, ...backend };

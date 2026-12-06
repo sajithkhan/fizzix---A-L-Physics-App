@@ -57,8 +57,9 @@ describe("the streak follows today's answers", () => {
   it('coming back to Home shows the new count', async () => {
     const { setStreak } = await openHome({ streak: 2 });
     expect(await screen.findByTestId('home-streak')).toHaveTextContent('2-day streak');
-    await fireEvent.press(screen.getByTestId('home-settings'));
-    await screen.findByTestId('settings-screen');
+    // Leave Home for a screen opened over it, then come back.
+    await act(async () => nav.push('/units'));
+    await screen.findByTestId('units-screen');
     setStreak(3); // today's 5th MCQ answered elsewhere (ST-15)
     await act(async () => nav.back());
     await waitFor(() =>

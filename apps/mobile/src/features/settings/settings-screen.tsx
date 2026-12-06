@@ -4,6 +4,8 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { formatSlMobileLocal } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
+import { BottomNav } from '@/components/bottom-nav';
+import { useTabBack } from '@/hooks/use-tab-back';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
@@ -17,6 +19,7 @@ import { loadMyProfile, type MyProfile } from './profile';
  * password. ST-57: delete account. The other rows (theme, language, Premium) come later.
  */
 export function SettingsScreen() {
+  useTabBack();
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -57,7 +60,7 @@ export function SettingsScreen() {
   const initial = profile?.name?.trim().charAt(0) ?? '';
 
   return (
-    <Screen testID="settings-screen">
+    <Screen testID="settings-screen" footer={<BottomNav current="settings" />}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {t('settings.title')}
       </Text>

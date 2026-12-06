@@ -15,7 +15,7 @@ tags:
 
 # AC1: Settings › "Delete account" explains what is deleted and asks for the password.
 - tapOn:
-    id: home-settings
+    id: nav-settings
 - scrollUntilVisible:
     element:
       id: settings-delete-account

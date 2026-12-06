@@ -89,8 +89,9 @@ describe('ST-09 AC2: the count updates after answering', () => {
     expect(await screen.findByTestId('home-today-done')).toHaveTextContent('15');
 
     // Answer elsewhere (ST-15 will be this), then return to Home.
-    await fireEvent.press(screen.getByTestId('home-settings'));
-    await screen.findByTestId('settings-screen');
+    // Leave Home for a screen opened over it, then come back.
+    await act(async () => nav.push('/units'));
+    await screen.findByTestId('units-screen');
     setDone(UNITS[1]!.id, 19);
     await act(async () => nav.back());
 
@@ -100,8 +101,9 @@ describe('ST-09 AC2: the count updates after answering', () => {
   it('a failed reload keeps the last numbers instead of an error', async () => {
     const { client } = await openHome(twoUnits);
     await screen.findByTestId('home-today-done');
-    await fireEvent.press(screen.getByTestId('home-settings'));
-    await screen.findByTestId('settings-screen');
+    // Leave Home for a screen opened over it, then come back.
+    await act(async () => nav.push('/units'));
+    await screen.findByTestId('units-screen');
     const rpc = jest.spyOn(client, 'rpc').mockResolvedValue({
       data: null,
       error: { message: 'TypeError: Network request failed' },

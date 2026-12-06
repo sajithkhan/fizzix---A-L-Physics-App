@@ -3,7 +3,7 @@
 --     difficulty, that I have not seen.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, phone) values
   ('11111111-1111-1111-1111-111111111111', '+94770000001'),
@@ -76,18 +76,44 @@ select ok(
 select is(
   (select count(*)::int from public.practice_set_items i join public.practice_sets s on s.id = i.set_id
    where s.user_id = '11111111-1111-1111-1111-111111111111' and i.question_id = 'b0000000-0000-0000-0000-000000000002'),
-  1, 'it is recorded as served (it counts toward the daily limit and is answerable once)'
+  1, 'it is recorded as served, answerable once like any question'
 );
 
 select public.submit_answer(((select r -> 'items' -> 0 ->> 'item_id' from first_similar))::uuid, 2::smallint);
+create temp table second_similar on commit drop as
+select public.get_similar_question('f0000000-0000-0000-0000-000000000001') as r;
 select is(
-  (public.get_similar_question('f0000000-0000-0000-0000-000000000001') -> 'items' -> 0 ->> 'stem'),
+  (select r -> 'items' -> 0 ->> 'stem' from second_similar),
   'Question C', 'with none left at that level: the next level up'
 );
+select public.submit_answer(((select r -> 'items' -> 0 ->> 'item_id' from second_similar))::uuid, 2::smallint);
 select throws_ok(
   $$ select public.get_similar_question('f0000000-0000-0000-0000-000000000001') $$,
   'P0002', 'no_similar',
-  'never one I have seen, two levels up, another topic or another medium'
+  'never one I have answered, two levels up, another topic or another medium'
+);
+
+-- A question only served in a set I left (never answered) still counts as new (2026-12-06).
+reset role;
+insert into public.questions (id, subject_id, unit_id, topic_id, locale_code, difficulty, source)
+select 'b0000000-0000-0000-0000-000000000008', s.id, 'a0000000-0000-0000-0000-000000000001',
+       'd0000000-0000-0000-0000-000000000001', 'ta', 1, 'ai_variant'
+from public.subjects s where s.slug = 'physics';
+insert into public.question_versions (id, question_id, version, stem, options) values
+  ('c0000000-0000-0000-0000-000000000008', 'b0000000-0000-0000-0000-000000000008', 1, 'Question H', '["1","2","3","4","5"]');
+insert into public.question_keys (version_id, correct_option, explanation)
+values ('c0000000-0000-0000-0000-000000000008', 2, '{}');
+update public.questions set status = 'live', live_version_id = 'c0000000-0000-0000-0000-000000000008'
+where id = 'b0000000-0000-0000-0000-000000000008';
+insert into public.practice_sets (id, user_id, kind, unit_id) values
+  ('e0000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'practice', 'a0000000-0000-0000-0000-000000000001');
+insert into public.practice_set_items (id, set_id, position, question_id, version_id) values
+  ('f0000000-0000-0000-0000-000000000009', 'e0000000-0000-0000-0000-000000000009', 1, 'b0000000-0000-0000-0000-000000000008', 'c0000000-0000-0000-0000-000000000008');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
+select is(
+  (public.get_similar_question('f0000000-0000-0000-0000-000000000001') -> 'items' -> 0 ->> 'stem'),
+  'Question H', 'a question only served in a set I left, never answered, still counts as new'
 );
 
 select throws_ok(

@@ -48,6 +48,7 @@ export default function RootLayout() {
               {/* Tabs (ST-14) swap in place without a slide. */}
               <Stack.Screen name="home" options={{ animation: 'none' }} />
               <Stack.Screen name="units" options={{ animation: 'none' }} />
+              <Stack.Screen name="settings" options={{ animation: 'none' }} />
             </Stack>
             <SessionGuard />
             <OfflineBanner />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,6 +17,7 @@ import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { TextButton } from '@/components/text-button';
 import { useLocaleState } from '@/features/language/locale-context';
+import { useTabBack } from '@/hooks/use-tab-back';
 import { analytics } from '@/lib/analytics';
 import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
@@ -74,16 +75,7 @@ export function UnitsScreen() {
     }, [difficulty, refresh]),
   );
 
-  // Android Back from a tab goes to Home first, like any tabbed app.
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        router.replace('/home');
-        return true;
-      });
-      return () => sub.remove();
-    }, [router]),
-  );
+  useTabBack();
 
   const shown = useMemo(
     () => units.filter((u) => matchesUnitSearch(u, query, medium)),

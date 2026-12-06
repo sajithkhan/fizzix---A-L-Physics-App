@@ -61,6 +61,12 @@ export function PracticeScreen() {
   const [finished, setFinished] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  // ST-43: a used-up free day opens the Premium screen; closing it comes back here.
+  const openPremium = useCallback(() => {
+    analytics.track('limit_reached', { feature: 'mcq' });
+    router.push({ pathname: '/premium', params: { reason: 'mcq' } });
+  }, [router]);
+
   const start = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
@@ -75,7 +81,10 @@ export function PracticeScreen() {
     if (!result.ok) {
       setState({ status: 'error', error: result.error });
       analytics.track('practice_start_failed', { reason: result.error });
-      if (result.error === 'daily_limit_reached') void loadFreeDailyLimit().then(setLimit);
+      if (result.error === 'daily_limit_reached') {
+        void loadFreeDailyLimit().then(setLimit);
+        openPremium();
+      }
       return;
     }
     setState({ status: 'ready', set: result.set });
@@ -84,7 +93,7 @@ export function PracticeScreen() {
       difficulty: difficulty ?? 'all',
       size: result.set.items.length,
     });
-  }, [unitId, difficulty, position, similarTo]);
+  }, [unitId, difficulty, position, similarTo, openPremium]);
 
   // One set per visit: a re-render never starts another.
   const started = useRef(false);
@@ -173,7 +182,12 @@ export function PracticeScreen() {
         </View>
       ) : state.status === 'error' ? (
         state.error === 'daily_limit_reached' ? (
-          <LimitState testID="practice-limit" kind="daily_limit" limit={limit ?? undefined} />
+          <LimitState
+            testID="practice-limit"
+            kind="daily_limit"
+            limit={limit ?? undefined}
+            onUpgrade={openPremium}
+          />
         ) : state.error === 'no_similar' ? (
           <EmptyState
             testID="practice-no-similar"
@@ -236,6 +250,7 @@ export function PracticeScreen() {
             onAnswered={(r) =>
               setResults((prev) => ({ ...prev, [current.item_id]: r ? r.is_correct : null }))
             }
+            onLimitReached={openPremium}
             onSimilar={() => {
               analytics.track('similar_requested', { unit_position: position });
               router.push({

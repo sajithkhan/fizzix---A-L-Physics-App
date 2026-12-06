@@ -28,10 +28,12 @@ export function McqQuestion(props: {
   onAnswered?(result: SubmitAnswerResponse | null): void;
   /** ST-20: open one more question like this one (from the explanation). */
   onSimilar?(): void;
+  /** ST-43: today's free questions ran out (the server refused this answer). */
+  onLimitReached?(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { item, unitName, unitPosition, onAnswered, onSimilar } = props;
+  const { item, unitName, unitPosition, onAnswered, onSimilar, onLimitReached } = props;
   const [answer, setAnswer] = useState<Answer>({ status: 'open' });
   const [explaining, setExplaining] = useState(false);
   const sending = useRef(false);
@@ -59,6 +61,7 @@ export function McqQuestion(props: {
       onAnswered?.(null);
     } else {
       setAnswer({ status: 'open', error: res.error });
+      if (res.error === 'daily_limit_reached') onLimitReached?.();
     }
   };
 

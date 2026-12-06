@@ -49,6 +49,8 @@ export default function RootLayout() {
               <Stack.Screen name="home" options={{ animation: 'none' }} />
               <Stack.Screen name="units" options={{ animation: 'none' }} />
               <Stack.Screen name="settings" options={{ animation: 'none' }} />
+              {/* ST-43: Premium rises over the screen it opened from. */}
+              <Stack.Screen name="premium" options={{ animation: 'slide_from_bottom' }} />
             </Stack>
             <SessionGuard />
             <OfflineBanner />

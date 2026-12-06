@@ -71,6 +71,11 @@ export interface FakeBackendOptions {
   explanation?: Record<string, unknown>;
   /** ST-15: where the served questions come from (default ai_variant). */
   source?: 'past_paper' | 'ai_variant' | 'photo_ai';
+  /** ST-43: my_plan – Premium or not, and how my_plan fails. */
+  premium?: boolean;
+  planError?: FakeError;
+  /** ST-43: the monthly price my_plan returns (default 1999). */
+  priceLkr?: number;
 }
 
 export interface FakeProgress {
@@ -278,6 +283,25 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           data: {
             report_id: '40000000-0000-4000-8000-000000000001',
             already_reported: opts.alreadyReported ?? false,
+          },
+          error: null,
+        });
+      }
+      if (name === 'my_plan') {
+        if (opts.planError) return Promise.resolve({ data: null, error: opts.planError });
+        const premium = opts.premium ?? false;
+        return Promise.resolve({
+          data: {
+            premium,
+            mcq_limit: premium ? null : 10,
+            mcq_used: premium ? 0 : 10,
+            model_paper_limit: premium ? null : 1,
+            model_paper_save: premium,
+            photo_limit: premium ? 5 : 1,
+            free: { mcq: 10, model_paper: 1, photo: 1 },
+            premium_photo: 5,
+            price_monthly_lkr: opts.priceLkr ?? 1999,
+            resets_at: '2026-12-06T18:30:00+00:00',
           },
           error: null,
         });

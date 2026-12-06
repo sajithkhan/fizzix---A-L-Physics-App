@@ -85,6 +85,8 @@ describe('2. The free limit counts answers', () => {
     await fireEvent.press(screen.getByTestId('chip-unit-1'));
     await fireEvent.press(screen.getByTestId('home-today-open'));
     await fireEvent.press(await screen.findByTestId('practice-option-1'));
+    // ST-43: Premium opens over the question; closing it returns here.
+    await fireEvent.press(await screen.findByTestId('premium-close'));
     expect(await screen.findByTestId('practice-answer-error')).toHaveTextContent(
       en.practice.answerErrors.daily_limit_reached,
     );

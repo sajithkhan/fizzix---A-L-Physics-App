@@ -1,7 +1,7 @@
 /**
  * Staging feedback, 2026-12-06 (found on the phone):
  * 1. Tapping the Home card should go straight to questions for the selected unit.
- * 2. "Free plan: 10 questions a day" counts answers. The server rule is in
+ * 2. The free limit counts answers (monthly per unit since ST-43, 2026-12-07). The server rule is in
  *    supabase/tests/104_free_limit_counts_answers.test.sql; here: an answer refused for the
  *    limit says so plainly and reveals nothing.
  * 3. Settings sits in the tab bar with Home and Units.
@@ -81,14 +81,14 @@ describe('1. Tapping the Home card', () => {
 
 describe('2. The free limit counts answers', () => {
   it('an answer refused for the limit says so and shows no result', async () => {
-    await openHome({ answerError: { message: 'daily_limit_reached', code: 'P0402' } });
+    await openHome({ answerError: { message: 'free_limit_reached', code: 'P0402' } });
     await fireEvent.press(screen.getByTestId('chip-unit-1'));
     await fireEvent.press(screen.getByTestId('home-today-open'));
     await fireEvent.press(await screen.findByTestId('practice-option-1'));
     // ST-43: Premium opens over the question; closing it returns here.
     await fireEvent.press(await screen.findByTestId('premium-close'));
     expect(await screen.findByTestId('practice-answer-error')).toHaveTextContent(
-      en.practice.answerErrors.daily_limit_reached,
+      en.practice.answerErrors.free_limit_reached,
     );
     expect(screen.queryByTestId('practice-result')).toBeNull();
     expect(screen.queryByTestId('practice-explain')).toBeNull();

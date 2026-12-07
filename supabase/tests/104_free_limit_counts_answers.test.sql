@@ -1,5 +1,5 @@
--- Fix 2026-12-06 (staging feedback): "Free plan: 10 questions a day" counts questions
--- answered, not questions served. Opening a set and leaving it must not use up the day.
+-- Fix 2026-12-06 (staging feedback), monthly since 2026-12-07: the free limit counts questions
+-- answered, not questions served. Opening a set and leaving it must not use it up.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(9);
@@ -25,7 +25,7 @@ insert into public.question_keys (version_id, correct_option, explanation)
 select ('c0000000-0000-0000-0000-0000000000' || lpad(g::text, 2, '0'))::uuid, 1, '{}' from generate_series(1, 12) g;
 update public.questions q set status = 'live', live_version_id = v.id
 from public.question_versions v where v.question_id = q.id and q.unit_id = 'a0000000-0000-0000-0000-000000000001';
-update public.app_config set value = '4' where key = 'free_daily_mcq';
+update public.app_config set value = '4' where key = 'free_monthly_mcq_per_unit';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111"}', true);
@@ -59,14 +59,14 @@ select is(
 );
 select throws_ok(
   $$ select public.get_practice_set('a0000000-0000-0000-0000-000000000001', 10) $$,
-  'P0402', 'daily_limit_reached', 'with the answers used, no new set today'
+  'P0402', 'free_limit_reached', 'with the answers used, no new set this month'
 );
 select throws_ok(
   $$ select public.submit_answer((select i.id from public.practice_set_items i
        join public.practice_sets s on s.id = i.set_id
        where s.user_id = '11111111-1111-1111-1111-111111111111'
          and not exists (select 1 from public.attempts a where a.set_item_id = i.id) limit 1), 1::smallint) $$,
-  'P0402', 'daily_limit_reached', 'a question served earlier cannot be answered past the limit'
+  'P0402', 'free_limit_reached', 'a question served earlier cannot be answered past the limit'
 );
 select is(
   (select count(*)::int from public.attempts where user_id = '11111111-1111-1111-1111-111111111111'),
@@ -75,7 +75,7 @@ select is(
 select throws_ok(
   $$ select public.get_similar_question((select a.set_item_id from public.attempts a
        where a.user_id = '11111111-1111-1111-1111-111111111111' limit 1)) $$,
-  'P0402', 'daily_limit_reached', 'similar questions follow the same rule'
+  'P0402', 'free_limit_reached', 'similar questions follow the same rule'
 );
 
 -- Premium: no limit.
@@ -88,7 +88,7 @@ select is(
 );
 reset role;
 select ok(
-  not has_function_privilege('authenticated', 'private.answered_today(uuid)', 'execute'),
+  not has_function_privilege('authenticated', 'private.answered_this_month(uuid, uuid)', 'execute'),
   'the counter is internal'
 );
 

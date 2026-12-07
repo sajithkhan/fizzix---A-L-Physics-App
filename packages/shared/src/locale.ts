@@ -41,6 +41,27 @@ export function nextBusinessDayStart(at: Date = new Date()): Date {
   return new Date(nextLocalMidnight - COLOMBO_OFFSET_MS);
 }
 
+/**
+ * ST-43 · 00:00 on the 1st of next month in Sri Lanka, when free allowances renew. Same rule
+ * as private.colombo_next_month_start() on the server (which decides; this only shows it).
+ */
+export function nextFreeReset(at: Date = new Date()): Date {
+  const local = new Date(at.getTime() + COLOMBO_OFFSET_MS);
+  const nextMonthLocal = Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1);
+  return new Date(nextMonthLocal - COLOMBO_OFFSET_MS);
+}
+
+/** A moment as a Sri Lanka calendar day: { day, month: 0–11, year }. */
+export function colomboDay(at: Date): { day: number; month: number; year: number } {
+  const local = new Date(at.getTime() + COLOMBO_OFFSET_MS);
+  return { day: local.getUTCDate(), month: local.getUTCMonth(), year: local.getUTCFullYear() };
+}
+
+/** The free reset as a Sri Lanka calendar day: { day: 1, month: 0–11, year }. */
+export function freeResetDay(at: Date = new Date()): { day: number; month: number; year: number } {
+  return colomboDay(nextFreeReset(at));
+}
+
 /** Whole hours (rounded up, at least 1) until the daily reset, for "resets in N hours". */
 export function hoursUntilReset(at: Date = new Date()): number {
   const ms = nextBusinessDayStart(at).getTime() - at.getTime();

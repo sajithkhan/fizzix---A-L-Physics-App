@@ -16,14 +16,14 @@ export const SET_SIZE = 10;
 export type StartError =
   | 'no_questions'
   | 'no_similar'
-  | 'daily_limit_reached'
+  | 'free_limit_reached'
   | 'rate_limited'
   | 'session_expired'
   | LoadError;
 
 /**
  * ST-14 · starts a practice set from one unit (public.get_practice_set). The server picks the
- * questions, applies the free daily limit and records what was served. Questions come without
+ * questions, applies the free monthly limit (per unit) and records what was served. Questions come without
  * answers; the response is checked strictly so a leaked answer field fails loudly.
  */
 export async function startPractice(
@@ -72,7 +72,7 @@ function toStartResult(
     if (
       code === 'no_questions' ||
       code === 'no_similar' ||
-      code === 'daily_limit_reached' ||
+      code === 'free_limit_reached' ||
       code === 'rate_limited'
     ) {
       return { ok: false, error: code };
@@ -84,15 +84,15 @@ function toStartResult(
   return parsed.success ? { ok: true, set: parsed.data } : { ok: false, error: 'internal' };
 }
 
-/** The free plan's daily allowance (public app_config), for the limit message. */
-export async function loadFreeDailyLimit(): Promise<number | null> {
+/** ST-43 · the free plan's questions a month in each unit (public app_config), for the limit message. */
+export async function loadFreeUnitLimit(): Promise<number | null> {
   const supabase = getSupabase();
   if (!supabase) return null;
   try {
     const { data, error } = await supabase
       .from('app_config')
       .select('value')
-      .eq('key', 'free_daily_mcq')
+      .eq('key', 'free_monthly_mcq_per_unit')
       .maybeSingle();
     if (error || !data) return null;
     const value = Number((data as { value: unknown }).value);
@@ -103,7 +103,7 @@ export async function loadFreeDailyLimit(): Promise<number | null> {
 }
 
 export type AnswerError =
-  'already_answered' | 'daily_limit_reached' | 'rate_limited' | 'session_expired' | LoadError;
+  'already_answered' | 'free_limit_reached' | 'rate_limited' | 'session_expired' | LoadError;
 
 /**
  * ST-15 · sends the student's pick (public.submit_answer). The server records the attempt
@@ -124,11 +124,7 @@ export async function submitAnswer(
     if (error) {
       if (isNetworkError(error)) return { ok: false, error: 'network' };
       const code = toErrorCode(error);
-      if (
-        code === 'already_answered' ||
-        code === 'rate_limited' ||
-        code === 'daily_limit_reached'
-      ) {
+      if (code === 'already_answered' || code === 'rate_limited' || code === 'free_limit_reached') {
         return { ok: false, error: code };
       }
       if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };

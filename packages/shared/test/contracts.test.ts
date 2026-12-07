@@ -136,7 +136,7 @@ describe('ReportErrorRequest', () => {
 
 describe('error codes', () => {
   it('passes through known codes raised by SQL functions', () => {
-    expect(toErrorCode({ message: 'daily_limit_reached' })).toBe('daily_limit_reached');
+    expect(toErrorCode({ message: 'free_limit_reached' })).toBe('free_limit_reached');
   });
 
   it('hides anything else behind internal', () => {

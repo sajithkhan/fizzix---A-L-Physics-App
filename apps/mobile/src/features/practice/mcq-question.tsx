@@ -28,7 +28,7 @@ export function McqQuestion(props: {
   onAnswered?(result: SubmitAnswerResponse | null): void;
   /** ST-20: open one more question like this one (from the explanation). */
   onSimilar?(): void;
-  /** ST-43: today's free questions ran out (the server refused this answer). */
+  /** ST-43: this month's free questions in the unit ran out (the server refused this answer). */
   onLimitReached?(): void;
 }) {
   const { t } = useTranslation();
@@ -61,7 +61,7 @@ export function McqQuestion(props: {
       onAnswered?.(null);
     } else {
       setAnswer({ status: 'open', error: res.error });
-      if (res.error === 'daily_limit_reached') onLimitReached?.();
+      if (res.error === 'free_limit_reached') onLimitReached?.();
     }
   };
 

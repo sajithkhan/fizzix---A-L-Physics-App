@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { formatRupees, hoursUntilReset, toPlanLimit, type MyPlan } from '@fizzix/shared';
+import { formatRupees, toPlanLimit, type MyPlan } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextButton } from '@/components/text-button';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
+import { dayLabel } from '@/lib/reset-date';
 import { radius, space, useTheme } from '@/theme';
 import { loadPlan, type PlanError } from './plan';
 
@@ -16,17 +17,19 @@ type State =
   { status: 'loading' } | { status: 'error'; error: PlanError } | { status: 'ready'; plan: MyPlan };
 
 /**
- * Screen 7 · Premium. ST-43: opens when a free daily allowance runs out (`reason`), or from a
- * "Get Premium" button. Says which allowance ran out and when it comes back (midnight, Sri
- * Lanka time), compares Free with Premium and shows the monthly price. Every number comes
- * from the server (public.my_plan). Closing returns to where the student was. Paying arrives
+ * Screen 7 · Premium. ST-43: opens when a free monthly allowance runs out (`reason`, and for
+ * questions the `unit`), or from Settings. Says which allowance ran out and when it comes
+ * back (the 1st of next month, Sri Lanka time), compares Free with Premium and shows the
+ * monthly price. Every number comes
+ * from the server (public.my_plan). Closing (✕ or "Not now") returns to where the student was. Paying arrives
  * with ST-44, so Subscribe is shown but not active yet.
  */
-export function PremiumScreen(props: { now?: Date } = {}) {
+export function PremiumScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ reason?: string }>();
+  const params = useLocalSearchParams<{ reason?: string; unit?: string }>();
+  const unitName = typeof params.unit === 'string' ? params.unit.trim() : '';
   const reason = toPlanLimit(params.reason);
   const [state, setState] = useState<State>({ status: 'loading' });
   const busy = useRef(false);
@@ -53,7 +56,6 @@ export function PremiumScreen(props: { now?: Date } = {}) {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const plan = state.status === 'ready' ? state.plan : null;
-  const hours = hoursUntilReset(props.now);
 
   return (
     <Screen testID="premium-screen">
@@ -118,14 +120,27 @@ export function PremiumScreen(props: { now?: Date } = {}) {
               ]}
             >
               <Text style={[styles.cardTitle, { color: colors.text }]}>
-                {t(`premium.reason.${reason}`, { limit: plan.free[reason] })}
+                {reason === 'mcq'
+                  ? t(unitName ? 'premium.reason.mcq' : 'premium.reason.mcqNoUnit', {
+                      limit: plan.free.mcq_per_unit,
+                      unit: unitName,
+                    })
+                  : t(`premium.reason.${reason}`)}
               </Text>
               <Text testID="premium-reset" style={[styles.body, { color: colors.textMuted }]}>
-                {t('premium.reset', { hours })}
+                {t(reason === 'mcq' ? 'premium.reset' : 'premium.resetOther', {
+                  date: dayLabel(t, new Date(plan.resets_at)),
+                })}
               </Text>
             </View>
           ) : (
-            <Text style={[styles.body, { color: colors.textMuted }]}>{t('premium.intro')}</Text>
+            <Text style={[styles.body, { color: colors.textMuted }]}>
+              {t('premium.intro', {
+                mcq: plan.free.mcq_per_unit,
+                paper: plan.free.model_paper,
+                photo: plan.free.photo,
+              })}
+            </Text>
           )}
 
           <View
@@ -147,7 +162,7 @@ export function PremiumScreen(props: { now?: Date } = {}) {
             <CompareRow
               testID="premium-row-mcq"
               feature={t('premium.rows.mcq')}
-              free={String(plan.free.mcq)}
+              free={t('premium.mcqFree', { count: plan.free.mcq_per_unit })}
               premium={t('premium.unlimited')}
             />
             <CompareRow
@@ -159,7 +174,7 @@ export function PremiumScreen(props: { now?: Date } = {}) {
             <CompareRow
               testID="premium-row-photo"
               feature={t('premium.rows.photo')}
-              free={t('premium.perDay', { count: plan.free.photo })}
+              free={t('premium.perMonth', { count: plan.free.photo })}
               premium={t('premium.perDay', { count: plan.premium_photo })}
             />
             <CompareRow
@@ -191,11 +206,7 @@ export function PremiumScreen(props: { now?: Date } = {}) {
       ) : null}
 
       <View style={styles.footer}>
-        <TextButton
-          testID="premium-later"
-          label={reason ? t('premium.tomorrow') : t('premium.notNow')}
-          onPress={close}
-        />
+        <TextButton testID="premium-later" label={t('premium.notNow')} onPress={close} />
       </View>
     </Screen>
   );

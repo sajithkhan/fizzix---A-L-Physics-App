@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/empty-state';
 import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
-import { loadFreeDailyLimit, startPractice, startSimilar, type StartError } from './practice';
+import { loadFreeUnitLimit, startPractice, startSimilar, type StartError } from './practice';
 import { McqQuestion } from './mcq-question';
 
 type State =
@@ -28,7 +28,7 @@ function toDifficulty(value: unknown): Difficulty | null {
 
 /**
  * ST-14 · tapping a unit starts a practice set from it, at the difficulty chosen on the
- * units screen. The server picks the questions, applies the free daily limit and records what
+ * units screen. The server picks the questions, applies the free monthly limit and records what
  * was served; questions arrive without answers. ST-15: answer it with instant feedback.
  * ST-16: the top bar shows "7 / 10" and a progress bar; "Next question" moves on, and after
  * the last one a short "Set finished" card shows the score (the game-style result is ST-35).
@@ -61,11 +61,12 @@ export function PracticeScreen() {
   const [finished, setFinished] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // ST-43: a used-up free day opens the Premium screen; closing it comes back here.
+  // ST-43: this month's free questions in the unit are used: Premium opens; closing it
+  // comes back here.
   const openPremium = useCallback(() => {
     analytics.track('limit_reached', { feature: 'mcq' });
-    router.push({ pathname: '/premium', params: { reason: 'mcq' } });
-  }, [router]);
+    router.push({ pathname: '/premium', params: { reason: 'mcq', unit: name } });
+  }, [router, name]);
 
   const start = useCallback(async () => {
     if (busy.current) return;
@@ -81,8 +82,8 @@ export function PracticeScreen() {
     if (!result.ok) {
       setState({ status: 'error', error: result.error });
       analytics.track('practice_start_failed', { reason: result.error });
-      if (result.error === 'daily_limit_reached') {
-        void loadFreeDailyLimit().then(setLimit);
+      if (result.error === 'free_limit_reached') {
+        void loadFreeUnitLimit().then(setLimit);
         openPremium();
       }
       return;
@@ -181,11 +182,12 @@ export function PracticeScreen() {
           ))}
         </View>
       ) : state.status === 'error' ? (
-        state.error === 'daily_limit_reached' ? (
+        state.error === 'free_limit_reached' ? (
           <LimitState
             testID="practice-limit"
-            kind="daily_limit"
+            kind="free_limit"
             limit={limit ?? undefined}
+            unitName={name}
             onUpgrade={openPremium}
           />
         ) : state.error === 'no_similar' ? (

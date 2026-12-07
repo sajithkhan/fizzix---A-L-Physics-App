@@ -1,11 +1,12 @@
 /**
  * ST-43 · Free plan and the Premium screen (Screen 7)
  *
- * Free, per day: 10 MCQs answered (any units), 1 model paper (view only, no download or
- * share), 1 Photo AI question. Nothing else. Premium: LKR 1,999 a month.
+ * Free, per calendar month (renews on the 1st, Sri Lanka time): 5 MCQs answered in each
+ * unit, 1 model paper (view only, no download or share), 1 Photo AI question. Nothing else.
+ * Premium: LKR 1,999 a month from the purchase date.
  *
  * AC1 When I reach a limit, a Premium screen opens explaining what I get.
- * AC2 I can close it and come back tomorrow.
+ * AC2 I can close it and come back when the free questions renew.
  *
  * The server decides every limit and the price (supabase/tests/105_free_plan.test.sql);
  * here: what opens, what it says, and the ways out.
@@ -21,7 +22,7 @@ import en from '@/i18n/en.json';
 import { fakeBackend, UNITS, type FakeBackendOptions } from '../test-utils/fake-backend';
 
 const U1 = UNITS[0]!;
-const LIMIT = { message: 'daily_limit_reached', code: 'P0402' };
+const LIMIT = { message: 'free_limit_reached', code: 'P0402' };
 
 async function render(initialUrl: string, opts: FakeBackendOptions = {}) {
   const backend = fakeBackend({
@@ -55,11 +56,12 @@ describe('ST-43 AC1: reaching a limit opens Premium, explaining what I get', () 
     expect(router.getPathname()).toBe('/premium');
     expect(screen.getByRole('header', { name: en.premium.title })).toBeOnTheScreen();
     expect(await screen.findByTestId('premium-reason')).toHaveTextContent(
-      "You've answered today's 10 free questions.",
+      `You've used this month's 5 free questions in ${U1.names.ta}.`,
       { exact: false },
     );
+    // The renewal day comes from the server (my_plan.resets_at): 1 Jan, Sri Lanka time.
     expect(screen.getByTestId('premium-reset')).toHaveTextContent(
-      /Free ones come back at midnight \(Sri Lanka time\), in about \d+h\./,
+      'Free ones come back on 1 Jan. Other units still have their free questions.',
     );
     expect(calls.rpc.filter(([n]) => n === 'my_plan')).toHaveLength(1);
   });
@@ -68,13 +70,13 @@ describe('ST-43 AC1: reaching a limit opens Premium, explaining what I get', () 
     await hitLimit();
     await screen.findByTestId('premium-compare');
     expect(screen.getByTestId('premium-row-mcq')).toHaveAccessibleName(
-      'Questions a day: 10 / Unlimited',
+      'Questions: 5 a month per unit / Unlimited',
     );
     expect(screen.getByTestId('premium-row-paper')).toHaveAccessibleName(
-      'Model papers: 1 a day, view only / Unlimited, download and share',
+      'Model papers: 1 a month, view only / Unlimited, download and share',
     );
     expect(screen.getByTestId('premium-row-photo')).toHaveAccessibleName(
-      'Photo questions: 1 a day / 5 a day',
+      'Photo questions: 1 a month / 5 a day',
     );
     expect(screen.getByTestId('premium-row-report')).toHaveAccessibleName(
       'Weekly parent report: Not included / Included',
@@ -109,6 +111,14 @@ describe('ST-43 AC1: reaching a limit opens Premium, explaining what I get', () 
     });
   });
 
+  it('without a unit name it still says why', async () => {
+    await render('/premium?reason=mcq');
+    expect(await screen.findByTestId('premium-reason')).toHaveTextContent(
+      "You've used this month's 5 free questions in this unit.",
+      { exact: false },
+    );
+  });
+
   it('a similar question past the limit opens Premium', async () => {
     await render(`/practice?similar=20000000-0000-4000-8000-000000000001`, {
       similarError: LIMIT,
@@ -117,18 +127,20 @@ describe('ST-43 AC1: reaching a limit opens Premium, explaining what I get', () 
   });
 });
 
-describe('ST-43 AC2: I can close it and come back tomorrow', () => {
+describe('ST-43 AC2: I can close it and come back when they renew', () => {
   it('✕ closes Premium; the practice screen says when questions come back', async () => {
     const { router } = await hitLimit();
     expect(screen.getByTestId('premium-close')).toHaveAccessibleName(en.premium.close);
     await fireEvent.press(screen.getByTestId('premium-close'));
-    expect(await screen.findByTestId('practice-limit')).toHaveTextContent(/midnight/);
+    expect(await screen.findByTestId('practice-limit')).toHaveTextContent(
+      /gets new ones on 1 [A-Z][a-z]{2}\. Other units still have theirs\./,
+    );
     expect(router.getPathname()).toBe('/practice');
   });
 
-  it('"Come back tomorrow" closes it too', async () => {
+  it('"Not now" closes it too', async () => {
     await hitLimit();
-    expect(screen.getByTestId('premium-later')).toHaveTextContent(en.premium.tomorrow);
+    expect(screen.getByTestId('premium-later')).toHaveTextContent(en.premium.notNow);
     await fireEvent.press(screen.getByTestId('premium-later'));
     expect(await screen.findByTestId('practice-limit')).toBeOnTheScreen();
   });
@@ -155,7 +167,12 @@ describe('ST-43 Premium from Settings', () => {
     expect(await screen.findByTestId('premium-compare')).toBeOnTheScreen();
     expect(router.getPathname()).toBe('/premium');
     expect(screen.queryByTestId('premium-reason')).toBeNull();
-    expect(screen.getByText(en.premium.intro)).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Free: 5 questions a month in each unit, 1 model paper (view only) and 1 photo ' +
+          'question a month. Premium removes the limits.',
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getByTestId('premium-later')).toHaveTextContent(en.premium.notNow);
     expect(analytics.events()).toContainEqual({
       name: 'premium_viewed',

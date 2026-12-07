@@ -2,31 +2,45 @@ import { MyPlan, formatRupees, toPlanLimit } from '../src/index.ts';
 
 const free = {
   premium: false,
-  mcq_limit: 10,
-  mcq_used: 3,
+  mcq_per_unit: 5,
   model_paper_limit: 1,
   model_paper_save: false,
   photo_limit: 1,
-  free: { mcq: 10, model_paper: 1, photo: 1 },
+  photo_period: 'month',
+  free: { mcq_per_unit: 5, model_paper: 1, photo: 1 },
   premium_photo: 5,
   price_monthly_lkr: 1999,
-  resets_at: '2026-12-06T18:30:00+00:00',
+  resets_at: '2026-12-31T18:30:00+00:00',
+  unit: null,
 };
 
-describe('ST-43 plan contract', () => {
+describe('ST-43 plan contract (monthly free plan)', () => {
   it('reads a free plan', () => {
-    expect(MyPlan.parse(free).mcq_limit).toBe(10);
+    const plan = MyPlan.parse(free);
+    expect([plan.mcq_per_unit, plan.model_paper_limit, plan.photo_limit]).toEqual([5, 1, 1]);
   });
 
-  it('reads Premium: null limits mean unlimited', () => {
-    const premium = { ...free, premium: true, mcq_limit: null, model_paper_limit: null };
-    expect(MyPlan.parse({ ...premium, model_paper_save: true, photo_limit: 5 }).mcq_limit).toBe(
-      null,
-    );
+  it('reads one unit: used and left this month', () => {
+    const unit = { unit_id: '5b0e6a32-6b64-4f43-8b6a-3c1a8d4a7e11', mcq_used: 5, mcq_left: 0 };
+    expect(MyPlan.parse({ ...free, unit }).unit?.mcq_left).toBe(0);
   });
 
-  it('refuses a broken price', () => {
+  it('reads Premium: null limits mean unlimited, photos per day', () => {
+    const premium = MyPlan.parse({
+      ...free,
+      premium: true,
+      mcq_per_unit: null,
+      model_paper_limit: null,
+      model_paper_save: true,
+      photo_limit: 5,
+      photo_period: 'day',
+    });
+    expect([premium.mcq_per_unit, premium.photo_period]).toEqual([null, 'day']);
+  });
+
+  it('refuses a broken price or period', () => {
     expect(MyPlan.safeParse({ ...free, price_monthly_lkr: 0 }).success).toBe(false);
+    expect(MyPlan.safeParse({ ...free, photo_period: 'week' }).success).toBe(false);
   });
 
   it('formats rupees with commas', () => {

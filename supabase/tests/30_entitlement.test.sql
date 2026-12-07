@@ -1,4 +1,4 @@
--- ST-43 / ST-44: free daily limit is enforced on the server; Premium removes it.
+-- ST-43 / ST-44: the free limit is enforced on the server; Premium removes it.
 -- Students cannot grant themselves Premium.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -28,7 +28,7 @@ select ('c0000000-0000-0000-0000-00000000000' || g)::uuid, 1, '{}'::jsonb from g
 update public.questions q set status = 'live', live_version_id = v.id
 from public.question_versions v where v.question_id = q.id;
 
-update public.app_config set value = '3' where key = 'free_daily_mcq';
+update public.app_config set value = '3' where key = 'free_monthly_mcq_per_unit';
 
 -- Premium user 3
 insert into public.subscriptions (user_id, source, plan, status, current_period_end, external_ref)
@@ -40,17 +40,17 @@ select set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-1111111
 
 select is(
   jsonb_array_length(public.get_practice_set('a0000000-0000-0000-0000-000000000001', 5) -> 'items'),
-  3, 'free student gets only what is left of the daily limit'
+  3, 'free student gets only what is left of the unit monthly limit'
 );
 
--- The limit counts answers (2026-12-06): answer all three, then no more sets today.
+-- The limit counts answers (2026-12-06): answer all three, then no more sets this month.
 select public.submit_answer(i.id, 1::smallint)
 from public.practice_set_items i join public.practice_sets s on s.id = i.set_id
 where s.user_id = '11111111-1111-1111-1111-111111111111';
 select throws_ok(
   $$ select public.get_practice_set('a0000000-0000-0000-0000-000000000001', 5) $$,
-  'P0402', 'daily_limit_reached',
-  'free student is stopped once the daily limit is used'
+  'P0402', 'free_limit_reached',
+  'free student is stopped once the monthly limit is used'
 );
 
 select throws_ok(

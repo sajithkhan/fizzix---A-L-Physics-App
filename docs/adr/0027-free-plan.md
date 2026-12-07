@@ -1,6 +1,6 @@
 # ADR-0027: The free plan, defined once on the server
 
-- Status: Accepted
+- Status: Accepted; limits and periods superseded by ADR-0028 (monthly free plan)
 - Date: 2026-12-06
 - Story: ST-43
 

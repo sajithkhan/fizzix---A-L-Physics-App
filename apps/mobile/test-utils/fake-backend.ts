@@ -57,7 +57,7 @@ export interface FakeBackendOptions {
   /** ST-14: per unit, questions in my medium and how many I answered, overall and per level. */
   progress?: Record<string, FakeProgress>;
   myUnitsError?: FakeError;
-  /** ST-14: starting a practice set fails (e.g. daily_limit_reached). */
+  /** ST-14: starting a practice set fails (e.g. free_limit_reached). */
   practiceError?: FakeError;
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
@@ -161,8 +161,8 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
             error: null,
           });
         }
-        if (table === 'app_config' && key === 'free_daily_mcq') {
-          return Promise.resolve({ data: { value: 10 }, error: null });
+        if (table === 'app_config' && key === 'free_monthly_mcq_per_unit') {
+          return Promise.resolve({ data: { value: 5 }, error: null });
         }
         if (table === 'app_config' && key === 'privacy_notice') {
           if (opts.noticeError) return Promise.resolve({ data: null, error: opts.noticeError });
@@ -293,15 +293,17 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         return Promise.resolve({
           data: {
             premium,
-            mcq_limit: premium ? null : 10,
-            mcq_used: premium ? 0 : 10,
+            mcq_per_unit: premium ? null : 5,
             model_paper_limit: premium ? null : 1,
             model_paper_save: premium,
             photo_limit: premium ? 5 : 1,
-            free: { mcq: 10, model_paper: 1, photo: 1 },
+            photo_period: premium ? 'day' : 'month',
+            free: { mcq_per_unit: 5, model_paper: 1, photo: 1 },
             premium_photo: 5,
             price_monthly_lkr: opts.priceLkr ?? 1999,
-            resets_at: '2026-12-06T18:30:00+00:00',
+            // 1 Jan 2027, 00:00 Sri Lanka time.
+            resets_at: '2026-12-31T18:30:00+00:00',
+            unit: null,
           },
           error: null,
         });

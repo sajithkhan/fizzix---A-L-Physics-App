@@ -106,9 +106,9 @@ Deno.test('a leaked field in the output fails closed', async () => {
 Deno.test('AppError and SQL-raised codes map to their status', async () => {
   const appErr = { ...spec, work: () => Promise.reject(new AppError('already_answered')) };
   assertEquals((await call(deps(), post({ n: 1 }), appErr)).status, 409);
-  const sqlErr = { ...spec, work: () => Promise.reject({ message: 'daily_limit_reached' }) };
+  const sqlErr = { ...spec, work: () => Promise.reject({ message: 'free_limit_reached' }) };
   assertEquals((await call(deps(), post({ n: 1 }), sqlErr)).body, {
-    error: { code: 'daily_limit_reached' },
+    error: { code: 'free_limit_reached' },
   });
 });
 

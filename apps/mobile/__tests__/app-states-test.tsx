@@ -145,22 +145,50 @@ describe('AC4 errors', () => {
 });
 
 describe('AC5 limit and paywall', () => {
-  // 21:15 Sri Lanka time (15:45 UTC): the free allowance comes back at midnight, in 3 hours.
+  // 21:15 Sri Lanka time on 28 Nov (15:45 UTC): free questions come back on 1 Dec.
   const now = new Date('2026-11-28T15:45:00Z');
 
-  it('daily limit says the limit and when it resets', async () => {
+  it('free limit (ST-43): the monthly allowance per unit, when it renews, other units', async () => {
     const strings = en;
     const onUpgrade = jest.fn();
     await renderUi(
-      <LimitState testID="limit" kind="daily_limit" limit={10} now={now} onUpgrade={onUpgrade} />,
+      <LimitState
+        testID="limit"
+        kind="free_limit"
+        limit={5}
+        unitName="Mechanics"
+        now={now}
+        onUpgrade={onUpgrade}
+      />,
     );
-    expect(screen.getByRole('header')).toHaveTextContent(strings.states.daily_limit.title);
-    const body = strings.states.daily_limit.body
-      .replace('{{limit}}', '10')
-      .replace('{{hours}}', '3');
-    expect(screen.getByText(body)).toBeOnTheScreen();
+    expect(screen.getByRole('header')).toHaveTextContent(strings.states.free_limit.title);
+    expect(
+      screen.getByText(
+        'Free plan: 5 questions a month in each unit. Mechanics gets new ones on 1 Dec. ' +
+          "Other units still have theirs. Don't want to wait? Get Premium.",
+      ),
+    ).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('limit-upgrade'));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
+  });
+
+  it('free limit near midnight on the 31st uses the Sri Lanka date', async () => {
+    // 31 Dec 18:45 UTC = 1 Jan 00:15 in Colombo: the next renewal is 1 Feb.
+    await renderUi(
+      <LimitState
+        testID="limit"
+        kind="free_limit"
+        limit={5}
+        now={new Date('2026-12-31T18:45:00Z')}
+      />,
+    );
+    expect(
+      screen.getByText(
+        'Free plan: 5 questions a month in each unit. This unit gets new ones on 1 Feb. ' +
+          'Other units still have theirs.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('limit-upgrade')).toBeNull();
   });
 
   it('paywall explains what Premium opens', async () => {

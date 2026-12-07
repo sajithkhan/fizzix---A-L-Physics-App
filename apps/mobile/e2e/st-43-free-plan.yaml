@@ -1,10 +1,9 @@
 # ST-43 · Free plan and the Premium screen — end to end against a local Supabase. Signs up
 # test number 0770000014 (OTP 123456), opens Settings › Premium plans and checks what the
-# server says: Free 10 questions, 1 model paper (view only), 1 photo a day; Premium
-# unlimited, 5 photos, weekly parent report, LKR 1,999 a month. Then closes it.
-# Reaching the daily limit (which opens the same screen) is covered by Jest
-# (__tests__/premium-test.tsx) and pgTAP (supabase/tests/105_free_plan.test.sql): answering
-# ten questions here would slow every CI run.
+# server says: Free 5 questions a month in each unit, 1 model paper (view only), 1 photo a
+# month; Premium unlimited, 5 photos a day, weekly parent report, LKR 1,999 a month. Then
+# answers the 5 free sample questions in Mechanics (seeds/sample_questions.sql): opening the
+# unit again opens Premium, saying why; closing it shows when they come back.
 appId: lk.fizzix.app
 name: ST-43 Free plan
 tags:
@@ -34,13 +33,13 @@ tags:
 - assertVisible: 'Get Premium'
 - assertVisible:
     id: premium-row-mcq
-    text: 'Questions a day: 10 / Unlimited'
+    text: 'Questions: 5 a month per unit / Unlimited'
 - assertVisible:
     id: premium-row-paper
-    text: 'Model papers: 1 a day, view only / Unlimited, download and share'
+    text: 'Model papers: 1 a month, view only / Unlimited, download and share'
 - assertVisible:
     id: premium-row-photo
-    text: 'Photo questions: 1 a day / 5 a day'
+    text: 'Photo questions: 1 a month / 5 a day'
 - assertVisible:
     id: premium-row-report
     text: 'Weekly parent report: Not included / Included'
@@ -76,3 +75,69 @@ tags:
     visible:
       id: settings-screen
     timeout: 20000
+
+# The free questions in a unit: Mechanics has 5 sample questions; a set holds all 5.
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: practice-count
+      text: '1 / 5'
+    timeout: 20000
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: practice-option-1
+      - extendedWaitUntil:
+          visible:
+            id: practice-next
+            text: 'Next question →'
+          timeout: 20000
+      - tapOn:
+          id: practice-next
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: practice-next
+      text: 'Finish'
+    timeout: 20000
+- tapOn:
+    id: practice-next
+- assertVisible:
+    id: practice-score
+    text: 'You got [0-5] of 5 right\.'
+- tapOn:
+    id: practice-done-back
+
+# AC1: the unit's 5 are used this month, so opening it again opens Premium, saying why.
+- extendedWaitUntil:
+    visible:
+      id: unit-row-2
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: premium-reason
+    timeout: 20000
+- assertVisible: "You've used this month's 5 free questions in பொறிமுறை\\."
+- assertVisible:
+    id: premium-reset
+    text: 'Free ones come back on 1 [A-Z][a-z]{2}\. Other units still have their free questions\.'
+
+# AC2: closing it shows when they come back.
+- tapOn:
+    id: premium-close
+- extendedWaitUntil:
+    visible:
+      id: practice-limit
+    timeout: 20000
+- assertVisible: '.*Free plan: 5 questions a month in each unit\. பொறிமுறை gets new ones on 1 [A-Z][a-z]{2}\. Other units still have theirs\..*'

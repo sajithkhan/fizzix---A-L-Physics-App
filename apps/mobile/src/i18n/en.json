@@ -324,10 +324,11 @@
     "slow": "This is taking longer than usual. Check your connection and try again.",
     "retry": "Try again",
     "upgrade": "Get Premium",
-    "daily_limit": {
-      "title": "You've used today's free questions",
-      "body": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time). Don't want to wait? Get Premium.",
-      "bodyWait": "Free plan: {{limit}} questions a day. New ones unlock in about {{hours}}h (midnight, Sri Lanka time)."
+    "free_limit": {
+      "title": "You've used this month's free questions here",
+      "body": "Free plan: {{limit}} questions a month in each unit. {{unit}} gets new ones on {{date}}. Other units still have theirs. Don't want to wait? Get Premium.",
+      "bodyWait": "Free plan: {{limit}} questions a month in each unit. {{unit}} gets new ones on {{date}}. Other units still have theirs.",
+      "thisUnit": "This unit"
     },
     "premium_required": {
       "title": "This is a Premium section",
@@ -402,7 +403,7 @@
       "internal": "Couldn't check your answer. Tap an option to try again.",
       "rate_limited": "Too many answers in a short time. Wait a few minutes and try again.",
       "session_expired": "Your session timed out. Log in again.",
-      "daily_limit_reached": "You've used today's free questions. New ones unlock at midnight (Sri Lanka time)."
+      "free_limit_reached": "You've used this month's free questions in this unit. Other units still have theirs."
     },
     "count": "{{n}} / {{count}}",
     "next": "Next question →",
@@ -465,39 +466,57 @@
   "premium": {
     "title": "Get Premium",
     "close": "Close",
-    "intro": "Practise without limits and get every feature.",
+    "intro": "Free: {{mcq}} questions a month in each unit, {{paper}} model paper (view only) and {{photo}} photo question a month. Premium removes the limits.",
     "reason": {
-      "mcq": "You've answered today's {{limit}} free questions.",
-      "model_paper": "You've used today's free model paper.",
-      "photo": "You've used today's free photo question."
+      "mcq": "You've used this month's {{limit}} free questions in {{unit}}.",
+      "mcqNoUnit": "You've used this month's {{limit}} free questions in this unit.",
+      "model_paper": "You've used this month's free model paper.",
+      "photo": "You've used this month's free photo question."
     },
-    "reset": "Free ones come back at midnight (Sri Lanka time), in about {{hours}}h.",
+    "reset": "Free ones come back on {{date}}. Other units still have their free questions.",
     "active": "You have Premium. Everything is unlocked.",
     "free": "Free",
     "premium": "Premium",
     "unlimited": "Unlimited",
     "rows": {
-      "mcq": "Questions a day",
+      "mcq": "Questions",
       "paper": "Model papers",
       "photo": "Photo questions",
       "report": "Weekly parent report"
     },
-    "paperFree_one": "{{count}} a day, view only",
-    "paperFree_other": "{{count}} a day, view only",
     "paperPremium": "Unlimited, download and share",
-    "perDay_one": "{{count}} a day",
-    "perDay_other": "{{count}} a day",
     "yes": "Included",
     "no": "Not included",
     "price": "LKR {{price}} / month",
     "subscribe": "Subscribe",
     "soon": "Subscriptions open soon.",
-    "tomorrow": "Come back tomorrow",
     "notNow": "Not now",
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load the plans. Try again.",
       "session_expired": "Your session timed out. Log in again."
+    },
+    "resetOther": "Free ones come back on {{date}}.",
+    "mcqFree": "{{count}} a month per unit",
+    "paperFree": "{{count}} a month, view only",
+    "perMonth": "{{count}} a month",
+    "perDay": "{{count}} a day"
+  },
+  "dates": {
+    "dayMonth": "{{day}} {{month}}",
+    "months": {
+      "0": "Jan",
+      "1": "Feb",
+      "2": "Mar",
+      "3": "Apr",
+      "4": "May",
+      "5": "Jun",
+      "6": "Jul",
+      "7": "Aug",
+      "8": "Sep",
+      "9": "Oct",
+      "10": "Nov",
+      "11": "Dec"
     }
   }
 }

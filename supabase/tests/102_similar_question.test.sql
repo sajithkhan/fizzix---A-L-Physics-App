@@ -125,17 +125,17 @@ select throws_ok(
   '22023', 'unknown_item', 'an unknown item is refused'
 );
 
--- The free daily limit applies (decided here, not on the phone).
+-- The free limit applies (decided here, not on the phone).
 reset role;
-update public.app_config set value = '1' where key = 'free_daily_mcq';
+update public.app_config set value = '1' where key = 'free_monthly_mcq_per_unit';
 insert into public.app_config (key, value, is_public)
-select 'free_daily_mcq', '1', true where not exists (select 1 from public.app_config where key = 'free_daily_mcq');
+select 'free_monthly_mcq_per_unit', '1', true where not exists (select 1 from public.app_config where key = 'free_monthly_mcq_per_unit');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222"}', true);
 select public.submit_answer('f0000000-0000-0000-0000-000000000002', 2::smallint);
 select throws_ok(
   $$ select public.get_similar_question('f0000000-0000-0000-0000-000000000002') $$,
-  'P0402', 'daily_limit_reached', 'free students stay inside the daily limit'
+  'P0402', 'free_limit_reached', 'free students stay inside the free limit'
 );
 
 reset role;

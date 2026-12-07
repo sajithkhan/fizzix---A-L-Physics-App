@@ -85,10 +85,13 @@ describe('ST-20 AC1: "Try a similar question"', () => {
     expect(await screen.findByTestId('practice-count')).toHaveTextContent('1 / 10');
   });
 
-  it('free daily limit used: the limit message, not a question', async () => {
+  it('free daily limit used: Premium opens, then the limit message, not a question', async () => {
     await openExplanation({ similarError: { message: 'daily_limit_reached', code: 'P0402' } });
     await fireEvent.press(screen.getByTestId('explanation-similar'));
+    expect(await screen.findByTestId('premium-reason')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('premium-close'));
     expect(await screen.findByTestId('practice-limit')).toBeOnTheScreen();
+    expect(screen.queryByTestId('practice-stem')).toBeNull();
   });
 
   it('offline: says so, and Try again asks again', async () => {

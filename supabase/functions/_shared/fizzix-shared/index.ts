@@ -7,3 +7,4 @@ export * from './contracts/locales.ts';
 export * from './contracts/consent.ts';
 export * from './contracts/targets.ts';
 export * from './contracts/units.ts';
+export * from './contracts/plan.ts';

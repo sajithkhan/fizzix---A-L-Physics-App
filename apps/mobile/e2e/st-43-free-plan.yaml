@@ -1,0 +1,78 @@
+# ST-43 · Free plan and the Premium screen — end to end against a local Supabase. Signs up
+# test number 0770000014 (OTP 123456), opens Settings › Premium plans and checks what the
+# server says: Free 10 questions, 1 model paper (view only), 1 photo a day; Premium
+# unlimited, 5 photos, weekly parent report, LKR 1,999 a month. Then closes it.
+# Reaching the daily limit (which opens the same screen) is covered by Jest
+# (__tests__/premium-test.tsx) and pgTAP (supabase/tests/105_free_plan.test.sql): answering
+# ten questions here would slow every CI run.
+appId: lk.fizzix.app
+name: ST-43 Free plan
+tags:
+  - ST-43
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000014'
+      NAME: 'Kavya Rajan'
+      USERNAME: 'kavya_e2e'
+
+- tapOn:
+    id: nav-settings
+- extendedWaitUntil:
+    visible:
+      id: settings-premium
+    timeout: 20000
+- tapOn:
+    id: settings-premium
+- extendedWaitUntil:
+    visible:
+      id: premium-compare
+    timeout: 20000
+
+# What I get, from the server.
+- assertVisible: 'Get Premium'
+- assertVisible:
+    id: premium-row-mcq
+    text: 'Questions a day: 10 / Unlimited'
+- assertVisible:
+    id: premium-row-paper
+    text: 'Model papers: 1 a day, view only / Unlimited, download and share'
+- assertVisible:
+    id: premium-row-photo
+    text: 'Photo questions: 1 a day / 5 a day'
+- assertVisible:
+    id: premium-row-report
+    text: 'Weekly parent report: Not included / Included'
+- scrollUntilVisible:
+    element:
+      id: premium-price
+- assertVisible:
+    id: premium-price
+    text: 'LKR 1,999 / month'
+- assertVisible: 'Subscriptions open soon.'
+
+# Not now: back to Settings.
+- scrollUntilVisible:
+    element:
+      id: premium-later
+- tapOn:
+    id: premium-later
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000
+
+# ✕ closes it too.
+- tapOn:
+    id: settings-premium
+- extendedWaitUntil:
+    visible:
+      id: premium-close
+    timeout: 20000
+- tapOn:
+    id: premium-close
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000

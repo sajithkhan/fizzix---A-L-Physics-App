@@ -265,7 +265,8 @@
     "confirmCancel": "Cancel",
     "logoutFailed": "Couldn't log out without internet. Check your connection and try again.",
     "changePassword": "Change password",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "premium": "Premium plans"
   },
   "changePassword": {
     "title": "Change password",
@@ -458,6 +459,44 @@
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't send your report. Try again.",
       "rate_limited": "You've sent a lot of reports today. Try again tomorrow.",
+      "session_expired": "Your session timed out. Log in again."
+    }
+  },
+  "premium": {
+    "title": "Get Premium",
+    "close": "Close",
+    "intro": "Practise without limits and get every feature.",
+    "reason": {
+      "mcq": "You've answered today's {{limit}} free questions.",
+      "model_paper": "You've used today's free model paper.",
+      "photo": "You've used today's free photo question."
+    },
+    "reset": "Free ones come back at midnight (Sri Lanka time), in about {{hours}}h.",
+    "active": "You have Premium. Everything is unlocked.",
+    "free": "Free",
+    "premium": "Premium",
+    "unlimited": "Unlimited",
+    "rows": {
+      "mcq": "Questions a day",
+      "paper": "Model papers",
+      "photo": "Photo questions",
+      "report": "Weekly parent report"
+    },
+    "paperFree_one": "{{count}} a day, view only",
+    "paperFree_other": "{{count}} a day, view only",
+    "paperPremium": "Unlimited, download and share",
+    "perDay_one": "{{count}} a day",
+    "perDay_other": "{{count}} a day",
+    "yes": "Included",
+    "no": "Not included",
+    "price": "LKR {{price}} / month",
+    "subscribe": "Subscribe",
+    "soon": "Subscriptions open soon.",
+    "tomorrow": "Come back tomorrow",
+    "notNow": "Not now",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load the plans. Try again.",
       "session_expired": "Your session timed out. Log in again."
     }
   }

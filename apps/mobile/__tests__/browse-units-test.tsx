@@ -263,13 +263,15 @@ describe('ST-14 AC3: tapping a unit starts a practice set', () => {
     );
   });
 
-  it("free daily limit used: says when it resets; no Premium button until it's built", async () => {
+  it('free daily limit used: Premium opens (ST-43); closing it shows when the day resets', async () => {
     await openUnits({ practiceError: { message: 'daily_limit_reached', code: 'P0402' } });
     await fireEvent.press(await screen.findByTestId('unit-row-1'));
+    expect(await screen.findByTestId('premium-reason')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('premium-close'));
     const limit = await screen.findByTestId('practice-limit');
     expect(limit).toHaveTextContent(en.states.daily_limit.title, { exact: false });
     await waitFor(() => expect(limit).toHaveTextContent(/Free plan: 10 questions a day/));
-    expect(screen.queryByTestId('practice-limit-upgrade')).toBeNull();
+    expect(screen.getByTestId('practice-limit-upgrade')).toBeOnTheScreen();
   });
 
   it('server says no questions (content changed meanwhile): a clear message and a way back', async () => {

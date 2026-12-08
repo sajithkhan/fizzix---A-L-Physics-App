@@ -66,3 +66,27 @@ export async function verifyPurchase(
     ? { ok: true, premium: parsed.data.premium }
     : { ok: false, error: 'internal' };
 }
+
+/**
+ * ST-45 · the mobile networks whose billing Google Play offers here (public
+ * app_config.payment_carriers), for the "pay by reload" help. [] when not set or not loaded:
+ * the help then speaks of "your mobile network" without names.
+ */
+export async function loadPaymentCarriers(): Promise<string[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  try {
+    const { data, error } = await supabase
+      .from('app_config')
+      .select('value')
+      .eq('key', 'payment_carriers')
+      .maybeSingle();
+    if (error || !data) return [];
+    const value = (data as { value: unknown }).value;
+    return Array.isArray(value)
+      ? value.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).slice(0, 6)
+      : [];
+  } catch {
+    return [];
+  }
+}

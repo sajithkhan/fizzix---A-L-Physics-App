@@ -12,6 +12,8 @@ import { dayLabel } from '@/lib/reset-date';
 import { radius, space, useTheme } from '@/theme';
 import { loadPlan, type PlanError } from './plan';
 import { SubscribeBox } from './subscribe-box';
+import { PayHelp } from './pay-help';
+import { loadPaymentCarriers } from './subscribe';
 import { useSubscribe } from './use-subscribe';
 import { useRenewalReminder } from './use-renewal-reminder';
 
@@ -35,6 +37,10 @@ export function PremiumScreen() {
   const unitName = typeof params.unit === 'string' ? params.unit.trim() : '';
   const reason = toPlanLimit(params.reason);
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [carriers, setCarriers] = useState<string[]>([]);
+  useEffect(() => {
+    void loadPaymentCarriers().then(setCarriers);
+  }, []);
   const busy = useRef(false);
 
   const load = useCallback(async () => {
@@ -212,12 +218,16 @@ export function PremiumScreen() {
           </View>
 
           {plan.premium ? null : (
-            <SubscribeBox
-              price={formatRupees(plan.price_monthly_lkr)}
-              state={buy.state}
-              onSubscribe={() => void buy.subscribe()}
-              onRetry={buy.retry}
-            />
+            <>
+              <SubscribeBox
+                price={formatRupees(plan.price_monthly_lkr)}
+                state={buy.state}
+                onSubscribe={() => void buy.subscribe()}
+                onRetry={buy.retry}
+              />
+              {/* ST-45: pay from mobile balance, with a 3-step reload help. */}
+              <PayHelp carriers={carriers} amount={formatRupees(plan.price_monthly_lkr)} />
+            </>
           )}
         </>
       ) : null}

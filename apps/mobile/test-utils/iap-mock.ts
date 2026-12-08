@@ -5,7 +5,8 @@
  */
 type Listener<T> = (value: T) => void;
 
-export type NextResult = 'purchased' | 'pending' | 'cancelled' | 'error' | 'none';
+export type NextResult =
+  'purchased' | 'pending' | 'cancelled' | 'error' | 'network' | 'busy' | 'already_owned' | 'none';
 
 export const iap = {
   available: true,
@@ -79,7 +80,17 @@ export const requestPurchase = jest.fn(async (args: unknown) => {
       emit(iap.errorListeners, { code: 'user-cancelled', message: 'cancelled' });
       break;
     case 'error':
-      emit(iap.errorListeners, { code: 'service-disconnected', message: 'oops' });
+      // e.g. the card or mobile balance was declined in Google Play's sheet.
+      emit(iap.errorListeners, { code: 'purchase-error', message: 'declined' });
+      break;
+    case 'network':
+      emit(iap.errorListeners, { code: 'network-error', message: 'offline' });
+      break;
+    case 'busy':
+      emit(iap.errorListeners, { code: 'purchase-in-progress', message: 'busy' });
+      break;
+    case 'already_owned':
+      emit(iap.errorListeners, { code: 'already-owned', message: 'owned' });
       break;
     case 'none':
       break;

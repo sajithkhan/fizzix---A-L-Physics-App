@@ -502,12 +502,12 @@
     "buy": {
       "checking": "Connecting to Google Play…",
       "unavailable": "Google Play billing isn't available on this phone. Update the Play Store app, or use a phone with Google Play.",
-      "note": "Paid through Google Play with a card or your mobile balance. Renews every month. Cancel any time in Google Play.",
+      "note": "Paid through Google Play. Renews every month. Cancel any time in Google Play.",
       "confirming": "Confirming your purchase…",
       "confirmingShort": "Confirming…",
       "pending": "Your payment is pending. Premium opens as soon as Google Play confirms it.",
       "errors": {
-        "store": "Google Play couldn't finish the purchase. Try again.",
+        "store": "Google Play couldn't take the payment. Check your mobile balance or card and try again. You're still on the free plan.",
         "network": "No internet connection. Your purchase is safe. Try again when you're online.",
         "invalid_purchase": "We couldn't confirm this purchase. If you were charged, contact support.",
         "purchase_in_use": "This purchase belongs to another Fizzix account. Log in with that account.",
@@ -515,11 +515,30 @@
         "billing_not_configured": "Subscriptions aren't open yet. Try again later.",
         "rate_limited": "Too many tries. Wait a few minutes and try again.",
         "session_expired": "Your session timed out. Log in again.",
-        "internal": "Something went wrong. Your purchase is safe. Try again."
+        "internal": "Something went wrong. Your purchase is safe. Try again.",
+        "store_network": "Couldn't reach Google Play. Check your internet and try again. You're still on the free plan.",
+        "store_busy": "A purchase is already in progress. Finish it in Google Play, then try again."
       }
     },
     "activeRenews": "Renews on {{date}}.",
-    "activeUntil": "Premium until {{date}}."
+    "activeUntil": "Premium until {{date}}.",
+    "pay": {
+      "noCard": "No card? Pay with your mobile balance or phone bill ({{carriers}}).",
+      "noCardAny": "No card? Pay with your mobile balance or phone bill.",
+      "howTo": "How do I pay with a reload?",
+      "steps": {
+        "1": "Reload LKR {{amount}} or more on the SIM in this phone, at any shop.",
+        "2": "Tap Subscribe. In Google Play, choose your network's billing (e.g. “{{carrier}} billing”). The first time, tap “Add payment method” to find it.",
+        "2Any": "Tap Subscribe. In Google Play, choose your network's billing. The first time, tap “Add payment method” to find it.",
+        "3": "Google checks the SIM by itself the first time. You don't type a number."
+      },
+      "notes": {
+        "sim": "Pay from the SIM in this phone. It doesn't have to be the number you registered with.",
+        "dualSim": "On a dual-SIM phone, put that SIM in slot 1.",
+        "parent": "Under 18 with a parent-managed Google account? A parent may need to approve. Premium opens once they do."
+      },
+      "steps_label": "Step {{n}}"
+    }
   },
   "dates": {
     "dayMonth": "{{day}} {{month}}",

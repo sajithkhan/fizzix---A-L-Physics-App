@@ -50,3 +50,17 @@ dropped for now (product owner, 2026-12-08).
   Play's real-time developer notifications (Pub/Sub): ST-52 / AD-14. Until then a renewal is
   picked up when the student opens the Premium screen and Play still holds the purchase.
 - Restore on a new phone is ST-51.
+
+## Amendment (ST-45, 2026-12-08): paying from mobile balance
+
+- The Premium screen says the plan can be paid from mobile balance or phone bill and offers a
+  3-step "How do I pay with a reload?" help: reload the SIM in this phone, choose the
+  network's billing in Google Play (Add payment method the first time), Google checks the SIM
+  by itself. Notes: the paying SIM need not be the registered number; on a dual-SIM phone it
+  must be in slot 1; a parent-managed Google account may need a parent's approval (the
+  purchase then shows as pending).
+- The networks named are public config, `app_config.payment_carriers` (Dialog, Airtel), so a
+  build for another market lists its own. The amount is the server price.
+- Failed payments map to plain reasons and keep the free plan: declined (check balance or
+  card), no connection to Google Play, a purchase already in progress; "already owned"
+  confirms the existing purchase instead of buying again.

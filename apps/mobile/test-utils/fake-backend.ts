@@ -76,6 +76,10 @@ export interface FakeBackendOptions {
   planError?: FakeError;
   /** ST-43: the monthly price my_plan returns (default 1999). */
   priceLkr?: number;
+  /** ST-44: how verify-purchase answers ('network' = no answer). Default: Premium opens. */
+  verifyErrorCode?: string;
+  /** ST-44: how play_purchase_context fails. */
+  purchaseContextError?: FakeError;
 }
 
 export interface FakeProgress {
@@ -118,6 +122,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     verifyOtp: [] as unknown[],
   };
   let completed = opts.completed ?? false;
+  let premiumNow = opts.premium ?? false;
   let notice = opts.notice === undefined ? NOTICE : opts.notice;
   const accepted = new Set(opts.accepted ?? (completed && notice ? [notice.version] : []));
   let ageBand = opts.ageBand ?? null;
@@ -287,9 +292,23 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           error: null,
         });
       }
+      if (name === 'play_purchase_context') {
+        if (opts.purchaseContextError) {
+          return Promise.resolve({ data: null, error: opts.purchaseContextError });
+        }
+        return Promise.resolve({
+          data: {
+            product_id: 'premium',
+            base_plan_id: 'monthly',
+            account_id: 'a'.repeat(64),
+            premium: premiumNow,
+          },
+          error: null,
+        });
+      }
       if (name === 'my_plan') {
         if (opts.planError) return Promise.resolve({ data: null, error: opts.planError });
-        const premium = opts.premium ?? false;
+        const premium = premiumNow;
         return Promise.resolve({
           data: {
             premium,
@@ -452,6 +471,17 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           if (opts.deleteAccountErrorCode) return fail(opts.deleteAccountErrorCode);
           completed = false;
           return Promise.resolve({ data: { ok: true }, error: null });
+        }
+        if (name === 'verify-purchase') {
+          if (opts.verifyErrorCode === 'network') {
+            return Promise.resolve({ data: null, error: { name: 'FunctionsFetchError' } });
+          }
+          if (opts.verifyErrorCode) return fail(opts.verifyErrorCode, 409);
+          premiumNow = true;
+          return Promise.resolve({
+            data: { premium: true, status: 'active', period_end: '2027-01-08T10:00:00.000Z' },
+            error: null,
+          });
         }
         if (name === 'login') {
           if (opts.loginErrorCode === 'network') {

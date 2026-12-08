@@ -34,3 +34,7 @@ jest.mock('expo-secure-store', () => {
 
 // NetInfo has no native module in Jest: a controllable stand-in (test-utils/netinfo-mock.ts).
 jest.mock('@react-native-community/netinfo', () => require('./test-utils/netinfo-mock'));
+
+// ST-44: Google Play Billing has no native module in Jest (test-utils/iap-mock.ts; tests that
+// change it call resetIap() in beforeEach).
+jest.mock('expo-iap', () => require('./test-utils/iap-mock'));

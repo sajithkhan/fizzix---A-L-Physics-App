@@ -47,6 +47,10 @@ export const ERROR_CODES = [
   'not_answered',
   'no_similar',
   'invalid_reason',
+  'invalid_purchase',
+  'purchase_pending',
+  'purchase_in_use',
+  'billing_not_configured',
   'internal',
 ] as const;
 
@@ -98,6 +102,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   not_answered: 400,
   no_similar: 404,
   invalid_reason: 400,
+  invalid_purchase: 422,
+  purchase_pending: 409,
+  purchase_in_use: 409,
+  billing_not_configured: 503,
   internal: 500,
 };
 

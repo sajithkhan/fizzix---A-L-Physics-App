@@ -489,7 +489,6 @@
     "no": "Not included",
     "price": "LKR {{price}} / month",
     "subscribe": "Subscribe",
-    "soon": "Subscriptions open soon.",
     "notNow": "Not now",
     "errors": {
       "network": "No internet connection. Check it and try again.",
@@ -500,7 +499,26 @@
     "mcqFree": "{{count}} a month per unit",
     "paperFree": "{{count}} a month, view only",
     "perMonth": "{{count}} a month",
-    "perDay": "{{count}} a day"
+    "perDay": "{{count}} a day",
+    "buy": {
+      "checking": "Connecting to Google Play…",
+      "unavailable": "Google Play billing isn't available on this phone. Update the Play Store app, or use a phone with Google Play.",
+      "note": "Paid through Google Play with a card or your mobile balance. Renews every month. Cancel any time in Google Play.",
+      "confirming": "Confirming your purchase…",
+      "confirmingShort": "Confirming…",
+      "pending": "Your payment is pending. Premium opens as soon as Google Play confirms it.",
+      "errors": {
+        "store": "Google Play couldn't finish the purchase. Try again.",
+        "network": "No internet connection. Your purchase is safe. Try again when you're online.",
+        "invalid_purchase": "We couldn't confirm this purchase. If you were charged, contact support.",
+        "purchase_in_use": "This purchase belongs to another Fizzix account. Log in with that account.",
+        "purchase_pending": "Your payment is pending. Premium opens as soon as Google Play confirms it.",
+        "billing_not_configured": "Subscriptions aren't open yet. Try again later.",
+        "rate_limited": "Too many tries. Wait a few minutes and try again.",
+        "session_expired": "Your session timed out. Log in again.",
+        "internal": "Something went wrong. Your purchase is safe. Try again."
+      }
+    }
   },
   "dates": {
     "dayMonth": "{{day}} {{month}}",

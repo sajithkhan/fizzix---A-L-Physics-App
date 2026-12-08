@@ -44,3 +44,21 @@ export function formatRupees(amount: number): string {
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+
+/** ST-44 · what the app needs to start a purchase (public.play_purchase_context). */
+export const PurchaseContext = z.object({
+  product_id: z.string().min(1),
+  base_plan_id: z.string().min(1),
+  /** sha-256 of the student id; Google Play keeps it with the purchase (ADR-0029). */
+  account_id: z.string().regex(/^[0-9a-f]{64}$/),
+  premium: z.boolean(),
+});
+export type PurchaseContext = z.infer<typeof PurchaseContext>;
+
+/** ST-44 · verify-purchase's answer, after the server has checked the purchase with Google. */
+export const VerifyPurchaseResult = z.object({
+  premium: z.boolean(),
+  status: z.enum(['active', 'grace', 'on_hold', 'cancelled', 'expired']),
+  period_end: z.string(),
+});
+export type VerifyPurchaseResult = z.infer<typeof VerifyPurchaseResult>;

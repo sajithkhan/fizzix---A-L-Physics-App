@@ -187,7 +187,11 @@ describe('ST-43 Premium from Settings', () => {
 
   it('a Premium student sees that everything is unlocked, with no price', async () => {
     await render('/premium', { premium: true });
-    expect(await screen.findByTestId('premium-active')).toHaveTextContent(en.premium.active);
+    expect(await screen.findByTestId('premium-active')).toHaveTextContent(en.premium.active, {
+      exact: false,
+    });
+    // ST-46: and when it renews (8 Jan 2027, Sri Lanka time).
+    expect(screen.getByTestId('premium-active-until')).toHaveTextContent('Renews on 8 Jan.');
     expect(screen.queryByTestId('premium-price')).toBeNull();
     expect(screen.queryByTestId('premium-subscribe')).toBeNull();
   });

@@ -13,6 +13,7 @@ import { radius, space, useTheme } from '@/theme';
 import { loadPlan, type PlanError } from './plan';
 import { SubscribeBox } from './subscribe-box';
 import { useSubscribe } from './use-subscribe';
+import { useRenewalReminder } from './use-renewal-reminder';
 
 type State =
   { status: 'loading' } | { status: 'error'; error: PlanError } | { status: 'ready'; plan: MyPlan };
@@ -60,7 +61,16 @@ export function PremiumScreen() {
   const plan = state.status === 'ready' ? state.plan : null;
   // ST-44: Google Play opens only for a student who is not Premium yet. After the server
   // confirms a purchase, the plan is loaded again from the server.
-  const buy = useSubscribe({ enabled: plan?.premium === false, onPremium: () => void load() });
+  const justBought = useRef(false);
+  const buy = useSubscribe({
+    enabled: plan?.premium === false,
+    onPremium: () => {
+      justBought.current = true;
+      void load();
+    },
+  });
+  // ST-46: right after buying, ask once to allow the "renews in 3 days" reminder.
+  useRenewalReminder(plan, justBought.current);
 
   return (
     <Screen testID="premium-screen">
@@ -115,6 +125,16 @@ export function PremiumScreen() {
               <Text style={[styles.cardTitle, { color: colors.correctText }]}>
                 {t('premium.active')}
               </Text>
+              {plan.subscription ? (
+                <Text
+                  testID="premium-active-until"
+                  style={[styles.body, { color: colors.correctText }]}
+                >
+                  {t(plan.subscription.renews ? 'premium.activeRenews' : 'premium.activeUntil', {
+                    date: dayLabel(t, new Date(plan.subscription.period_end)),
+                  })}
+                </Text>
+              ) : null}
             </View>
           ) : reason ? (
             <View

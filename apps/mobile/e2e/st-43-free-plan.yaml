@@ -22,6 +22,10 @@ tags:
     visible:
       id: settings-premium
     timeout: 20000
+# ST-46: Settings shows the plan.
+- assertVisible:
+    id: plan-name
+    text: 'Free plan'
 - tapOn:
     id: settings-premium
 - extendedWaitUntil:

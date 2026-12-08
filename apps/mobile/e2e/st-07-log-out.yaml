@@ -22,6 +22,10 @@ tags:
     timeout: 20000
 - assertVisible: 'Nimal Fernando'
 - assertVisible: '\+94 77 000 0007'
+# The plan card (ST-46) sits above the rows: scroll to the logout row.
+- scrollUntilVisible:
+    element:
+      id: settings-logout
 - assertVisible: '.*Log back in anytime with your number and password.*'
 
 # AC1: tapping logout asks first, with the reminder. "Cancel" keeps me signed in.

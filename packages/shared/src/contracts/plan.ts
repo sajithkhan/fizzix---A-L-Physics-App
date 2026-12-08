@@ -9,8 +9,20 @@ import { z } from 'zod';
 const Limit = z.number().int().nonnegative().nullable();
 const Count = z.number().int().nonnegative();
 
+/** ST-46 · the subscription that gives Premium now (none for a free student). */
+export const PlanSubscription = z.object({
+  status: z.enum(['active', 'grace', 'cancelled']),
+  source: z.enum(['play', 'payhere', 'agent', 'manual']),
+  /** Paid until; Premium stays to this moment even after cancelling. */
+  period_end: z.string(),
+  /** Google Play renews it on period_end (false once cancelled, or not bought through Play). */
+  renews: z.boolean(),
+});
+export type PlanSubscription = z.infer<typeof PlanSubscription>;
+
 export const MyPlan = z.object({
   premium: z.boolean(),
+  subscription: PlanSubscription.nullable().default(null),
   /** Free: MCQs a month in each unit. null = unlimited (Premium). */
   mcq_per_unit: Limit,
   /** Free: model papers a month. null = unlimited. */

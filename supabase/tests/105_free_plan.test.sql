@@ -138,7 +138,7 @@ select is(
   '{"premium": false, "mcq_per_unit": 5, "model_paper_limit": 1, "model_paper_save": false,
     "photo_limit": 1, "photo_period": "month",
     "free": {"mcq_per_unit": 5, "model_paper": 1, "photo": 1},
-    "premium_photo": 5, "price_monthly_lkr": 1999, "unit": null}'::jsonb,
+    "premium_photo": 5, "price_monthly_lkr": 1999, "unit": null, "subscription": null}'::jsonb,
   'free student: limits, view-only model papers, price'
 );
 select is(
@@ -166,7 +166,7 @@ select throws_ok(
 
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-3333-3333-333333333333"}', true);
 select is(
-  public.my_plan() - 'resets_at' - 'free' - 'premium_photo' - 'price_monthly_lkr' - 'unit',
+  public.my_plan() - 'resets_at' - 'free' - 'premium_photo' - 'price_monthly_lkr' - 'unit' - 'subscription',
   '{"premium": true, "mcq_per_unit": null, "model_paper_limit": null,
     "model_paper_save": true, "photo_limit": 5, "photo_period": "day"}'::jsonb,
   'Premium: unlimited MCQs and model papers, download and share, 5 photos a day'

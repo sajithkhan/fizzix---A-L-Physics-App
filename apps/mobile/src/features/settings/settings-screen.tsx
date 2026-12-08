@@ -13,10 +13,11 @@ import { analytics } from '@/lib/analytics';
 import { signOut } from '@/lib/session';
 import { radius, space, useTheme } from '@/theme';
 import { loadMyProfile, type MyProfile } from './profile';
+import { PlanCard } from '@/features/premium/plan-card';
 
 /**
  * Screen 9 · Settings. ST-07: profile card and logout (with a confirm step). ST-56: change
- * password. ST-57: delete account. ST-43: Premium (plans and price). The other rows (theme, language) come later.
+ * password. ST-57: delete account. ST-46: the plan card (Free/Premium, renewal, Manage or cancel). The other rows (theme, language) come later.
  */
 export function SettingsScreen() {
   useTabBack();
@@ -107,21 +108,15 @@ export function SettingsScreen() {
         <ErrorMessage testID="settings-logout-error" message={t('settings.logoutFailed')} />
       ) : null}
 
+      {/* ST-46: Free or Premium, the renewal date, and Manage or cancel in Google Play. */}
+      <PlanCard />
+
       <View
         style={[
           styles.card,
           { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
         ]}
       >
-        <Pressable
-          testID="settings-premium"
-          accessibilityRole="button"
-          onPress={() => router.push('/premium')}
-          style={[styles.row, styles.rowLine, { borderBottomColor: colors.surfaceBorder }]}
-        >
-          <Text style={[styles.rowTitle, { color: colors.primary }]}>{t('settings.premium')}</Text>
-          <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
-        </Pressable>
         <Pressable
           testID="settings-change-password"
           accessibilityRole="button"

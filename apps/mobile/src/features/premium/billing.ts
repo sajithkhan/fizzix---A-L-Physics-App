@@ -1,4 +1,7 @@
+import { Linking } from 'react-native';
+import Constants from 'expo-constants';
 import {
+  deepLinkToSubscriptions,
   endConnection,
   fetchProducts,
   getAvailablePurchases,
@@ -130,5 +133,33 @@ export async function heldPurchases(productId: string): Promise<StorePurchase[]>
       .filter((p): p is StorePurchase => p !== null && p.productId === productId);
   } catch {
     return [];
+  }
+}
+
+/** This build's package (staging builds have their own). */
+function packageName(): string | undefined {
+  return Constants.expoConfig?.android?.package ?? undefined;
+}
+
+/**
+ * ST-46 · opens Google Play's page for this subscription, where the student cancels or fixes
+ * payment. Cancelling happens only in Google Play (Play's policy); the app never cancels.
+ */
+export async function openPlaySubscriptions(productId: string | null): Promise<boolean> {
+  const pkg = packageName();
+  try {
+    await deepLinkToSubscriptions({ skuAndroid: productId, packageNameAndroid: pkg ?? null });
+    return true;
+  } catch {
+    const query =
+      pkg && productId
+        ? `?sku=${encodeURIComponent(productId)}&package=${encodeURIComponent(pkg)}`
+        : '';
+    try {
+      await Linking.openURL(`https://play.google.com/store/account/subscriptions${query}`);
+      return true;
+    } catch {
+      return false;
+    }
   }
 }

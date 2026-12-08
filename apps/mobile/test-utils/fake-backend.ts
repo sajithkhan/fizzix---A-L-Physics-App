@@ -76,6 +76,10 @@ export interface FakeBackendOptions {
   planError?: FakeError;
   /** ST-43: the monthly price my_plan returns (default 1999). */
   priceLkr?: number;
+  /** ST-46: the Premium subscription my_plan returns (default: active Play, renews 8 Jan 2027). */
+  subscription?: { status: string; source: string; period_end: string; renews: boolean };
+  /** ST-46: after verify-purchase, the subscription is this (e.g. cancelled in Play). */
+  verifiedSubscription?: { status: string; source: string; period_end: string; renews: boolean };
   /** ST-44: how verify-purchase answers ('network' = no answer). Default: Premium opens. */
   verifyErrorCode?: string;
   /** ST-44: how play_purchase_context fails. */
@@ -123,6 +127,13 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
   };
   let completed = opts.completed ?? false;
   let premiumNow = opts.premium ?? false;
+  let subscriptionNow = opts.subscription ?? {
+    status: 'active',
+    source: 'play',
+    // 8 Jan 2027, 15:30 Sri Lanka time.
+    period_end: '2027-01-08T10:00:00+00:00',
+    renews: true,
+  };
   let notice = opts.notice === undefined ? NOTICE : opts.notice;
   const accepted = new Set(opts.accepted ?? (completed && notice ? [notice.version] : []));
   let ageBand = opts.ageBand ?? null;
@@ -312,6 +323,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         return Promise.resolve({
           data: {
             premium,
+            subscription: premium ? subscriptionNow : null,
             mcq_per_unit: premium ? null : 5,
             model_paper_limit: premium ? null : 1,
             model_paper_save: premium,
@@ -478,6 +490,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           }
           if (opts.verifyErrorCode) return fail(opts.verifyErrorCode, 409);
           premiumNow = true;
+          if (opts.verifiedSubscription) subscriptionNow = opts.verifiedSubscription;
           return Promise.resolve({
             data: { premium: true, status: 'active', period_end: '2027-01-08T10:00:00.000Z' },
             error: null,

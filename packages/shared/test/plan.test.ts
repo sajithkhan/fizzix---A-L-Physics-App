@@ -38,6 +38,22 @@ describe('ST-43 plan contract (monthly free plan)', () => {
     expect([premium.mcq_per_unit, premium.photo_period]).toEqual([null, 'day']);
   });
 
+  it('ST-46: reads the subscription that gives Premium', () => {
+    const subscription = {
+      status: 'cancelled',
+      source: 'play',
+      period_end: '2027-01-08T10:00:00+00:00',
+      renews: false,
+    };
+    expect(MyPlan.parse({ ...free, premium: true, subscription }).subscription).toEqual(
+      subscription,
+    );
+    expect(MyPlan.parse(free).subscription).toBeNull();
+    expect(
+      MyPlan.safeParse({ ...free, subscription: { ...subscription, status: 'expired' } }).success,
+    ).toBe(false);
+  });
+
   it('refuses a broken price or period', () => {
     expect(MyPlan.safeParse({ ...free, price_monthly_lkr: 0 }).success).toBe(false);
     expect(MyPlan.safeParse({ ...free, photo_period: 'week' }).success).toBe(false);

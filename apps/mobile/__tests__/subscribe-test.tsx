@@ -62,7 +62,9 @@ describe('ST-44 subscribe: monthly plan through Google Play', () => {
     const { calls } = await open();
     await waitFor(() => expect(screen.getByTestId('premium-subscribe')).toBeEnabled());
     await fireEvent.press(screen.getByTestId('premium-subscribe'));
-    expect(await screen.findByTestId('premium-active')).toHaveTextContent(en.premium.active);
+    expect(await screen.findByTestId('premium-active')).toHaveTextContent(en.premium.active, {
+      exact: false,
+    });
     expect(verifyCalls(calls)).toEqual([
       ['verify-purchase', { purchase_token: PURCHASE_TOKEN, product_id: 'premium' }],
     ]);

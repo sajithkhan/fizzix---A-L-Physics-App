@@ -94,3 +94,4 @@ export const purchaseErrorListener = jest.fn((l: Listener<unknown>) => {
   iap.errorListeners.add(l);
   return { remove: () => iap.errorListeners.delete(l) };
 });
+export const deepLinkToSubscriptions = jest.fn(async () => undefined);

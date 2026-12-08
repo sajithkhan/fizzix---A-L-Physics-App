@@ -265,8 +265,7 @@
     "confirmCancel": "Cancel",
     "logoutFailed": "Couldn't log out without internet. Check your connection and try again.",
     "changePassword": "Change password",
-    "deleteAccount": "Delete account",
-    "premium": "Premium plans"
+    "deleteAccount": "Delete account"
   },
   "changePassword": {
     "title": "Change password",
@@ -518,7 +517,9 @@
         "session_expired": "Your session timed out. Log in again.",
         "internal": "Something went wrong. Your purchase is safe. Try again."
       }
-    }
+    },
+    "activeRenews": "Renews on {{date}}.",
+    "activeUntil": "Premium until {{date}}."
   },
   "dates": {
     "dayMonth": "{{day}} {{month}}",
@@ -535,6 +536,25 @@
       "9": "Oct",
       "10": "Nov",
       "11": "Dec"
+    }
+  },
+  "plan": {
+    "label": "Your plan",
+    "free": "Free plan",
+    "freeDetail": "{{mcq}} questions a month in each unit, {{paper}} model paper (view only) and {{photo}} photo question a month.",
+    "getPremium": "Get Premium",
+    "premium": "Premium",
+    "renews": "Renews on {{date}} for LKR {{price}}. Cancel any time in Google Play.",
+    "cancelled": "Cancelled. You keep Premium until {{date}} and won't be charged again.",
+    "grace": "Google Play couldn't take the payment. Fix it by {{date}} to keep Premium.",
+    "until": "Premium until {{date}}.",
+    "manage": "Manage or cancel",
+    "resubscribe": "Subscribe again in Google Play",
+    "fixPayment": "Fix payment in Google Play",
+    "error": "Couldn't load your plan.",
+    "reminder": {
+      "title": "Premium renews in 3 days",
+      "body": "LKR {{price}} will be charged on {{date}}. Cancel any time in Google Play."
     }
   }
 }

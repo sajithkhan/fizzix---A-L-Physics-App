@@ -83,11 +83,10 @@ describe('ST-43 AC1: reaching a limit opens Premium, explaining what I get', () 
     );
   });
 
-  it('shows the monthly price, LKR 1,999; Subscribe waits for payments (ST-44)', async () => {
+  it('shows the monthly price, LKR 1,999, with Subscribe (ST-44)', async () => {
     await hitLimit();
     expect(await screen.findByTestId('premium-price')).toHaveTextContent('LKR 1,999 / month');
-    expect(screen.getByTestId('premium-subscribe')).toBeDisabled();
-    expect(screen.getByTestId('premium-soon')).toHaveTextContent(en.premium.soon);
+    await waitFor(() => expect(screen.getByTestId('premium-subscribe')).toBeEnabled());
   });
 
   it('the price comes from the server, not the app', async () => {

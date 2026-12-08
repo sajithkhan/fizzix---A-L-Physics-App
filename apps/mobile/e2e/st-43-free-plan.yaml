@@ -49,7 +49,10 @@ tags:
 - assertVisible:
     id: premium-price
     text: 'LKR 1,999 / month'
-- assertVisible: 'Subscriptions open soon.'
+# ST-44: Subscribe is there. The CI emulator has no Google Play, so it says billing is not
+# available; buying is tested in Jest and on a phone through Play's internal testing.
+- assertVisible:
+    id: premium-subscribe
 
 # Not now: back to Settings.
 - scrollUntilVisible:

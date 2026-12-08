@@ -466,5 +466,9 @@ verify_jwt = true
 verify_jwt = true
 
 # ST-57 delete account: signed in (ADR-0014).
+# ST-44 verify a Google Play purchase: signed in (ADR-0029).
+[functions.verify-purchase]
+verify_jwt = true
+
 [functions.delete-account]
 verify_jwt = true

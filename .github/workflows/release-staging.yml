@@ -89,6 +89,25 @@ jobs:
           PEPPER: ${{ secrets.STAGING_PASSWORD_PEPPER }}
         run: supabase secrets set --project-ref "$PROJECT_REF" "PASSWORD_PEPPER=$PEPPER"
 
+      # ST-44 (ADR-0029): Google Play purchase checks. Optional until the Play Console is set
+      # up; without them verify-purchase answers billing_not_configured and records nothing.
+      - name: Set Google Play secrets (when configured)
+        env:
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          # The package of the build installed from Play (internal testing), not the side-loaded
+          # staging APK, which Play cannot sell to.
+          PLAY_PACKAGE: ${{ vars.PLAY_PACKAGE_NAME || 'lk.fizzix.app' }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT" ]; then
+            printf '%s' "$PLAY_SERVICE_ACCOUNT" > "$RUNNER_TEMP/play.json"
+            supabase secrets set --project-ref "$PROJECT_REF" \
+              "GOOGLE_PLAY_SERVICE_ACCOUNT=$(cat "$RUNNER_TEMP/play.json")" \
+              "PLAY_PACKAGE_NAME=$PLAY_PACKAGE"
+            rm -f "$RUNNER_TEMP/play.json"
+          else
+            echo "GOOGLE_PLAY_SERVICE_ACCOUNT not set: subscriptions stay closed on staging."
+          fi
+
       - name: Deploy Edge Functions
         run: supabase functions deploy --project-ref "$PROJECT_REF"
 

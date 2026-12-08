@@ -31,6 +31,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    // ST-44: Google Play Billing (ADR-0029). The library adds the BILLING permission.
+    'expo-iap',
     [
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 96, backgroundColor: brand.colors.primary },

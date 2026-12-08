@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { formatRupees, toPlanLimit, type MyPlan } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
-import { PrimaryButton } from '@/components/primary-button';
 import { TextButton } from '@/components/text-button';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
@@ -12,6 +11,8 @@ import { analytics } from '@/lib/analytics';
 import { dayLabel } from '@/lib/reset-date';
 import { radius, space, useTheme } from '@/theme';
 import { loadPlan, type PlanError } from './plan';
+import { SubscribeBox } from './subscribe-box';
+import { useSubscribe } from './use-subscribe';
 
 type State =
   { status: 'loading' } | { status: 'error'; error: PlanError } | { status: 'ready'; plan: MyPlan };
@@ -21,8 +22,9 @@ type State =
  * questions the `unit`), or from Settings. Says which allowance ran out and when it comes
  * back (the 1st of next month, Sri Lanka time), compares Free with Premium and shows the
  * monthly price. Every number comes
- * from the server (public.my_plan). Closing (✕ or "Not now") returns to where the student was. Paying arrives
- * with ST-44, so Subscribe is shown but not active yet.
+ * from the server (public.my_plan). Closing (✕ or "Not now") returns to where the student was.
+ * ST-44: Subscribe buys the monthly plan with Google Play; Premium opens after the server
+ * has confirmed the purchase with Google.
  */
 export function PremiumScreen() {
   const { t } = useTranslation();
@@ -56,6 +58,9 @@ export function PremiumScreen() {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
   const plan = state.status === 'ready' ? state.plan : null;
+  // ST-44: Google Play opens only for a student who is not Premium yet. After the server
+  // confirms a purchase, the plan is loaded again from the server.
+  const buy = useSubscribe({ enabled: plan?.premium === false, onPremium: () => void load() });
 
   return (
     <Screen testID="premium-screen">
@@ -187,20 +192,12 @@ export function PremiumScreen() {
           </View>
 
           {plan.premium ? null : (
-            <>
-              <Text testID="premium-price" style={[styles.price, { color: colors.text }]}>
-                {t('premium.price', { price: formatRupees(plan.price_monthly_lkr) })}
-              </Text>
-              <PrimaryButton
-                testID="premium-subscribe"
-                label={t('premium.subscribe')}
-                disabled
-                onPress={() => undefined}
-              />
-              <Text testID="premium-soon" style={[styles.note, { color: colors.textMuted }]}>
-                {t('premium.soon')}
-              </Text>
-            </>
+            <SubscribeBox
+              price={formatRupees(plan.price_monthly_lkr)}
+              state={buy.state}
+              onSubscribe={() => void buy.subscribe()}
+              onRetry={buy.retry}
+            />
           )}
         </>
       ) : null}
@@ -258,7 +255,5 @@ const styles = StyleSheet.create({
   feature: { flex: 1.3, fontSize: 14, fontWeight: '600' },
   cell: { flex: 1, fontSize: 13, lineHeight: 18 },
   premiumCell: { fontWeight: '700' },
-  price: { fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  note: { fontSize: 13, textAlign: 'center' },
   footer: { alignItems: 'center', paddingTop: space.sm },
 });

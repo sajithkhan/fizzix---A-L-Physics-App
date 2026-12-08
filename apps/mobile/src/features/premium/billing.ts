@@ -30,7 +30,8 @@ export type StorePurchase = {
   state: 'purchased' | 'pending' | 'unknown';
 };
 
-export type StoreError = 'cancelled' | 'pending' | 'unavailable' | 'already_owned' | 'store';
+export type StoreError =
+  'cancelled' | 'pending' | 'unavailable' | 'already_owned' | 'busy' | 'network' | 'store';
 
 /** Connects to Google Play. false when billing is not available on this phone. */
 export async function connectBilling(): Promise<boolean> {
@@ -101,6 +102,12 @@ export function toStoreError(error: { code?: unknown }): StoreError {
       return 'pending';
     case 'already-owned':
       return 'already_owned';
+    case 'purchase-in-progress':
+      return 'busy';
+    case 'network-error':
+    case 'service-timeout':
+    case 'service-disconnected':
+      return 'network';
     case 'billing-unavailable':
     case 'iap-not-available':
     case 'feature-not-supported':

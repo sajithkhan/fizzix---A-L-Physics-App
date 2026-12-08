@@ -14,7 +14,8 @@ import {
 import { loadPurchaseContext, verifyPurchase, type VerifyError } from './subscribe';
 import type { PurchaseContext } from '@fizzix/shared';
 
-export type BuyError = VerifyError | 'store';
+/** What the Premium screen can say (premium.buy.errors.*). Every one keeps the free plan. */
+export type BuyError = VerifyError | 'store' | 'store_network' | 'store_busy';
 
 export type BuyState =
   | { status: 'checking' }
@@ -79,9 +80,20 @@ export function useSubscribe(opts: { enabled: boolean; onPremium(): void }) {
       if (e === 'cancelled') setState({ status: 'ready' });
       else if (e === 'pending') setState({ status: 'pending' });
       else if (e === 'unavailable') setState({ status: 'unavailable' });
-      else {
-        analytics.track('purchase_failed', { code: e });
-        setState({ status: 'error', error: 'store' });
+      else if (e === 'already_owned') {
+        // Bought already (e.g. on another try): confirm that purchase instead of a new one.
+        const ctx = context.current;
+        if (!ctx) return;
+        void heldPurchases(ctx.product_id).then((held) => {
+          const owned = held.find((p) => p.state === 'purchased') ?? held[0];
+          if (owned) void confirm(owned);
+          else setState({ status: 'error', error: 'store' });
+        });
+      } else {
+        const error: BuyError =
+          e === 'network' ? 'store_network' : e === 'busy' ? 'store_busy' : 'store';
+        analytics.track('purchase_failed', { code: error });
+        setState({ status: 'error', error });
       }
     });
 

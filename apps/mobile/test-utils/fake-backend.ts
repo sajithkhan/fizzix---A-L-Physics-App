@@ -76,6 +76,8 @@ export interface FakeBackendOptions {
   planError?: FakeError;
   /** ST-43: the monthly price my_plan returns (default 1999). */
   priceLkr?: number;
+  /** ST-45: mobile networks in app_config.payment_carriers (null = not set). */
+  carriers?: string[] | null;
   /** ST-46: the Premium subscription my_plan returns (default: active Play, renews 8 Jan 2027). */
   subscription?: { status: string; source: string; period_end: string; renews: boolean };
   /** ST-46: after verify-purchase, the subscription is this (e.g. cancelled in Play). */
@@ -174,6 +176,12 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         if (table === 'app_config' && key === 'exam_years') {
           return Promise.resolve({
             data: { value: opts.examYears ?? [2026, 2027, 2028] },
+            error: null,
+          });
+        }
+        if (table === 'app_config' && key === 'payment_carriers') {
+          return Promise.resolve({
+            data: opts.carriers === null ? null : { value: opts.carriers ?? ['Dialog', 'Airtel'] },
             error: null,
           });
         }

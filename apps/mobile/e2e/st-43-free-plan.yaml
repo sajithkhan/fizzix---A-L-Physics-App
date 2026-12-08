@@ -58,6 +58,21 @@ tags:
 - assertVisible:
     id: premium-subscribe
 
+# ST-45: pay from mobile balance, with the 3-step reload help.
+- scrollUntilVisible:
+    element:
+      id: pay-help-toggle
+- assertVisible:
+    id: pay-help-no-card
+    text: 'No card\? Pay with your mobile balance or phone bill \(Dialog, Airtel\)\.'
+- tapOn:
+    id: pay-help-toggle
+- scrollUntilVisible:
+    element:
+      id: pay-help-note-parent
+- assertVisible: '.*Reload LKR 1,999 or more on the SIM in this phone.*'
+- assertVisible: ".*It doesn't have to be the number you registered with.*"
+
 # Not now: back to Settings.
 - scrollUntilVisible:
     element:

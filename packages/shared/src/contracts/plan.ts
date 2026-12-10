@@ -9,9 +9,12 @@ import { z } from 'zod';
 const Limit = z.number().int().nonnegative().nullable();
 const Count = z.number().int().nonnegative();
 
-/** ST-46 · the subscription that gives Premium now (none for a free student). */
+/**
+ * ST-46 · the subscription that gives Premium now (none for a free student). ST-52: or one on
+ * hold (renewal still failing after the grace period: free plan until it is paid).
+ */
 export const PlanSubscription = z.object({
-  status: z.enum(['active', 'grace', 'cancelled']),
+  status: z.enum(['active', 'grace', 'cancelled', 'on_hold']),
   source: z.enum(['play', 'payhere', 'agent', 'manual']),
   /** Paid until; Premium stays to this moment even after cancelling. */
   period_end: z.string(),

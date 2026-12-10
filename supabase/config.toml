@@ -470,5 +470,10 @@ verify_jwt = true
 [functions.verify-purchase]
 verify_jwt = true
 
+# ST-52 Google Play notifications via Pub/Sub push: the caller is Google, checked by its
+# OIDC token in the function (ADR-0032).
+[functions.play-notifications]
+verify_jwt = false
+
 [functions.delete-account]
 verify_jwt = true

@@ -36,6 +36,8 @@ export const PlaySubscription = z.object({
   subscriptionState: z.string(),
   acknowledgementState: z.string().optional(),
   latestOrderId: z.string().optional(),
+  /** ST-52: the earlier token this one replaces (resubscribe, plan change). */
+  linkedPurchaseToken: z.string().optional(),
   testPurchase: z.object({}).passthrough().optional(),
   externalAccountIdentifiers: z
     .object({ obfuscatedExternalAccountId: z.string().optional() })
@@ -54,6 +56,31 @@ export const PlaySubscription = z.object({
     .default([]),
 });
 export type PlaySubscription = z.infer<typeof PlaySubscription>;
+
+/** Our subscription states (public.subscription_status). */
+export const SubscriptionStatus = z.enum(['active', 'grace', 'on_hold', 'cancelled', 'expired']);
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatus>;
+
+/** Google's subscription state → ours. 'pending': not paid yet. null: nothing to record. */
+export function toStatus(state: string): SubscriptionStatus | 'pending' | null {
+  switch (state) {
+    case 'SUBSCRIPTION_STATE_ACTIVE':
+      return 'active';
+    case 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD':
+      return 'grace';
+    case 'SUBSCRIPTION_STATE_CANCELED':
+      return 'cancelled';
+    case 'SUBSCRIPTION_STATE_ON_HOLD':
+    case 'SUBSCRIPTION_STATE_PAUSED':
+      return 'on_hold';
+    case 'SUBSCRIPTION_STATE_EXPIRED':
+      return 'expired';
+    case 'SUBSCRIPTION_STATE_PENDING':
+      return 'pending';
+    default:
+      return null;
+  }
+}
 
 export interface PlayClient {
   /** The purchase, or null when Google does not know this token for our app. */

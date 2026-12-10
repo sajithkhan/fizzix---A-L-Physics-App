@@ -166,6 +166,36 @@ Deno.test('public functions need no token and see the client IP', async () => {
   assertEquals(r.body, { doubled: 4, ip: '203.0.113.7' });
 });
 
+Deno.test('ST-52: a service caller is checked before its body is read', async () => {
+  let read = false;
+  const spec = {
+    ...publicSpec,
+    verifyCaller: (req: Request) =>
+      Promise.resolve(req.headers.get('authorization') === 'Bearer google'),
+    work: (ctx: unknown, input: { n: number }) => {
+      read = true;
+      return publicSpec.work(ctx as { clientIp: string }, input);
+    },
+  };
+  const denied = await callPublic(
+    new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ n: 2 }) }),
+    spec,
+  );
+  assertEquals(
+    [denied.status, denied.body, read],
+    [401, { error: { code: 'not_authenticated' } }, false],
+  );
+  const allowed = await callPublic(
+    new Request('http://localhost/x', {
+      method: 'POST',
+      headers: { authorization: 'Bearer google' },
+      body: JSON.stringify({ n: 2 }),
+    }),
+    spec,
+  );
+  assertEquals(allowed.status, 200);
+});
+
 Deno.test('public functions still validate input and output strictly', async () => {
   assertEquals((await callPublic(post({ n: 1, extra: true }, null))).status, 400);
   assertEquals((await callPublic(post('{bad', null))).status, 400);

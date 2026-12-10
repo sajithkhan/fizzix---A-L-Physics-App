@@ -18,6 +18,7 @@ import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { AddUnitSheet } from './add-unit-sheet';
 import { TodayCard } from './today-card';
+import { RenewalBanner } from '@/features/premium/renewal-banner';
 import {
   addTarget,
   loadMyTargets,
@@ -234,6 +235,9 @@ export function HomeScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {/* ST-52: a failed renewal payment (grace period or Premium paused). */}
+      <RenewalBanner />
 
       <View style={styles.section}>
         <View style={styles.sectionHeader}>

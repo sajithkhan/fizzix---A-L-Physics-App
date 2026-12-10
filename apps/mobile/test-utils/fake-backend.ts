@@ -331,7 +331,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         return Promise.resolve({
           data: {
             premium,
-            subscription: premium ? subscriptionNow : null,
+            subscription: premium || subscriptionNow.status === 'on_hold' ? subscriptionNow : null,
             mcq_per_unit: premium ? null : 5,
             model_paper_limit: premium ? null : 1,
             model_paper_save: premium,

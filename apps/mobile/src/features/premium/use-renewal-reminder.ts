@@ -5,7 +5,7 @@ import { dayLabel } from '@/lib/reset-date';
 import { syncRenewalReminder } from './reminder';
 
 /**
- * ST-46 · keeps the "renews in 3 days" reminder in step with the plan the server returned:
+ * ST-46 / ST-52 · keeps the "renews in 3 days" and "renews tomorrow" reminders in step with the plan the server returned:
  * scheduled for a renewing Play subscription, removed after cancelling. Asks for permission
  * only right after a purchase (`ask`), never on its own.
  */
@@ -20,15 +20,15 @@ export function useRenewalReminder(plan: MyPlan | null, ask = false) {
     if (!plan) return;
     void syncRenewalReminder(
       plan.premium ? sub : null,
-      {
-        title: t('plan.reminder.title'),
+      (days) => ({
+        title: t(days === 1 ? 'plan.reminder.titleTomorrow' : 'plan.reminder.title'),
         body: sub
           ? t('plan.reminder.body', {
               price: formatRupees(plan.price_monthly_lkr),
               date: dayLabel(t, new Date(sub.period_end)),
             })
           : '',
-      },
+      }),
       { askPermission: ask },
     );
     // Re-sync only when what the reminder depends on changes.

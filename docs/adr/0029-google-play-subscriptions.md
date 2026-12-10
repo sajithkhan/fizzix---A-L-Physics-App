@@ -49,7 +49,7 @@ dropped for now (product owner, 2026-12-08).
 - Renewals, cancellations and refunds after the first purchase reach the server through
   Play's real-time developer notifications (Pub/Sub): ST-52 / AD-14. Until then a renewal is
   picked up when the student opens the Premium screen and Play still holds the purchase.
-- Restore on a new phone is ST-51.
+- Restore on a new phone is ST-51 (ADR-0031).
 
 ## Amendment (ST-45, 2026-12-08): paying from mobile balance
 

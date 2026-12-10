@@ -103,10 +103,11 @@ export function verifyPurchaseSpec(
       }
 
       // Bound to this student when bought (obfuscatedAccountId = sha-256 of the user id).
+      // ST-51: bought by another Fizzix account on this Google account → say so plainly.
       const accountId = await deps.sha256Hex(ctx.user.id);
-      if (sub.externalAccountIdentifiers?.obfuscatedExternalAccountId !== accountId) {
-        throw new AppError('invalid_purchase');
-      }
+      const boughtBy = sub.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+      if (!boughtBy) throw new AppError('invalid_purchase');
+      if (boughtBy !== accountId) throw new AppError('purchase_other_account');
 
       const status = toStatus(sub.subscriptionState);
       if (status === 'pending') throw new AppError('purchase_pending');

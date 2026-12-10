@@ -148,7 +148,7 @@ Deno.test('a token Google does not know: invalid_purchase, nothing recorded', as
   assertEquals(calls.record, []);
 });
 
-Deno.test("another account's purchase cannot open Premium here", async () => {
+Deno.test("another account's purchase cannot open Premium here (ST-51: says so)", async () => {
   const { deps, calls } = fake(
     await subscription({
       externalAccountIdentifiers: {
@@ -157,7 +157,7 @@ Deno.test("another account's purchase cannot open Premium here", async () => {
     }),
   );
   const res = await call(deps, BODY);
-  assertEquals(res.body, { error: { code: 'invalid_purchase' } });
+  assertEquals([res.status, res.body], [409, { error: { code: 'purchase_other_account' } }]);
   assertEquals([calls.record, calls.ack], [[], []]);
 });
 

@@ -30,6 +30,7 @@ export type VerifyError =
   | 'purchase_pending'
   | 'invalid_purchase'
   | 'purchase_in_use'
+  | 'purchase_other_account'
   | 'billing_not_configured'
   | 'rate_limited'
   | 'session_expired'
@@ -50,6 +51,7 @@ export async function verifyPurchase(
       case 'purchase_pending':
       case 'invalid_purchase':
       case 'purchase_in_use':
+      case 'purchase_other_account':
       case 'billing_not_configured':
       case 'rate_limited':
       case 'network':

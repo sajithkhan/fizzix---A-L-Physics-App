@@ -13,6 +13,7 @@ import { radius, space, useTheme } from '@/theme';
 import { loadPlan, type PlanError } from './plan';
 import { SubscribeBox } from './subscribe-box';
 import { PayHelp } from './pay-help';
+import { RestoreButton } from './restore-button';
 import { loadPaymentCarriers } from './subscribe';
 import { useSubscribe } from './use-subscribe';
 import { useRenewalReminder } from './use-renewal-reminder';
@@ -227,6 +228,8 @@ export function PremiumScreen() {
               />
               {/* ST-45: pay from mobile balance, with a 3-step reload help. */}
               <PayHelp carriers={carriers} amount={formatRupees(plan.price_monthly_lkr)} />
+              {/* ST-51: bought before (e.g. on another phone) but Premium not showing. */}
+              <RestoreButton testID="premium-restore" onRestored={() => void load()} />
             </>
           )}
         </>

@@ -517,7 +517,8 @@
         "session_expired": "Your session timed out. Log in again.",
         "internal": "Something went wrong. Your purchase is safe. Try again.",
         "store_network": "Couldn't reach Google Play. Check your internet and try again. You're still on the free plan.",
-        "store_busy": "A purchase is already in progress. Finish it in Google Play, then try again."
+        "store_busy": "A purchase is already in progress. Finish it in Google Play, then try again.",
+        "purchase_other_account": "This purchase was made with another Fizzix account. Log in with that account to use it."
       }
     },
     "activeRenews": "Renews on {{date}}.",
@@ -574,6 +575,19 @@
     "reminder": {
       "title": "Premium renews in 3 days",
       "body": "LKR {{price}} will be charged on {{date}}. Cancel any time in Google Play."
+    }
+  },
+  "restore": {
+    "button": "Restore purchase",
+    "busy": "Checking with Google Play…",
+    "result": {
+      "restored": "Premium is active on this account.",
+      "none": "No Premium purchase found. In the Play Store, use the Google account you bought it with, then try again.",
+      "pending": "Your payment is still pending. Premium opens as soon as Google Play confirms it.",
+      "other_account": "This purchase was made with another Fizzix account. Log in with that account to use it.",
+      "unavailable": "Google Play isn't available on this phone.",
+      "network": "No internet connection. Try again when you're online.",
+      "error": "Couldn't restore right now. Try again."
     }
   }
 }

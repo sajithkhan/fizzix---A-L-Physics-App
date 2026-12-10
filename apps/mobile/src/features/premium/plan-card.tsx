@@ -11,7 +11,8 @@ import { dayLabel } from '@/lib/reset-date';
 import { radius, space, useTheme } from '@/theme';
 import { openPlaySubscriptions } from './billing';
 import { loadPlan } from './plan';
-import { refreshFromPlay } from './refresh';
+import { restorePurchases } from './restore';
+import { RestoreButton } from './restore-button';
 import { loadPurchaseContext } from './subscribe';
 import { useRenewalReminder } from './use-renewal-reminder';
 
@@ -40,7 +41,7 @@ export function PlanCard() {
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active' || !awayInPlay.current) return;
       awayInPlay.current = false;
-      void refreshFromPlay().then(load);
+      void restorePurchases().then(load);
     });
     return () => sub.remove();
   }, [load]);
@@ -96,6 +97,8 @@ export function PlanCard() {
           label={t('plan.getPremium')}
           onPress={() => router.push('/premium')}
         />
+        {/* ST-51: Premium bought on another phone and not showing here. */}
+        <RestoreButton testID="plan-restore" onRestored={() => void load()} />
       </View>
     );
   }

@@ -50,6 +50,7 @@ export const ERROR_CODES = [
   'invalid_purchase',
   'purchase_pending',
   'purchase_in_use',
+  'purchase_other_account',
   'billing_not_configured',
   'internal',
 ] as const;
@@ -105,6 +106,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   invalid_purchase: 422,
   purchase_pending: 409,
   purchase_in_use: 409,
+  purchase_other_account: 409,
   billing_not_configured: 503,
   internal: 500,
 };

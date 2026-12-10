@@ -220,6 +220,11 @@ export interface PublicFunctionSpec<In extends z.ZodTypeAny, Out extends z.ZodTy
   name: string;
   input: In;
   output: Out;
+  /**
+   * For callers that are services, not students (ST-52: Google Pub/Sub). Checks the request's
+   * own credential before the body is read; false → not_authenticated.
+   */
+  verifyCaller?(req: Request): Promise<boolean>;
   work(ctx: PublicContext, input: z.output<In>): Promise<z.input<Out>>;
 }
 
@@ -256,6 +261,7 @@ export function createPublicHandler<In extends z.ZodTypeAny, Out extends z.ZodTy
 
     try {
       if (req.method !== 'POST') return fail('invalid_input');
+      if (spec.verifyCaller && !(await spec.verifyCaller(req))) return fail('not_authenticated');
       const body = await readJson(req);
       if (body === TOO_LARGE || body === BAD_JSON) return fail('invalid_input');
       const parsed = spec.input.safeParse(body);

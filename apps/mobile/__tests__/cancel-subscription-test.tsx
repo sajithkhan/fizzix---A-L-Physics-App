@@ -117,7 +117,7 @@ describe('ST-46 AC1: Settings shows my plan and renewal date', () => {
       subscription: { status: 'grace', source: 'play', period_end: RENEWS, renews: true },
     });
     expect(screen.getByTestId('plan-detail')).toHaveTextContent(
-      "Google Play couldn't take the payment. Fix it by 8 Jan to keep Premium.",
+      "Your renewal payment didn't go through. Reload or fix payment in Google Play by 8 Jan to keep Premium.",
     );
     expect(screen.getByTestId('plan-manage')).toHaveTextContent(en.plan.fixPayment);
   });
@@ -173,7 +173,7 @@ describe('ST-46 AC3: a reminder 3 days before each renewal', () => {
     const reminder = notifications.scheduled.get(RENEWAL_REMINDER_ID)!;
     expect(reminder.content).toEqual({
       title: en.plan.reminder.title,
-      body: 'LKR 1,999 will be charged on 8 Jan. Cancel any time in Google Play.',
+      body: 'LKR 1,999 will be charged on 8 Jan. Keep enough mobile balance, or cancel any time in Google Play.',
     });
     expect(reminder.trigger.date.toISOString()).toBe('2027-01-05T10:00:00.000Z');
   });

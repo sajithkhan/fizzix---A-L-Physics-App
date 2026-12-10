@@ -566,7 +566,7 @@
     "premium": "Premium",
     "renews": "Renews on {{date}} for LKR {{price}}. Cancel any time in Google Play.",
     "cancelled": "Cancelled. You keep Premium until {{date}} and won't be charged again.",
-    "grace": "Google Play couldn't take the payment. Fix it by {{date}} to keep Premium.",
+    "grace": "Your renewal payment didn't go through. Reload or fix payment in Google Play by {{date}} to keep Premium.",
     "until": "Premium until {{date}}.",
     "manage": "Manage or cancel",
     "resubscribe": "Subscribe again in Google Play",
@@ -574,8 +574,10 @@
     "error": "Couldn't load your plan.",
     "reminder": {
       "title": "Premium renews in 3 days",
-      "body": "LKR {{price}} will be charged on {{date}}. Cancel any time in Google Play."
-    }
+      "titleTomorrow": "Premium renews tomorrow",
+      "body": "LKR {{price}} will be charged on {{date}}. Keep enough mobile balance, or cancel any time in Google Play."
+    },
+    "onHold": "Premium is paused: the renewal payment didn't go through. Fix it in Google Play to get Premium back. Your progress is kept."
   },
   "restore": {
     "button": "Restore purchase",
@@ -589,5 +591,12 @@
       "network": "No internet connection. Try again when you're online.",
       "error": "Couldn't restore right now. Try again."
     }
+  },
+  "renewal": {
+    "graceTitle": "Reload to keep Premium",
+    "graceBody": "Your renewal payment didn't go through. Reload your balance or fix payment in Google Play by {{date}}.",
+    "holdTitle": "Premium is paused",
+    "holdBody": "The renewal payment didn't go through, so you're on the free plan. Your progress is kept.",
+    "fix": "Fix payment in Google Play"
   }
 }

@@ -108,6 +108,21 @@ jobs:
             echo "GOOGLE_PLAY_SERVICE_ACCOUNT not set: subscriptions stay closed on staging."
           fi
 
+      # ST-52 (ADR-0032): Google Play notifications via Pub/Sub push. Optional; without them
+      # play-notifications refuses every call.
+      - name: Set Pub/Sub push secrets (when configured)
+        env:
+          PUSH_AUDIENCE: ${{ secrets.PUBSUB_PUSH_AUDIENCE }}
+          PUSH_ACCOUNT: ${{ secrets.PUBSUB_PUSH_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$PUSH_AUDIENCE" ] && [ -n "$PUSH_ACCOUNT" ]; then
+            supabase secrets set --project-ref "$PROJECT_REF" \
+              "PUBSUB_PUSH_AUDIENCE=$PUSH_AUDIENCE" \
+              "PUBSUB_PUSH_SERVICE_ACCOUNT=$PUSH_ACCOUNT"
+          else
+            echo "Pub/Sub push not configured: play-notifications stays closed on staging."
+          fi
+
       - name: Deploy Edge Functions
         run: supabase functions deploy --project-ref "$PROJECT_REF"
 

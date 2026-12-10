@@ -183,7 +183,10 @@ describe('ST-04 AC4: create the account', () => {
     await waitFor(() => expect(router.getPathname()).toBe('/home'));
     expect(
       calls.rpc.filter(
-        ([n]) => !['username_available', 'session_status', 'my_targets', 'my_streak'].includes(n),
+        ([n]) =>
+          !['username_available', 'session_status', 'my_targets', 'my_streak', 'my_plan'].includes(
+            n,
+          ),
       ),
     ).toEqual([
       [

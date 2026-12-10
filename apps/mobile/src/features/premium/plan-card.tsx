@@ -78,6 +78,25 @@ export function PlanCard() {
   }
 
   const sub = plan.subscription;
+  // ST-52: renewal still failing after the grace period: free plan, Premium paused.
+  if (!plan.premium && sub?.status === 'on_hold') {
+    return (
+      <View testID="plan-card" style={card}>
+        <Text style={[styles.label, { color: colors.textMuted }]}>{t('plan.label')}</Text>
+        <Text testID="plan-name" style={[styles.name, { color: colors.text }]}>
+          {t('plan.free')}
+        </Text>
+        <Text testID="plan-detail" style={[styles.body, { color: colors.danger }]}>
+          {t('plan.onHold')}
+        </Text>
+        <TextButton
+          testID="plan-manage"
+          label={t('plan.fixPayment')}
+          onPress={() => void manage()}
+        />
+      </View>
+    );
+  }
   if (!plan.premium || !sub) {
     return (
       <View testID="plan-card" style={card}>

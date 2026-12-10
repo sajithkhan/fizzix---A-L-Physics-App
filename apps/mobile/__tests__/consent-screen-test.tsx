@@ -43,6 +43,7 @@ const serverCalls = (calls: { rpc: Array<[string, unknown]> }) =>
         'session_status',
         'my_targets',
         'my_streak',
+        'my_plan',
       ].includes(n),
   );
 

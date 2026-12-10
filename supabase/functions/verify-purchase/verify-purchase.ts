@@ -11,7 +11,14 @@
  */
 import { z } from 'zod';
 import { AppError, type FunctionSpec } from '../_shared/handler.ts';
-import type { PlayClient, PlaySubscription } from '../_shared/google-play.ts';
+import {
+  SubscriptionStatus,
+  toStatus,
+  type PlayClient,
+  type PlaySubscription,
+} from '../_shared/google-play.ts';
+
+export { SubscriptionStatus, toStatus };
 
 export const VerifyPurchaseInput = z
   .object({
@@ -24,9 +31,6 @@ export const VerifyPurchaseInput = z
     product_id: z.string().min(1).max(64),
   })
   .strict();
-
-export const SubscriptionStatus = z.enum(['active', 'grace', 'on_hold', 'cancelled', 'expired']);
-export type SubscriptionStatus = z.infer<typeof SubscriptionStatus>;
 
 export const VerifyPurchaseOutput = z
   .object({
@@ -51,27 +55,6 @@ export interface VerifyPurchaseDeps {
     periodEnd: string,
   ): Promise<boolean>;
   now(): number;
-}
-
-/** Google's subscription state → ours. null: not a purchase that may be recorded. */
-export function toStatus(state: string): SubscriptionStatus | 'pending' | null {
-  switch (state) {
-    case 'SUBSCRIPTION_STATE_ACTIVE':
-      return 'active';
-    case 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD':
-      return 'grace';
-    case 'SUBSCRIPTION_STATE_CANCELED':
-      return 'cancelled';
-    case 'SUBSCRIPTION_STATE_ON_HOLD':
-    case 'SUBSCRIPTION_STATE_PAUSED':
-      return 'on_hold';
-    case 'SUBSCRIPTION_STATE_EXPIRED':
-      return 'expired';
-    case 'SUBSCRIPTION_STATE_PENDING':
-      return 'pending';
-    default:
-      return null;
-  }
 }
 
 function lineItemFor(sub: PlaySubscription, productId: string) {

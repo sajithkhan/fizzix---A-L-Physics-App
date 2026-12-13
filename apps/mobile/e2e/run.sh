@@ -109,7 +109,7 @@ import json, pathlib, re, sys
 root, flow = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 m = re.search(r'^name:\s*(.+)$', flow.read_text(encoding='utf-8'), re.M)
 title = m.group(1).strip() if m else flow.stem
-files = [f for f in root.rglob('commands*.json') if title in f.name or flow.stem in f.name]
+files = [f for f in root.rglob('commands*.json') if title in str(f) or flow.stem in str(f)]
 for f in files[:1]:
     steps = json.loads(f.read_text(encoding='utf-8'))
     for step in steps[-8:]:

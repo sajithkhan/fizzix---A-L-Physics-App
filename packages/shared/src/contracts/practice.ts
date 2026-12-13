@@ -79,6 +79,32 @@ export const SubmitAnswerResponse = z
   })
   .strict();
 
+// get_explanation_audio ----------------------------------------------------------
+
+/** ST-22: one audio file per explanation part, made ahead by the content pipeline (AD-06). */
+export const explanationPart = z.enum(['theory', 'step', 'wrong_option']);
+export type ExplanationPart = z.infer<typeof explanationPart>;
+export const MAX_AUDIO_PARTS = 50;
+
+export const ExplanationAudioPart = z
+  .object({
+    part: explanationPart,
+    /** Step number for 'step', option number for 'wrong_option', null for 'theory'. */
+    ref: z.number().int().min(1).max(30).nullable(),
+    /** Path inside the private "explanation-audio" bucket; Storage checks the attempt. */
+    path: z.string().min(1).max(300),
+    duration_ms: z.number().int().min(1).max(600_000),
+  })
+  .strict();
+export type ExplanationAudioPart = z.infer<typeof ExplanationAudioPart>;
+
+/** Sent only after the answer is recorded, in play order. Empty when no audio exists yet. */
+export const GetExplanationAudioResponse = z
+  .object({ parts: z.array(ExplanationAudioPart).max(MAX_AUDIO_PARTS) })
+  .strict();
+export type GetExplanationAudioResponse = z.infer<typeof GetExplanationAudioResponse>;
+export const EXPLANATION_AUDIO_BUCKET = 'explanation-audio';
+
 // report_error -------------------------------------------------------------------
 
 export const ErrorReason = z.enum(['wrong_answer', 'unclear_explanation', 'other']);

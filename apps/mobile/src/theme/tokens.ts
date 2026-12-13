@@ -41,6 +41,13 @@ export interface Palette {
   wrongBg: string;
   wrongBorder: string;
   wrongText: string;
+  /** ST-22 "Listen" card (Screen 5): text on it, the progress fill, and the read-aloud highlight. */
+  listenSubtext: string;
+  listenProgress: string;
+  listenTrack: string;
+  highlightBg: string;
+  highlightRowBg: string;
+  highlightBorder: string;
 }
 
 export const palettes: { light: Palette; dark: Palette } = {
@@ -79,6 +86,12 @@ export const palettes: { light: Palette; dark: Palette } = {
     wrongBg: '#FEE2E2',
     wrongBorder: '#B91C1C',
     wrongText: '#7F1D1D',
+    listenSubtext: '#DBEAFE',
+    listenProgress: '#FDBA74',
+    listenTrack: 'rgba(255,255,255,0.25)',
+    highlightBg: '#FFF7ED',
+    highlightRowBg: '#FFEDD5',
+    highlightBorder: '#C2410C',
   },
   dark: {
     background: '#0B1220',
@@ -115,6 +128,12 @@ export const palettes: { light: Palette; dark: Palette } = {
     wrongBg: '#2A1215',
     wrongBorder: '#F87171',
     wrongText: '#FECACA',
+    listenSubtext: '#DBEAFE',
+    listenProgress: '#FDBA74',
+    listenTrack: 'rgba(255,255,255,0.25)',
+    highlightBg: '#2A1608',
+    highlightRowBg: '#3A1F0B',
+    highlightBorder: '#FB923C',
   },
 };
 

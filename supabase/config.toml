@@ -66,12 +66,13 @@ schema_paths = []
 
 [db.seed]
 # Local, CI and staging only (never production): test phone numbers for the OTP flow, and
-# sample questions to practise with (seeds/sample_questions.sql). Reference data (locales,
+# sample questions to practise with (seeds/sample_questions.sql) and their sample
+# explanation audio (seeds/sample_questions_audio.sql). Reference data (locales,
 # brand, subjects, units) ships in migrations, not here.
 enabled = true
 # Specifies an ordered list of seed files to load during db reset.
 # Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql", "./seeds/sample_questions.sql"]
+sql_paths = ["./seed.sql", "./seeds/sample_questions.sql", "./seeds/sample_questions_audio.sql"]
 
 [db.network_restrictions]
 # Enable management of network restrictions.
@@ -285,6 +286,7 @@ max_frequency = "45s"
 94770000012 = "123456"
 94770000013 = "123456"
 94770000014 = "123456"
+94770000015 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]

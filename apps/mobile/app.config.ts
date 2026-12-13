@@ -33,6 +33,12 @@ const config: ExpoConfig = {
     'expo-secure-store',
     // ST-44: Google Play Billing (ADR-0029). The library adds the BILLING permission.
     'expo-iap',
+    // ST-22: explanation audio (ADR-0033). Playback only: no microphone (RECORD_AUDIO) and no
+    // background playback service, so no extra permissions to declare in Play.
+    [
+      'expo-audio',
+      { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false },
+    ],
     [
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 96, backgroundColor: brand.colors.primary },

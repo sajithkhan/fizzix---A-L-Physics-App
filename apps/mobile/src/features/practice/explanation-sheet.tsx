@@ -8,6 +8,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { radius, space, useTheme } from '@/theme';
 import { WhatIfCard, whatIfs } from './what-if-card';
 import { ReportForm } from './report-form';
+import { ListenCard } from './listen-card';
+import { activePart, useExplanationAudio } from './use-explanation-audio';
 
 /**
  * ST-17 · Read a step-by-step explanation (Screen 5). Opens over the question with the
@@ -16,6 +18,10 @@ import { ReportForm } from './report-form';
  * question and (ST-21) "Found a mistake? Report it". The explanation came
  * with the server's reply to the answer (stored and checked content, never a live AI call),
  * so it opens instantly and works offline. Android Back closes it.
+ *
+ * ST-22: "Listen" reads it aloud in the question's medium, part by part, highlighting the
+ * part being read (theory, each step, each wrong option). The audio is fetched on the first ▶
+ * and stops when the explanation closes.
  */
 export function ExplanationSheet(props: {
   visible: boolean;
@@ -33,6 +39,13 @@ export function ExplanationSheet(props: {
   const { colors } = useTheme();
   const { visible, item, result, picked, onClose, onSimilar, unitPosition = 0 } = props;
   const [reporting, setReporting] = useState(false);
+  const { audio, toggle } = useExplanationAudio(item.item_id, visible && !reporting);
+  const active = activePart(audio);
+  const lit = {
+    backgroundColor: colors.highlightBg,
+    borderColor: colors.highlightBorder,
+    borderWidth: 2,
+  };
   // Android Back: from the report form back to the explanation, then to the question.
   const back = () => (reporting ? setReporting(false) : onClose());
   const { theory, formula, steps } = result.explanation;
@@ -82,12 +95,16 @@ export function ExplanationSheet(props: {
                 </Text>
               </View>
 
+              <ListenCard audio={audio} onToggle={toggle} />
+
               {hasTheory ? (
                 <View
                   testID="explanation-theory"
+                  accessibilityState={{ selected: active?.part === 'theory' }}
                   style={[
                     styles.card,
                     { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+                    active?.part === 'theory' && lit,
                   ]}
                 >
                   <Text accessibilityRole="header" style={[styles.label, { color: colors.label }]}>
@@ -128,7 +145,17 @@ export function ExplanationSheet(props: {
                       testID={`explanation-step-${i + 1}`}
                       accessible
                       accessibilityLabel={t('explanation.stepA11y', { n: i + 1, step })}
-                      style={styles.step}
+                      accessibilityState={{
+                        selected: active?.part === 'step' && active.ref === i + 1,
+                      }}
+                      style={[
+                        styles.step,
+                        active?.part === 'step' &&
+                          active.ref === i + 1 && {
+                            backgroundColor: colors.highlightRowBg,
+                            borderColor: colors.highlightBorder,
+                          },
+                      ]}
                     >
                       <View style={[styles.stepNo, { backgroundColor: colors.primary }]}>
                         <Text style={[styles.stepNoText, { color: colors.onPrimary }]}>
@@ -147,6 +174,7 @@ export function ExplanationSheet(props: {
                   style={[
                     styles.card,
                     { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+                    active?.part === 'wrong_option' && lit,
                   ]}
                 >
                   <Text
@@ -158,6 +186,7 @@ export function ExplanationSheet(props: {
                   {wrong.map(({ n, reason }, i) => {
                     const option = `(${n}) ${item.options[n - 1] ?? ''}`;
                     const mine = picked === n;
+                    const reading = active?.part === 'wrong_option' && active.ref === n;
                     return (
                       <View
                         key={n}
@@ -169,9 +198,14 @@ export function ExplanationSheet(props: {
                         ]
                           .filter(Boolean)
                           .join(', ')}
+                        accessibilityState={{ selected: reading }}
                         style={[
                           styles.wrongItem,
                           i > 0 && { borderTopWidth: 1, borderTopColor: colors.surfaceBorder },
+                          reading && {
+                            backgroundColor: colors.highlightRowBg,
+                            borderRadius: radius.xs,
+                          },
                         ]}
                       >
                         <View style={styles.wrongHead}>
@@ -262,7 +296,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.xs,
     overflow: 'hidden',
   },
-  step: { flexDirection: 'row', gap: 12, paddingVertical: 6, alignItems: 'flex-start' },
+  step: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 6,
+    alignItems: 'flex-start',
+    borderRadius: radius.xs,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
   stepNo: {
     width: 26,
     height: 26,
@@ -272,7 +314,7 @@ const styles = StyleSheet.create({
   },
   stepNoText: { fontSize: 13, fontWeight: '700' },
   stepText: { flex: 1, fontSize: 15, lineHeight: 24 },
-  wrongItem: { gap: 4, paddingTop: 10 },
+  wrongItem: { gap: 4, paddingTop: 10, paddingBottom: 4, paddingHorizontal: 6 },
   wrongHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   wrongOption: { fontSize: 14, fontWeight: '700' },
   mine: {

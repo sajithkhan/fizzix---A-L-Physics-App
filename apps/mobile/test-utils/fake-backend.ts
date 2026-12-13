@@ -86,7 +86,23 @@ export interface FakeBackendOptions {
   verifyErrorCode?: string;
   /** ST-44: how play_purchase_context fails. */
   purchaseContextError?: FakeError;
+  /** ST-22: the explanation audio get_explanation_audio returns (default: AUDIO_PARTS). */
+  audioParts?: Array<{ part: string; ref: number | null; path: string; duration_ms: number }>;
+  audioError?: FakeError;
+  /** ST-22: Storage refuses to sign the audio links. */
+  signError?: FakeError;
 }
+
+/** ST-22 · the default audio: theory, two steps, and the four wrong options of the sample. */
+export const AUDIO_PARTS = [
+  { part: 'theory', ref: null, path: 'v1/q/theory.mp3', duration_ms: 6000 },
+  { part: 'step', ref: 1, path: 'v1/q/step-1.mp3', duration_ms: 4000 },
+  { part: 'step', ref: 2, path: 'v1/q/step-2.mp3', duration_ms: 4000 },
+  { part: 'wrong_option', ref: 1, path: 'v1/q/wrong-1.mp3', duration_ms: 3000 },
+  { part: 'wrong_option', ref: 2, path: 'v1/q/wrong-2.mp3', duration_ms: 3000 },
+  { part: 'wrong_option', ref: 4, path: 'v1/q/wrong-4.mp3', duration_ms: 3000 },
+  { part: 'wrong_option', ref: 5, path: 'v1/q/wrong-5.mp3', duration_ms: 3000 },
+];
 
 export interface FakeProgress {
   questions: number;
@@ -126,6 +142,8 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     setSession: [] as unknown[],
     signOut: [] as unknown[],
     verifyOtp: [] as unknown[],
+    /** ST-22: [bucket, paths, seconds] for every signed-link request. */
+    signedUrls: [] as Array<[string, string[], number]>,
   };
   let completed = opts.completed ?? false;
   let premiumNow = opts.premium ?? false;
@@ -368,6 +386,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           error: null,
         });
       }
+      if (name === 'get_explanation_audio') {
+        if (opts.audioError) return Promise.resolve({ data: null, error: opts.audioError });
+        return Promise.resolve({ data: { parts: opts.audioParts ?? AUDIO_PARTS }, error: null });
+      }
       if (name === 'submit_answer') {
         if (opts.answerError) return Promise.resolve({ data: null, error: opts.answerError });
         const correct = opts.correctOption ?? 3;
@@ -450,6 +472,22 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         signedIn = true;
         return Promise.resolve({ data: {}, error: null });
       },
+    },
+    storage: {
+      from: (bucket: string) => ({
+        createSignedUrls: (paths: string[], seconds: number) => {
+          calls.signedUrls.push([bucket, paths, seconds]);
+          if (opts.signError) return Promise.resolve({ data: null, error: opts.signError });
+          return Promise.resolve({
+            data: paths.map((path) => ({
+              path,
+              signedUrl: `https://storage.test/${bucket}/${path}?token=t`,
+              error: null,
+            })),
+            error: null,
+          });
+        },
+      }),
     },
     functions: {
       invoke: (name: string, options?: { body?: unknown }) => {

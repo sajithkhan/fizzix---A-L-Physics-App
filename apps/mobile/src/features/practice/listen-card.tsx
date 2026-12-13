@@ -84,7 +84,10 @@ export function ListenCard(props: {
           hitSlop={4}
           style={[styles.chip, { backgroundColor: colors.listenChip }]}
         >
-          <Text style={[styles.chipText, { color: colors.onPrimary }]}>
+          <Text
+            testID="explanation-speed-label"
+            style={[styles.chipText, { color: colors.onPrimary }]}
+          >
             {t('listen.speed', { speed: speedLabel(speed) })}
           </Text>
         </Pressable>

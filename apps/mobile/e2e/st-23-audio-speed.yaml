@@ -3,7 +3,8 @@
 # explanation. "Speed" cycles 1x → 1.25x → 1.5x → 1x, before and while the audio plays, and
 # the part being read stays highlighted. (The CI emulator has no audio output, so the player
 # never reaches the next part there; moving on at any speed is covered by
-# __tests__/audio-speed-test.tsx.)
+# __tests__/audio-speed-test.tsx.) The button's spoken name adds "Tap to change", so its
+# label text is checked on its own id.
 appId: lk.fizzix.app
 name: ST-23 Change audio speed
 tags:
@@ -43,12 +44,12 @@ tags:
 
 # Before playing: 1x → 1.25x.
 - assertVisible:
-    id: explanation-speed
+    id: explanation-speed-label
     text: 'Speed 1x'
 - tapOn:
     id: explanation-speed
 - assertVisible:
-    id: explanation-speed
+    id: explanation-speed-label
     text: 'Speed 1.25x'
 
 # Playing: the theory is read and highlighted.
@@ -67,12 +68,12 @@ tags:
 - tapOn:
     id: explanation-speed
 - assertVisible:
-    id: explanation-speed
+    id: explanation-speed-label
     text: 'Speed 1.5x'
 - tapOn:
     id: explanation-speed
 - assertVisible:
-    id: explanation-speed
+    id: explanation-speed-label
     text: 'Speed 1x'
 - assertVisible:
     id: explanation-audio-status

@@ -47,7 +47,16 @@ protection. AD-06 makes the audio ahead of time; nothing is generated live.
 - AD-06 must write one row per part with the file's real length and upload the file to
   `explanation-audio/<version id>/…`. A part without its file makes the whole explanation fail
   to load (the app does not play half an explanation).
-- ST-23 (speed) changes the player's rate; the parts and highlight stay as they are.
 - ST-24 (offline) downloads the same parts with `expo-file-system` (approved 2026-12-13) and
   plays local copies; the server rules do not change.
 - The E2E job now starts Supabase Storage (`storage-api`) so the flow plays real files.
+
+## Amendment, 2026-12-13 (ST-23 speed)
+
+- "Speed" on the Listen card cycles 1x, 1.25x and 1.5x, with natural pitch. It applies at once
+  to what is playing (no restart), to every next part, and to a play started later.
+- The choice is kept on the phone (`fizzix.audioSpeed`), not on the server: it is a listening
+  preference, not account data. An unknown stored value means 1x.
+- The highlight needs nothing new: parts still change when the player ends one, so it stays in
+  step at any speed. The length shown is the listening time at the chosen speed.
+- Client only: no migration, no new API.

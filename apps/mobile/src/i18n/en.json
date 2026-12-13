@@ -449,7 +449,9 @@
     "offline": "No internet. Connect and tap ▶ to try again.",
     "busy": "Too many requests. Wait a minute and tap ▶ again.",
     "signIn": "Your session has ended. Log in again to listen.",
-    "failed": "Couldn't load the audio. Tap ▶ to try again."
+    "failed": "Couldn't load the audio. Tap ▶ to try again.",
+    "speed": "Speed {{speed}}",
+    "speedA11y": "Speed {{speed}}. Tap to change"
   },
   "whatIf": {
     "title": "What if…",

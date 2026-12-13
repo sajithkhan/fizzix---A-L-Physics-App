@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { analytics } from '@/lib/analytics';
 import { createPlayer, type Player } from './audio-player';
+import { loadSpeed, nextSpeed, saveSpeed, type Speed } from './audio-speed';
 import { loadExplanationAudio, type AudioLoadError, type AudioPart } from './explanation-audio';
 
 export type ExplanationAudio =
@@ -33,9 +34,16 @@ export function activePart(audio: ExplanationAudio): Pick<AudioPart, 'part' | 'r
  * is fetched on the first ▶ (not when the explanation opens), so students who only read it
  * cost nothing. Stops and frees the player when the explanation closes or the item changes;
  * pauses when the app goes to the background.
+ *
+ * ST-23: the speed button cycles 1x, 1.25x and 1.5x, changes what is playing at once and is
+ * remembered on this phone. Parts still change when the player ends one, so the highlight
+ * stays in step at any speed.
  */
 export function useExplanationAudio(itemId: string, open: boolean) {
   const [state, setState] = useState<ExplanationAudio>({ kind: 'idle' });
+  const [speed, setSpeed] = useState<Speed>(1);
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
   const stateRef = useRef(state);
   stateRef.current = state;
   const playerRef = useRef<{ player: Player; unsubscribe(): void } | null>(null);
@@ -71,6 +79,7 @@ export function useExplanationAudio(itemId: string, open: boolean) {
   const ensurePlayer = useCallback((): Player => {
     if (playerRef.current) return playerRef.current.player;
     const player = createPlayer();
+    player.setRate(speedRef.current);
     const unsubscribe = player.onStatus((status) => {
       const s = stateRef.current;
       if (s.kind !== 'ready' || !s.started) return;
@@ -143,11 +152,30 @@ export function useExplanationAudio(itemId: string, open: boolean) {
   }, [ensurePlayer, itemId, pause]);
 
   useEffect(() => {
+    let live = true;
+    void loadSpeed().then((saved) => {
+      if (live) setSpeed(saved);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const cycleSpeed = useCallback(() => {
+    const next = nextSpeed(speedRef.current);
+    speedRef.current = next;
+    setSpeed(next);
+    playerRef.current?.player.setRate(next);
+    void saveSpeed(next);
+    analytics.track('explanation_audio_speed', { speed: next });
+  }, []);
+
+  useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') pause();
     });
     return () => sub.remove();
   }, [pause]);
 
-  return { audio: state, toggle };
+  return { audio: state, toggle, speed, cycleSpeed };
 }

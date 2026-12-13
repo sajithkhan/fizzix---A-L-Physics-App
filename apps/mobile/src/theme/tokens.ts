@@ -45,6 +45,8 @@ export interface Palette {
   listenSubtext: string;
   listenProgress: string;
   listenTrack: string;
+  /** ST-23 speed button on the Listen card. */
+  listenChip: string;
   highlightBg: string;
   highlightRowBg: string;
   highlightBorder: string;
@@ -89,6 +91,7 @@ export const palettes: { light: Palette; dark: Palette } = {
     listenSubtext: '#DBEAFE',
     listenProgress: '#FDBA74',
     listenTrack: 'rgba(255,255,255,0.25)',
+    listenChip: 'rgba(255,255,255,0.18)',
     highlightBg: '#FFF7ED',
     highlightRowBg: '#FFEDD5',
     highlightBorder: '#C2410C',
@@ -131,6 +134,7 @@ export const palettes: { light: Palette; dark: Palette } = {
     listenSubtext: '#DBEAFE',
     listenProgress: '#FDBA74',
     listenTrack: 'rgba(255,255,255,0.25)',
+    listenChip: 'rgba(255,255,255,0.18)',
     highlightBg: '#2A1608',
     highlightRowBg: '#3A1F0B',
     highlightBorder: '#FB923C',

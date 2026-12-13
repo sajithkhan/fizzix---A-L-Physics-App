@@ -11,6 +11,8 @@ export class FakeAudioPlayer {
   removed = false;
   listeners = new Set<Listener>();
   loads: string[] = [];
+  /** ST-23: playback rate (1 = normal). */
+  rate = 1;
 
   replace(source: { uri?: string } | string | null) {
     this.source = typeof source === 'string' ? source : (source?.uri ?? null);
@@ -21,6 +23,9 @@ export class FakeAudioPlayer {
   }
   pause() {
     this.playing = false;
+  }
+  setPlaybackRate(rate: number) {
+    this.rate = rate;
   }
   remove() {
     this.removed = true;

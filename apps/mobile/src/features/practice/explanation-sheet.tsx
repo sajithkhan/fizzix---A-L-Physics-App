@@ -39,7 +39,10 @@ export function ExplanationSheet(props: {
   const { colors } = useTheme();
   const { visible, item, result, picked, onClose, onSimilar, unitPosition = 0 } = props;
   const [reporting, setReporting] = useState(false);
-  const { audio, toggle } = useExplanationAudio(item.item_id, visible && !reporting);
+  const { audio, toggle, speed, cycleSpeed } = useExplanationAudio(
+    item.item_id,
+    visible && !reporting,
+  );
   const active = activePart(audio);
   const lit = {
     backgroundColor: colors.highlightBg,
@@ -95,7 +98,7 @@ export function ExplanationSheet(props: {
                 </Text>
               </View>
 
-              <ListenCard audio={audio} onToggle={toggle} />
+              <ListenCard audio={audio} onToggle={toggle} speed={speed} onSpeed={cycleSpeed} />
 
               {hasTheory ? (
                 <View

@@ -1,0 +1,89 @@
+# ST-23 · Change audio speed — end to end against a local Supabase with Storage. Signs up
+# test number 0770000016 (OTP 123456), answers a Mechanics sample question and opens its
+# explanation. "Speed" cycles 1x → 1.25x → 1.5x → 1x, before and while the audio plays, and
+# the part being read stays highlighted. (The CI emulator has no audio output, so the player
+# never reaches the next part there; moving on at any speed is covered by
+# __tests__/audio-speed-test.tsx.)
+appId: lk.fizzix.app
+name: ST-23 Change audio speed
+tags:
+  - ST-23
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000016'
+      NAME: 'Ishan Silva'
+      USERNAME: 'ishan_e2e'
+
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: practice-option-1
+    timeout: 20000
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: practice-explain
+    timeout: 20000
+- tapOn:
+    id: practice-explain
+- extendedWaitUntil:
+    visible:
+      id: explanation-speed
+    timeout: 20000
+
+# Before playing: 1x → 1.25x.
+- assertVisible:
+    id: explanation-speed
+    text: 'Speed 1x'
+- tapOn:
+    id: explanation-speed
+- assertVisible:
+    id: explanation-speed
+    text: 'Speed 1.25x'
+
+# Playing: the theory is read and highlighted.
+- tapOn:
+    id: explanation-play
+- extendedWaitUntil:
+    visible:
+      id: explanation-audio-status
+      text: 'Now: Theory'
+    timeout: 20000
+- assertVisible:
+    id: explanation-theory
+    selected: true
+
+# While playing: 1.5x, then back to 1x. It keeps playing the same part, still highlighted.
+- tapOn:
+    id: explanation-speed
+- assertVisible:
+    id: explanation-speed
+    text: 'Speed 1.5x'
+- tapOn:
+    id: explanation-speed
+- assertVisible:
+    id: explanation-speed
+    text: 'Speed 1x'
+- assertVisible:
+    id: explanation-audio-status
+    text: 'Now: Theory'
+- assertVisible:
+    id: explanation-theory
+    selected: true
+
+- tapOn:
+    id: explanation-back
+- extendedWaitUntil:
+    visible:
+      id: practice-next
+    timeout: 20000

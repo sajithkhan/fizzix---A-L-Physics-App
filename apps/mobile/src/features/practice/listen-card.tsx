@@ -4,16 +4,23 @@ import type { TFunction } from 'i18next';
 import { radius, useTheme } from '@/theme';
 import { clock, progressPercent, totalMs } from './explanation-audio';
 import type { ExplanationAudio } from './use-explanation-audio';
+import { speedLabel, type Speed } from './audio-speed';
 
 /**
  * ST-22 · the "Listen" card at the top of the explanation (Screen 5): ▶ plays the explanation
  * read aloud in the question's medium, ❚❚ pauses. While it plays, the line under "Listen" says
  * which part is being read and the bar shows how far through the whole explanation it is.
+ * ST-23: "Speed" cycles 1x, 1.25x and 1.5x; the length shown is the time it takes at that speed.
  */
-export function ListenCard(props: { audio: ExplanationAudio; onToggle(): void }) {
+export function ListenCard(props: {
+  audio: ExplanationAudio;
+  onToggle(): void;
+  speed: Speed;
+  onSpeed(): void;
+}) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { audio, onToggle } = props;
+  const { audio, onToggle, speed, onSpeed } = props;
   const playing = audio.kind === 'ready' && audio.playing;
   const loading = audio.kind === 'loading';
   const none = audio.kind === 'none';
@@ -68,14 +75,28 @@ export function ListenCard(props: { audio: ExplanationAudio; onToggle(): void })
           </View>
         </View>
       </View>
-      {audio.kind === 'ready' ? (
-        <Text
-          testID="explanation-audio-length"
-          style={[styles.length, { color: colors.listenSubtext }]}
+      <View style={styles.row}>
+        <Pressable
+          testID="explanation-speed"
+          accessibilityRole="button"
+          accessibilityLabel={t('listen.speedA11y', { speed: speedLabel(speed) })}
+          onPress={onSpeed}
+          hitSlop={4}
+          style={[styles.chip, { backgroundColor: colors.listenChip }]}
         >
-          {t('listen.length', { time: clock(totalMs(audio.parts)) })}
-        </Text>
-      ) : null}
+          <Text style={[styles.chipText, { color: colors.onPrimary }]}>
+            {t('listen.speed', { speed: speedLabel(speed) })}
+          </Text>
+        </Pressable>
+        {audio.kind === 'ready' ? (
+          <Text
+            testID="explanation-audio-length"
+            style={[styles.length, { color: colors.listenSubtext }]}
+          >
+            {t('listen.length', { time: clock(totalMs(audio.parts) / speed) })}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -130,5 +151,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: 6, borderRadius: radius.pill },
-  length: { fontSize: 12, alignSelf: 'flex-end' },
+  chip: { height: 36, paddingHorizontal: 12, borderRadius: radius.xs, justifyContent: 'center' },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  length: { fontSize: 12, marginLeft: 'auto' },
 });

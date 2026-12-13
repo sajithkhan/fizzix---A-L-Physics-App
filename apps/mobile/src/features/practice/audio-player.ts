@@ -17,6 +17,8 @@ export interface Player {
   /** Loads a part (replacing the one before) without playing it. */
   load(uri: string): void;
   play(): void;
+  /** ST-23: 1 = normal speed; the pitch stays natural. Kept for every part loaded after. */
+  setRate(rate: number): void;
   pause(): void;
   onStatus(listener: (status: PlayerStatus) => void): () => void;
   /** Frees the native player. The object must not be used afterwards. */
@@ -25,8 +27,17 @@ export interface Player {
 
 export function createPlayer(): Player {
   const player: AudioPlayer = createAudioPlayer(null, { updateInterval: 250 });
+  let rate = 1;
   return {
-    load: (uri) => player.replace({ uri }),
+    load: (uri) => {
+      player.replace({ uri });
+      // A new source may start at normal speed: set the chosen one again.
+      player.setPlaybackRate(rate);
+    },
+    setRate: (next) => {
+      rate = next;
+      player.setPlaybackRate(next);
+    },
     play: () => player.play(),
     pause: () => player.pause(),
     onStatus: (listener) => {

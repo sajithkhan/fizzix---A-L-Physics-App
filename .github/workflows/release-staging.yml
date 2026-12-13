@@ -1,7 +1,8 @@
 name: Release to staging
 
 # Manual, end-of-day release (docs/staging-release.md). Takes whatever is on main and:
-#   1. applies migrations (and the test-number seed) to the staging Supabase project
+#   1. applies migrations (and the test-number seed) to the staging Supabase project, and
+#      uploads the sample explanation audio
 #   2. pushes auth settings from supabase/config.toml (hooks, test OTP numbers)
 #   3. sets Edge Function secrets and deploys every Edge Function
 #   4. builds a signed APK pointing at staging and publishes it as a GitHub Release
@@ -66,6 +67,16 @@ jobs:
 
       - name: Apply migrations
         run: supabase db push --linked --include-seed --password "$SUPABASE_DB_PASSWORD" --yes
+
+      # ST-22: the sample explanation audio that seeds/sample_questions_audio.sql points at.
+      - name: Upload sample explanation audio
+        run: |
+          for f in theory step wrong; do
+            # Replace, so a re-run never stops on "already exists".
+            supabase storage rm "ss:///explanation-audio/samples/$f.mp3" --linked --experimental --yes || true
+            supabase storage cp "supabase/seeds/audio/$f.mp3" "ss:///explanation-audio/samples/$f.mp3" \
+              --linked --experimental --content-type audio/mpeg
+          done
 
       - name: Push auth settings (hooks, test numbers)
         run: supabase config push --project-ref "$PROJECT_REF" --yes

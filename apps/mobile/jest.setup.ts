@@ -41,3 +41,7 @@ jest.mock('expo-iap', () => require('./test-utils/iap-mock'));
 
 // ST-46: expo-notifications has no native module in Jest (test-utils/notifications-mock.ts).
 jest.mock('expo-notifications', () => require('./test-utils/notifications-mock'));
+
+// ST-22: expo-audio has no native module in Jest (test-utils/audio-mock.ts; tests that play
+// audio call resetAudio() in beforeEach).
+jest.mock('expo-audio', () => require('./test-utils/audio-mock'));

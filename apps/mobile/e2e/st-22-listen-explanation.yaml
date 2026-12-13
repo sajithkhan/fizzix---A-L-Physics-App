@@ -1,0 +1,86 @@
+# ST-22 · Listen to the explanation — end to end against a local Supabase with Storage.
+# Signs up test number 0770000015 (OTP 123456), answers a Mechanics sample question and opens
+# its explanation. ▶ fetches the audio (allowed only after the answer), Storage signs the
+# sample files (seeds/sample_questions_audio.sql, uploaded by CI) and the real player starts
+# them: the theory is highlighted and named in the bar, ❚❚ pauses and ▶ carries on.
+# The CI emulator runs with -noaudio, so the player's clock never advances there: moving on
+# from part to part, the progress bar and the end are covered by the component tests
+# (__tests__/listen-explanation-test.tsx) and checked by ear on a phone.
+appId: lk.fizzix.app
+name: ST-22 Listen to the explanation
+tags:
+  - ST-22
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000015'
+      NAME: 'Nila Perera'
+      USERNAME: 'nila_e2e'
+
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: practice-option-1
+    timeout: 20000
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: practice-explain
+    timeout: 20000
+- tapOn:
+    id: practice-explain
+- extendedWaitUntil:
+    visible:
+      id: explanation-listen
+    timeout: 20000
+- assertVisible:
+    id: explanation-audio-status
+    text: 'Hear the explanation read aloud'
+
+# AC1: ▶ plays. AC2: the theory is highlighted. AC3: the bar names the part.
+- tapOn:
+    id: explanation-play
+- extendedWaitUntil:
+    visible:
+      id: explanation-audio-status
+      text: 'Now: Theory'
+    timeout: 20000
+- assertVisible:
+    id: explanation-theory
+    selected: true
+- assertVisible:
+    id: explanation-audio-length
+    text: '≈ 0:.*'
+
+# ❚❚ pauses.
+- tapOn:
+    id: explanation-play
+- assertVisible:
+    id: explanation-audio-status
+    text: 'Paused: Theory'
+
+# ▶ carries on from the same part.
+- tapOn:
+    id: explanation-play
+- extendedWaitUntil:
+    visible:
+      id: explanation-audio-status
+      text: 'Now: Theory'
+    timeout: 20000
+
+# Closing the explanation stops it.
+- tapOn:
+    id: explanation-back
+- extendedWaitUntil:
+    visible:
+      id: practice-next
+    timeout: 20000

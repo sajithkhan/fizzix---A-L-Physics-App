@@ -39,7 +39,7 @@ jobs:
             echo "mobile=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if git diff --name-only "$BASE" HEAD \
-            | grep -qE '^(apps/mobile/|packages/shared/|supabase/migrations/|supabase/functions/|supabase/config\.toml$|pnpm-lock\.yaml$|\.npmrc$|\.github/workflows/e2e-mobile\.yml$)'; then
+            | grep -qE '^(apps/mobile/|packages/shared/|supabase/migrations/|supabase/seeds/|supabase/functions/|supabase/config\.toml$|pnpm-lock\.yaml$|\.npmrc$|\.github/workflows/e2e-mobile\.yml$)'; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"
@@ -87,7 +87,7 @@ jobs:
         # briefly taken; each failed try logs what holds the port, then cleans up.
         run: |
           for attempt in 1 2 3; do
-            if supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor; then
+            if supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor; then
               exit 0
             fi
             echo "::warning::supabase start failed (attempt $attempt of 3). Listening on Supabase ports:"
@@ -105,6 +105,33 @@ jobs:
           echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321" >> "$GITHUB_ENV"
           echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=$KEY" >> "$GITHUB_ENV"
           echo "E2E_ALLOW_CLEARTEXT=1" >> "$GITHUB_ENV"
+
+      # ST-22: the sample explanation audio (seeds/sample_questions_audio.sql points at these),
+      # uploaded with the local service key, as the content pipeline will in production. Then
+      # checks Storage keeps them private: no file without a signed link.
+      - name: Upload sample explanation audio to the local Storage
+        run: |
+          eval "$(supabase status -o env 2>/dev/null)"
+          SERVICE="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          test -n "$SERVICE" || { echo "No service key from supabase status"; exit 1; }
+          api=http://127.0.0.1:54321/storage/v1
+          for f in theory step wrong; do
+            code=000
+            for i in $(seq 1 20); do
+              code=$(curl -s -o /tmp/up.json -w '%{http_code}' -X POST "$api/object/explanation-audio/samples/$f.mp3" \
+                -H "Authorization: Bearer $SERVICE" -H "apikey: $SERVICE" -H 'Content-Type: audio/mpeg' \
+                -H 'x-upsert: true' --data-binary "@supabase/seeds/audio/$f.mp3")
+              [ "$code" = "200" ] && break
+              sleep 3
+            done
+            echo "upload samples/$f.mp3 -> $code ($(cat /tmp/up.json))"
+            [ "$code" = "200" ] || { docker logs supabase_storage_fizzix --tail 60 2>&1 || true; exit 1; }
+          done
+          public=$(curl -s -o /dev/null -w '%{http_code}' "$api/object/public/explanation-audio/samples/theory.mp3")
+          anon=$(curl -s -o /dev/null -w '%{http_code}' "$api/object/explanation-audio/samples/theory.mp3" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY")
+          echo "public link -> $public, signed-out download -> $anon"
+          if [ "$public" = "200" ] || [ "$anon" = "200" ]; then exit 1; fi
 
       # Fails fast (before the ~15 minute Android build) if the OTP sign-up path is broken.
       # Uses the second test number so the Maestro flow's number is untouched.

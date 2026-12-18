@@ -15,8 +15,8 @@ tags:
     file: subflows/sign-up.yaml
     env:
       PHONE: '0770000015'
-      NAME: 'Nila Perera'
-      USERNAME: 'nila_e2e'
+      NAME: 'Nila Fernando'
+      USERNAME: 'nila_audio_e2e'
 
 - tapOn:
     id: nav-units

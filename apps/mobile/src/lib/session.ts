@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getSupabase } from './supabase';
+import { clearOffline } from '@/features/practice/offline-audio';
 import { fetchConsentStatus } from '@/features/consent/consent';
 
 /**
@@ -51,6 +52,7 @@ export async function forgetSessionOnThisPhone(): Promise<void> {
     // The server already ended it; nothing else to do.
   }
   await AsyncStorage.removeItem(ACCOUNT_COMPLETE_KEY).catch(() => undefined);
+  await clearOffline();
 }
 
 export async function getAuthState(): Promise<AuthState> {
@@ -125,5 +127,7 @@ export async function signOut(): Promise<{ ok: true } | { ok: false; error: 'net
     }
   }
   await AsyncStorage.removeItem(ACCOUNT_COMPLETE_KEY).catch(() => undefined);
+  // ST-24: the next person on this phone does not get this student's saved audio.
+  await clearOffline();
   return { ok: true };
 }

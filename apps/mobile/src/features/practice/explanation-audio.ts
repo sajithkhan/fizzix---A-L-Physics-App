@@ -15,7 +15,10 @@ export interface AudioPart {
   part: ExplanationPart;
   /** Step number for 'step', option number for 'wrong_option', null for 'theory'. */
   ref: number | null;
+  /** Where to play it from: a short-lived signed link, or a file on the phone (ST-24). */
   uri: string;
+  /** The Storage path (online) or the saved file's name (offline): one per recording. */
+  path: string;
   durationMs: number;
 }
 
@@ -25,9 +28,9 @@ export type AudioLoadError = 'rate_limited' | 'session_expired' | LoadError;
  * ST-22 · the audio for an answered question (public.get_explanation_audio), in play order,
  * with short-lived links. The server answers only after the attempt is recorded, and Storage
  * signs a link only for a student who answered that question (ADR-0033). An empty list means
- * no recording exists yet.
+ * no recording exists yet. (ST-24: offline-audio.ts tries the phone first.)
  */
-export async function loadExplanationAudio(
+export async function fetchExplanationAudio(
   itemId: string,
 ): Promise<{ ok: true; parts: AudioPart[] } | { ok: false; error: AudioLoadError }> {
   const supabase = getSupabase();
@@ -65,6 +68,7 @@ export async function loadExplanationAudio(
         part: p.part,
         ref: p.ref,
         uri: links.get(p.path)!,
+        path: p.path,
         durationMs: p.duration_ms,
       })),
     };

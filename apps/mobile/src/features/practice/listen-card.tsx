@@ -5,22 +5,26 @@ import { radius, useTheme } from '@/theme';
 import { clock, progressPercent, totalMs } from './explanation-audio';
 import type { ExplanationAudio } from './use-explanation-audio';
 import { speedLabel, type Speed } from './audio-speed';
+import type { OfflineAudio } from './use-offline-audio';
 
 /**
  * ST-22 · the "Listen" card at the top of the explanation (Screen 5): ▶ plays the explanation
  * read aloud in the question's medium, ❚❚ pauses. While it plays, the line under "Listen" says
  * which part is being read and the bar shows how far through the whole explanation it is.
  * ST-23: "Speed" cycles 1x, 1.25x and 1.5x; the length shown is the time it takes at that speed.
+ * ST-24: "Offline" saves the audio of the set's answered questions on the phone.
  */
 export function ListenCard(props: {
   audio: ExplanationAudio;
   onToggle(): void;
   speed: Speed;
   onSpeed(): void;
+  offline: OfflineAudio;
+  onOffline(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { audio, onToggle, speed, onSpeed } = props;
+  const { audio, onToggle, speed, onSpeed, offline, onOffline } = props;
   const playing = audio.kind === 'ready' && audio.playing;
   const loading = audio.kind === 'loading';
   const none = audio.kind === 'none';
@@ -91,6 +95,26 @@ export function ListenCard(props: {
             {t('listen.speed', { speed: speedLabel(speed) })}
           </Text>
         </Pressable>
+        <Pressable
+          testID="explanation-offline"
+          accessibilityRole="button"
+          accessibilityLabel={offlineLabel(offline, t)}
+          accessibilityState={{
+            disabled: offline.kind === 'saving' || offline.kind === 'saved',
+            busy: offline.kind === 'saving',
+          }}
+          disabled={offline.kind === 'saving' || offline.kind === 'saved'}
+          onPress={onOffline}
+          hitSlop={4}
+          style={[styles.chip, { backgroundColor: colors.listenChip }]}
+        >
+          <Text
+            testID="explanation-offline-label"
+            style={[styles.chipText, { color: colors.onPrimary }]}
+          >
+            {offlineLabel(offline, t)}
+          </Text>
+        </Pressable>
         {audio.kind === 'ready' ? (
           <Text
             testID="explanation-audio-length"
@@ -100,8 +124,30 @@ export function ListenCard(props: {
           </Text>
         ) : null}
       </View>
+      {offline.kind === 'error' ? (
+        <Text
+          testID="explanation-offline-error"
+          accessibilityLiveRegion="polite"
+          style={[styles.status, { color: colors.listenSubtext }]}
+        >
+          {offline.error === 'network' ? t('listen.offlineNoInternet') : t('listen.offlineFailed')}
+        </Text>
+      ) : null}
     </View>
   );
+}
+
+function offlineLabel(offline: OfflineAudio, t: TFunction): string {
+  switch (offline.kind) {
+    case 'saving':
+      return t('listen.offlineSaving', { done: offline.done, total: offline.total });
+    case 'saved':
+      return t('listen.offlineSaved');
+    case 'error':
+      return t('listen.offlineRetry');
+    default:
+      return t('listen.offlineSave');
+  }
 }
 
 function statusText(audio: ExplanationAudio, t: TFunction): string {

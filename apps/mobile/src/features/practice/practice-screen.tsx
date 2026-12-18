@@ -265,6 +265,7 @@ export function PracticeScreen() {
                 },
               });
             }}
+            setItemIds={Object.keys(results)}
           />
           {answered ? (
             <PrimaryButton

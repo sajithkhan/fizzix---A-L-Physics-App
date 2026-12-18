@@ -10,6 +10,7 @@ import { WhatIfCard, whatIfs } from './what-if-card';
 import { ReportForm } from './report-form';
 import { ListenCard } from './listen-card';
 import { activePart, useExplanationAudio } from './use-explanation-audio';
+import { useOfflineAudio } from './use-offline-audio';
 
 /**
  * ST-17 · Read a step-by-step explanation (Screen 5). Opens over the question with the
@@ -34,15 +35,19 @@ export function ExplanationSheet(props: {
   onSimilar?(): void;
   /** ST-21: for the report, and analytics. */
   unitPosition?: number;
+  /** ST-24: the set's answered items, whose audio "Offline" saves (default: this one). */
+  setItemIds?: string[];
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { visible, item, result, picked, onClose, onSimilar, unitPosition = 0 } = props;
+  const setItemIds = props.setItemIds?.length ? props.setItemIds : [item.item_id];
   const [reporting, setReporting] = useState(false);
   const { audio, toggle, speed, cycleSpeed } = useExplanationAudio(
     item.item_id,
     visible && !reporting,
   );
+  const { offline, saveOffline } = useOfflineAudio(setItemIds, visible && !reporting);
   const active = activePart(audio);
   const lit = {
     backgroundColor: colors.highlightBg,
@@ -98,7 +103,14 @@ export function ExplanationSheet(props: {
                 </Text>
               </View>
 
-              <ListenCard audio={audio} onToggle={toggle} speed={speed} onSpeed={cycleSpeed} />
+              <ListenCard
+                audio={audio}
+                onToggle={toggle}
+                speed={speed}
+                onSpeed={cycleSpeed}
+                offline={offline}
+                onOffline={() => void saveOffline()}
+              />
 
               {hasTheory ? (
                 <View

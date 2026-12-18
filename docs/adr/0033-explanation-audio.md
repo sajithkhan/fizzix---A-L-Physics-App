@@ -47,8 +47,6 @@ protection. AD-06 makes the audio ahead of time; nothing is generated live.
 - AD-06 must write one row per part with the file's real length and upload the file to
   `explanation-audio/<version id>/…`. A part without its file makes the whole explanation fail
   to load (the app does not play half an explanation).
-- ST-24 (offline) downloads the same parts with `expo-file-system` (approved 2026-12-13) and
-  plays local copies; the server rules do not change.
 - The E2E job now starts Supabase Storage (`storage-api`) so the flow plays real files.
 
 ## Amendment, 2026-12-13 (ST-23 speed)
@@ -59,4 +57,21 @@ protection. AD-06 makes the audio ahead of time; nothing is generated live.
   preference, not account data. An unknown stored value means 1x.
 - The highlight needs nothing new: parts still change when the player ends one, so it stays in
   step at any speed. The length shown is the listening time at the chosen speed.
+- Client only: no migration, no new API.
+
+## Amendment, 2026-12-18 (ST-24 offline)
+
+- "Offline" on the Listen card saves the audio of the current set's **answered** questions.
+  Unanswered questions have no audio to give (the rule above), so after answering more the
+  student taps "Offline" again to add them. Each item still goes through
+  `get_explanation_audio` and Storage's signed links: saving gives no new access.
+- Files are downloaded with `expo-file-system` (approved 2026-12-13), only in
+  `features/practice/offline-audio.ts`, into the app's private document folder
+  (`explanation-audio/`), one file per recording (a file shared by several questions is
+  downloaded once). A small list in AsyncStorage (`fizzix.offlineAudio`) maps each saved item
+  to its parts. Before going online, playback looks there first; a missing file means the item
+  is fetched online again.
+- Log out (and being signed out from another phone) deletes the folder and the list, so the
+  next person on the phone does not get them.
+- Storage used and "delete all" in Settings are ST-50; it reads the same folder.
 - Client only: no migration, no new API.

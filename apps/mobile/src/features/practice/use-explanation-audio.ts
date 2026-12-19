@@ -3,7 +3,8 @@ import { AppState } from 'react-native';
 import { analytics } from '@/lib/analytics';
 import { createPlayer, type Player } from './audio-player';
 import { loadSpeed, nextSpeed, saveSpeed, type Speed } from './audio-speed';
-import { loadExplanationAudio, type AudioLoadError, type AudioPart } from './explanation-audio';
+import type { AudioLoadError, AudioPart } from './explanation-audio';
+import { loadExplanationAudio } from './offline-audio';
 
 export type ExplanationAudio =
   /** Nothing asked yet: ▶ loads and plays. */

@@ -30,6 +30,8 @@ export function McqQuestion(props: {
   onSimilar?(): void;
   /** ST-43: this month's free questions in the unit ran out (the server refused this answer). */
   onLimitReached?(): void;
+  /** ST-24: the set's answered items, for "Offline" in the explanation. */
+  setItemIds?: string[];
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -216,6 +218,7 @@ export function McqQuestion(props: {
                   }
                 : undefined
             }
+            setItemIds={props.setItemIds}
           />
         </>
       ) : answer.status === 'locked' ? (

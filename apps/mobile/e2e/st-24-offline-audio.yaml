@@ -1,0 +1,74 @@
+# ST-24 · Download audio for offline use — end to end against a local Supabase with Storage.
+# Signs up test number 0770000017 (OTP 123456), answers a Mechanics sample question, opens its
+# explanation and taps "Offline": the sample audio is downloaded into the app's folder. Then
+# the phone goes into airplane mode and ▶ still plays the saved audio (the theory is read and
+# highlighted). Airplane mode is switched off again even if a step fails (onFlowComplete).
+appId: lk.fizzix.app
+name: ST-24 Download audio for offline use
+tags:
+  - ST-24
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000017'
+      NAME: 'Tharsi Ravi'
+      USERNAME: 'tharsi_e2e'
+
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- tapOn:
+    id: unit-row-2
+- extendedWaitUntil:
+    visible:
+      id: practice-option-1
+    timeout: 20000
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: practice-explain
+    timeout: 20000
+- tapOn:
+    id: practice-explain
+- extendedWaitUntil:
+    visible:
+      id: explanation-offline
+    timeout: 20000
+
+# AC1: "Offline" downloads the audio of the answered question.
+- tapOn:
+    id: explanation-offline
+- extendedWaitUntil:
+    visible:
+      id: explanation-offline-label
+      text: '✓ Saved offline'
+    timeout: 30000
+
+# AC1: with no internet, it still plays.
+- setAirplaneMode: enabled
+- tapOn:
+    id: explanation-play
+- extendedWaitUntil:
+    visible:
+      id: explanation-audio-status
+      text: 'Now: Theory'
+    timeout: 20000
+- assertVisible:
+    id: explanation-theory
+    selected: true
+- tapOn:
+    id: explanation-play
+- setAirplaneMode: disabled
+- tapOn:
+    id: explanation-back
+- extendedWaitUntil:
+    visible:
+      id: practice-next
+    timeout: 20000

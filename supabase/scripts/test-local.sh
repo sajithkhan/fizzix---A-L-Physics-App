@@ -14,7 +14,7 @@ if [ "$(id -u)" = "0" ]; then RUN=(runuser -u postgres --); chown postgres "$DAT
 cleanup() { "${RUN[@]}" "$PG_BIN/pg_ctl" -D "$DATA" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DATA"; }
 trap cleanup EXIT
 
-"${RUN[@]}" "$PG_BIN/initdb" -D "$DATA" -U postgres --auth=trust >/dev/null
+"${RUN[@]}" "$PG_BIN/initdb" -D "$DATA" -U postgres --auth=trust -E UTF8 --locale=C.UTF-8 >/dev/null
 "${RUN[@]}" "$PG_BIN/pg_ctl" -D "$DATA" -o "-p $PORT -k $DATA" -l "$LOG" -w start >/dev/null
 
 PSQL=(psql -h "$DATA" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -X)

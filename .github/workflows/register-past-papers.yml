@@ -1,0 +1,54 @@
+name: Register past papers
+
+# AD-02 (ADR-0035). The admin drops PDFs into the past-papers bucket's inbox/ folder in the
+# Supabase dashboard, named like 2026_ta_paper1.pdf, 2026_si_paper1.pdf, 2026_answers.pdf,
+# then runs this. Each good file is moved to <year>/<id>.pdf and recorded in past_papers
+# (duplicates are kept and flagged). Bad files stay in the inbox. The job summary shows
+# what happened to every file.
+# Staging only for now: production gets its own target before launch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only check the files (move and record nothing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: register-past-papers
+  cancel-in-progress: false
+
+jobs:
+  register:
+    name: Register the inbox
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.1
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Read the service key (masked, never stored)
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key // empty')
+          if [ -z "$key" ]; then echo "::error::No service key found for the staging project"; exit 1; fi
+          echo "::add-mask::$key"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=https://$PROJECT_REF.supabase.co" >> "$GITHUB_ENV"
+      - name: Register
+        working-directory: pipeline
+        run: |
+          deno run --frozen --allow-env --allow-net="$PROJECT_REF.supabase.co" --allow-write="$GITHUB_STEP_SUMMARY" \
+            papers/main.ts ${{ inputs.dry_run && '--dry-run' || '' }}

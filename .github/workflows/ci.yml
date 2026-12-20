@@ -52,6 +52,22 @@ jobs:
       - run: deno check */*.ts
       - run: deno test --permit-no-files
 
+  pipeline:
+    name: Content pipeline (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno lint
+      - run: deno check --frozen */*.ts
+      - run: deno test --frozen
+
   database:
     name: Database (migrations, RLS, pgTAP)
     runs-on: ubuntu-latest

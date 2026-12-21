@@ -1,0 +1,54 @@
+# Admin panel (apps/web)
+
+The staff-only web panel. Today it has the **review queue** (AD-08): every past-paper draft
+from the Digitise workflow waits here until a reviewer approves, corrects or rejects it
+beside its scan. Only approved questions reach students. See ADR-0037.
+
+## Give someone access
+
+1. They create an account with email and password. Until an admin users screen exists, do
+   it in the Supabase dashboard: **Authentication → Users → Add user → Create new user**
+   (tick "Auto confirm").
+2. Make them a reviewer (or `admin`) in **SQL Editor**:
+
+   ```sql
+   update public.profiles set role = 'reviewer'
+   where id = (select id from auth.users where email = 'reviewer@example.com');
+   ```
+
+3. On first sign-in the panel asks them to scan a QR code with an authenticator app
+   (Google Authenticator, Microsoft Authenticator…). Every later sign-in asks for the
+   6-digit code. Without it the database refuses every review action.
+
+If someone loses their phone, remove their factor in **Authentication → Users → (user) →
+Multi-factor** and they set it up again on next sign-in.
+
+## Run it against staging
+
+```bash
+cp apps/web/.env.example apps/web/.env.local   # then fill in the staging URL and anon key
+pnpm install
+pnpm --filter @fizzix/web dev                  # http://127.0.0.1:3000/admin
+```
+
+Only the project URL and the **anon** key go in `.env.local`. Never the service-role key.
+The staging release pushes `supabase/config.toml`, which turns on authenticator-app MFA.
+
+## Reviewing
+
+- **Queue:** filter by reason, medium and year. Oldest first, then paper order.
+- **Question:** the scan (or that year's marking scheme) on the left, the editable question
+  on the right: text, five options (picture options are shown as pictures), the correct
+  answer, topic and level.
+- **Approve:** it goes live as it is. **Save and approve:** your corrections become a new
+  version, which goes live; the first version is kept. **Reject:** give a reason; it never
+  reaches students. Every action is in `audit_log`.
+- After each action the next question in the same filters opens.
+- If someone else changed the question meanwhile, your action is refused and the newest
+  version is loaded, so nobody overwrites anyone.
+
+## Tests
+
+- Unit: `pnpm --filter @fizzix/web test` (vitest).
+- End to end: see `apps/web/e2e/README.md` (Playwright, local Supabase stack). CI runs it in
+  the "E2E (web)" workflow.

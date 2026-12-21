@@ -78,6 +78,15 @@ jobs:
               --linked --experimental --content-type audio/mpeg
           done
 
+      # AD-03: the sample question pictures that seeds/sample_questions_pictures.sql points at.
+      - name: Upload sample question pictures
+        run: |
+          for path in supabase/seeds/question-images/*/*.png; do
+            f=${path#supabase/seeds/question-images/}
+            supabase storage rm "ss:///question-images/$f" --linked --experimental --yes || true
+            supabase storage cp "$path" "ss:///question-images/$f" --linked --experimental --content-type image/png
+          done
+
       - name: Push auth settings (hooks, test numbers)
         run: supabase config push --project-ref "$PROJECT_REF" --yes
 

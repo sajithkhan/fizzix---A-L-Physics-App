@@ -3,14 +3,17 @@
 -- live, answerable, clearly marked, and spread so every filter path can be tried.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(14);
 
 create temp table sample on commit drop as
 select q.id, q.unit_id, q.locale_code, q.difficulty, q.status, v.stem, v.options, k.correct_option, k.explanation
 from public.questions q
 join public.question_versions v on v.id = q.live_version_id
 left join public.question_keys k on k.version_id = v.id
-where v.stem like '[மாதிரி]%' or v.stem like '[නියැදි]%';
+where (v.stem like '[மாதிரி]%' or v.stem like '[නියැදි]%')
+  -- AD-03's picture samples (seeds/sample_questions_pictures.sql) are checked on their own below.
+  and v.diagram_path is null
+  and not exists (select 1 from jsonb_array_elements(v.options) o where jsonb_typeof(o) = 'object');
 
 select is((select count(*)::int from sample), 110, '55 questions, each in Tamil and Sinhala');
 select is(
@@ -67,6 +70,25 @@ select ok(
    from sample s join public.question_versions v on v.question_id = s.id),
   'every sample has audio for its theory, each step and each wrong option, theory first (ST-22)'
 );
+
+-- AD-03: picture samples, unit 3 level 3, both mediums.
+create temp table pictures on commit drop as
+select q.locale_code, q.difficulty, q.status, u.position as unit, v.diagram_path, v.options, k.correct_option
+from public.questions q
+join public.units u on u.id = q.unit_id
+join public.question_versions v on v.id = q.live_version_id
+join public.question_keys k on k.version_id = v.id
+where (v.stem like '[மாதிரி]%' or v.stem like '[නියැදි]%')
+  and (v.diagram_path is not null
+       or exists (select 1 from jsonb_array_elements(v.options) o where jsonb_typeof(o) = 'object'));
+select is((select count(*)::int from pictures), 4, 'two picture samples, each in Tamil and Sinhala');
+select ok((select bool_and(status = 'live' and unit = 3 and difficulty = 3) from pictures),
+          'live, in Waves and oscillations, at level 3 only');
+select is((select count(*)::int from pictures where diagram_path is not null), 2, 'one has a diagram');
+select is(
+  (select count(*)::int from pictures p, jsonb_array_elements(p.options) o
+   where o ->> 'image' like '%/option-_.png'), 10,
+  'the other has five picture options');
 
 select * from finish();
 rollback;

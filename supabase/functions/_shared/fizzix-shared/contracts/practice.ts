@@ -23,6 +23,29 @@ export const GetPracticeSetRequest = z
   .strict();
 
 /**
+ * AD-03 · a cropped picture of a question, in the private question-images bucket:
+ * <question id>/diagram.png or <question id>/option-<n>.png. The app signs it to show it.
+ */
+export const questionImagePath = z
+  .string()
+  .regex(/^[0-9a-f-]{36}\/[a-z0-9-]{1,40}\.(png|jpg|webp)$/);
+
+/** AD-03 · the private bucket for question pictures (ADR-0036). */
+export const QUESTION_IMAGES_BUCKET = 'question-images';
+
+/** An option is text, or a picture (graphs, circuits) taken from the paper. */
+export const QuestionOption = z.union([
+  z.string().min(1),
+  z.object({ image: questionImagePath }).strict(),
+]);
+export type QuestionOption = z.infer<typeof QuestionOption>;
+
+/** The option's words, or null for a picture option (say "option (n)" instead). */
+export function optionText(option: QuestionOption): string | null {
+  return typeof option === 'string' ? option : null;
+}
+
+/**
  * A question as served to a student. Deliberately has no answer or explanation:
  * `.strict()` makes parsing fail if the server ever leaks extra fields.
  */
@@ -31,12 +54,29 @@ export const ServedItem = z
     item_id: uuid,
     position: z.number().int().min(1).max(MAX_SET_SIZE),
     stem: z.string().min(1),
-    options: z.array(z.string()).length(OPTION_COUNT),
-    diagram_path: z.string().nullable(),
+    options: z.array(QuestionOption).length(OPTION_COUNT),
+    diagram_path: questionImagePath.nullable(),
     difficulty,
     source: questionSource,
   })
   .strict();
+
+/** Option n's words for a message ("The answer is (2) …"), or `pictureWord` for a picture. */
+export function answerText(
+  item: Pick<ServedItem, 'options'>,
+  n: number,
+  pictureWord: string,
+): string {
+  const option = item.options[n - 1];
+  if (option === undefined) return '';
+  return optionText(option) ?? pictureWord;
+}
+
+/** Every picture a question shows (diagram first, then option pictures in order), to sign at once. */
+export function questionImagePaths(item: Pick<ServedItem, 'diagram_path' | 'options'>): string[] {
+  const options = item.options.flatMap((o) => (typeof o === 'string' ? [] : [o.image]));
+  return item.diagram_path ? [item.diagram_path, ...options] : options;
+}
 
 export const GetPracticeSetResponse = z
   .object({

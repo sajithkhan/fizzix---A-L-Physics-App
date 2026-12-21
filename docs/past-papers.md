@@ -23,3 +23,17 @@ How to add A/L Physics Paper I (MCQ) papers and marking schemes (AD-02, ADR-0035
 
 Registered files move to a folder for their year. Uploads are never edited or deleted; every
 registration is in the audit log.
+
+## Digitising them (AD-03)
+
+Once a year's papers and scheme are registered:
+
+1. **Once only:** add the `ANTHROPIC_API_KEY` repository secret (GitHub → Settings → Secrets
+   and variables → Actions → New repository secret). Never paste the key anywhere else.
+2. GitHub → Actions → **Digitise past papers** → Run workflow. `years`: one year (`2026`),
+   a range (`2016-2026`) or `all`. Start with one year.
+3. The summary shows, per year and medium, how many questions were found and imported, and
+   which were left out and why (for example "the scheme accepts several answers").
+
+Imported questions are drafts: students see them only after review (AD-07, AD-08). Running
+it again skips what is already imported.

@@ -48,6 +48,8 @@ export interface Palette {
   /** ST-23 speed button on the Listen card. */
   listenChip: string;
   highlightBg: string;
+  /** AD-03: behind a scanned diagram (black on white), in both themes. */
+  pictureBg: string;
   highlightRowBg: string;
   highlightBorder: string;
 }
@@ -93,6 +95,7 @@ export const palettes: { light: Palette; dark: Palette } = {
     listenTrack: 'rgba(255,255,255,0.25)',
     listenChip: 'rgba(255,255,255,0.18)',
     highlightBg: '#FFF7ED',
+    pictureBg: '#FFFFFF',
     highlightRowBg: '#FFEDD5',
     highlightBorder: '#C2410C',
   },
@@ -136,6 +139,7 @@ export const palettes: { light: Palette; dark: Palette } = {
     listenTrack: 'rgba(255,255,255,0.25)',
     listenChip: 'rgba(255,255,255,0.18)',
     highlightBg: '#2A1608',
+    pictureBg: '#F4F4F5',
     highlightRowBg: '#3A1F0B',
     highlightBorder: '#FB923C',
   },

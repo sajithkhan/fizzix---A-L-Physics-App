@@ -12,6 +12,8 @@ import {
   ServedItem,
   Explanation,
   ReportErrorResponse,
+  optionText,
+  questionImagePaths,
 } from '../src/index.ts';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -83,6 +85,58 @@ describe('ST-15 question tags', () => {
     expect(ServedItem.safeParse({ ...servedItem, source: 'teacher' }).success).toBe(false);
     const { source: _source, ...withoutSource } = servedItem;
     expect(ServedItem.safeParse(withoutSource).success).toBe(false);
+  });
+});
+
+describe('AD-03 · pictures in questions', () => {
+  const QID = '22222222-2222-4222-8222-222222222222';
+
+  it('accepts a cropped diagram in the question folder', () => {
+    const item = { ...servedItem, diagram_path: `${QID}/diagram.png` };
+    expect(ServedItem.safeParse(item).success).toBe(true);
+  });
+
+  it('accepts picture options next to text options', () => {
+    const options = [
+      'A',
+      { image: `${QID}/option-2.png` },
+      'C',
+      'D',
+      { image: `${QID}/option-5.webp` },
+    ];
+    const parsed = ServedItem.parse({ ...servedItem, options });
+    expect(parsed.options[1]).toEqual({ image: `${QID}/option-2.png` });
+  });
+
+  it.each([
+    '../secret.png',
+    'https://evil.example/x.png',
+    `${QID}/diagram.gif`,
+    `${QID}/sub/diagram.png`,
+  ])('rejects a picture path %p', (path) => {
+    expect(ServedItem.safeParse({ ...servedItem, diagram_path: path }).success).toBe(false);
+    const options = ['A', { image: path }, 'C', 'D', 'E'];
+    expect(ServedItem.safeParse({ ...servedItem, options }).success).toBe(false);
+  });
+
+  it('rejects an empty option and extra keys on a picture option', () => {
+    expect(ServedItem.safeParse({ ...servedItem, options: ['', 'b', 'c', 'd', 'e'] }).success).toBe(
+      false,
+    );
+    const options = ['A', { image: `${QID}/option-2.png`, answer: true }, 'C', 'D', 'E'];
+    expect(ServedItem.safeParse({ ...servedItem, options }).success).toBe(false);
+  });
+
+  it('optionText gives the text, or nothing for a picture', () => {
+    expect(optionText('20 m')).toBe('20 m');
+    expect(optionText({ image: `${QID}/option-2.png` })).toBeNull();
+    expect(
+      questionImagePaths({
+        ...servedItem,
+        diagram_path: `${QID}/diagram.png`,
+        options: ['A', { image: `${QID}/option-2.png` }, 'C', 'D', 'E'],
+      }),
+    ).toEqual([`${QID}/diagram.png`, `${QID}/option-2.png`]);
   });
 });
 

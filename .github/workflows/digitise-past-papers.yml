@@ -1,0 +1,72 @@
+name: Digitise past papers
+
+# AD-03 (ADR-0036). Reads registered past papers (AD-02) with the Claude API and imports
+# each MCQ, with its answer, topic, level and cropped pictures, as a DRAFT question: nobody
+# sees it until it is reviewed (AD-07, AD-08). Questions it cannot read surely are left out
+# and listed in the job summary. Safe to re-run: imported questions are skipped.
+# Needs the ANTHROPIC_API_KEY secret. Staging only for now.
+
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: 'Years: one (2026), a range (2016-2026) or all'
+        required: true
+        default: '2026'
+      model:
+        description: Claude model
+        default: claude-opus-5-5
+      dry_run:
+        description: Only read and check (store nothing; the model is still paid)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digitise-past-papers
+  cancel-in-progress: false
+
+jobs:
+  digitise:
+    name: Digitise
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ secrets.STAGING_PROJECT_REF }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_MODEL: ${{ inputs.model }}
+      YEARS: ${{ inputs.years }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::Add the ANTHROPIC_API_KEY repository secret first"; exit 1; }
+          echo "$YEARS" | grep -Eq '^([0-9]{4}|[0-9]{4}-[0-9]{4}|all)$' || { echo "::error::years must be 2026, 2016-2026 or all"; exit 1; }
+          echo "$CLAUDE_MODEL" | grep -Eq '^claude-[a-z0-9.-]+$' || { echo "::error::model must be a Claude model id"; exit 1; }
+      - uses: actions/checkout@v7
+      - name: Install poppler (PDF pages to images)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.1
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Read the service key (masked, never stored)
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key // empty')
+          if [ -z "$key" ]; then echo "::error::No service key found for the staging project"; exit 1; fi
+          echo "::add-mask::$key"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=https://$PROJECT_REF.supabase.co" >> "$GITHUB_ENV"
+      - name: Digitise
+        working-directory: pipeline
+        run: |
+          deno run --frozen --allow-env --allow-run=pdftoppm,pdfinfo \
+            --allow-net="$PROJECT_REF.supabase.co,api.anthropic.com" \
+            --allow-read=/tmp --allow-write=/tmp,"$GITHUB_STEP_SUMMARY" \
+            digitise/main.ts --years "$YEARS" ${{ inputs.dry_run && '--dry-run' || '' }}

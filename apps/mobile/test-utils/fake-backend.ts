@@ -91,6 +91,8 @@ export interface FakeBackendOptions {
   audioError?: FakeError;
   /** ST-22: Storage refuses to sign the audio links. */
   signError?: FakeError;
+  /** AD-03: overrides for the first served question (pictures: diagram_path, options). */
+  firstItem?: { diagram_path?: string | null; options?: unknown[] };
 }
 
 /** ST-22 · the default audio: theory, two steps, and the four wrong options of the sample. */
@@ -310,9 +312,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           position: i + 1,
           stem: `கேள்வி ${i + 1}: ஒரு கம்பியின் தடை என்ன?`,
           options: ['1 Ω', '2 Ω', '3 Ω', '4 Ω', '5 Ω'],
-          diagram_path: null,
+          diagram_path: null as string | null,
           difficulty: level ?? 1,
           source: opts.source ?? 'ai_variant',
+          ...(i === 0 ? opts.firstItem : {}),
         }));
         return Promise.resolve({
           data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
@@ -569,6 +572,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     setDone(unitId: string, done: number) {
       const target = targets.find((tg) => tg.unitId === unitId);
       if (target) target.done = done;
+    },
+    /** AD-03: e.g. the internet comes back (signError cleared) before "Try again". */
+    setSignError(error: FakeError | undefined) {
+      opts.signError = error;
     },
     /** Simulates the admin publishing a new notice version. */
     publishNotice(version: string) {

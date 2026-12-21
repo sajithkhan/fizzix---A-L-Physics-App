@@ -391,6 +391,16 @@
     "markWrong": "✗ Your answer",
     "resultCorrect": "Correct! Well done.",
     "resultWrong": "Not quite. The answer is ({{n}}) {{text}}.",
+    "pictureOption": "the picture",
+    "pictureOptionA11y": "picture",
+    "diagramA11y": "Diagram for the question",
+    "optionPictureA11y": "Picture for option {{n}}",
+    "picturesError": {
+      "network": "Couldn't load the pictures. Check your internet.",
+      "internal": "Couldn't load the pictures."
+    },
+    "picturesRetry": "Try again",
+    "pictureFailed": "Picture didn't load.",
     "alreadyAnswered": "You've already answered this question.",
     "source": {
       "past_paper": "Past paper based",

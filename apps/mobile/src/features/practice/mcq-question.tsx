@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
+import { answerText, optionText, type ServedItem, type SubmitAnswerResponse } from '@fizzix/shared';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { submitAnswer, type AnswerError } from './practice';
 import { ExplanationSheet } from './explanation-sheet';
+import { QuestionPicture } from './question-picture';
+import { useQuestionPictures } from './question-pictures';
 
 type Answer =
   | { status: 'open'; error?: Exclude<AnswerError, 'already_answered'> }
@@ -39,6 +41,9 @@ export function McqQuestion(props: {
   const [answer, setAnswer] = useState<Answer>({ status: 'open' });
   const [explaining, setExplaining] = useState(false);
   const sending = useRef(false);
+  const pictures = useQuestionPictures(item);
+  const pictureUri = (path: string) =>
+    pictures.state.status === 'ready' ? pictures.state.urls[path] : undefined;
 
   const pick = async (option: number) => {
     if (sending.current || answer.status === 'done' || answer.status === 'locked') return;
@@ -95,6 +100,41 @@ export function McqQuestion(props: {
         <Text testID="practice-stem" style={[styles.stem, { color: colors.text }]}>
           {item.stem}
         </Text>
+        {item.diagram_path && pictureUri(item.diagram_path) ? (
+          <QuestionPicture
+            testID="practice-diagram"
+            uri={pictureUri(item.diagram_path)!}
+            accessibilityLabel={t('practice.diagramA11y')}
+          />
+        ) : null}
+        {pictures.state.status === 'loading' ? (
+          <ActivityIndicator testID="practice-pictures-loading" color={colors.primary} />
+        ) : null}
+        {pictures.state.status === 'error' ? (
+          <View style={styles.picturesError}>
+            <Text
+              testID="practice-pictures-error"
+              accessibilityRole="alert"
+              style={[styles.picturesErrorText, { color: colors.wrongText }]}
+            >
+              {t(`practice.picturesError.${pictures.state.error}`)}
+            </Text>
+            <Pressable
+              testID="practice-pictures-retry"
+              accessibilityRole="button"
+              onPress={pictures.retry}
+              style={({ pressed }) => [
+                styles.retry,
+                { borderColor: colors.primary },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.retryText, { color: colors.primary }]}>
+                {t('practice.picturesRetry')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <View
@@ -102,8 +142,10 @@ export function McqQuestion(props: {
         accessibilityRole="radiogroup"
         accessibilityLabel={t('practice.optionsLabel')}
       >
-        {item.options.map((text, i) => {
+        {item.options.map((option, i) => {
           const n = i + 1;
+          const text = optionText(option);
+          const imageUri = typeof option === 'string' ? undefined : pictureUri(option.image);
           const isCorrect = result?.correct_option === n;
           const isWrongPick =
             result !== null && answer.status === 'done' && answer.picked === n && !isCorrect;
@@ -119,7 +161,7 @@ export function McqQuestion(props: {
               testID={`practice-option-${n}`}
               accessibilityRole="radio"
               accessibilityLabel={[
-                t('practice.optionA11y', { n, text }),
+                t('practice.optionA11y', { n, text: text ?? t('practice.pictureOptionA11y') }),
                 isCorrect ? t('practice.optionCorrectA11y') : '',
                 isWrongPick ? t('practice.optionWrongA11y') : '',
               ]
@@ -143,7 +185,20 @@ export function McqQuestion(props: {
               <View style={[styles.number, { backgroundColor: colors.glyph }]}>
                 <Text style={[styles.numberText, { color: colors.glyphText }]}>({n})</Text>
               </View>
-              <Text style={[styles.optionText, { color: colors.text }]}>{text}</Text>
+              {text !== null ? (
+                <Text style={[styles.optionText, { color: colors.text }]}>{text}</Text>
+              ) : (
+                <View style={styles.optionPicture}>
+                  {imageUri ? (
+                    <QuestionPicture
+                      testID={`practice-option-${n}-image`}
+                      uri={imageUri}
+                      accessibilityLabel={t('practice.optionPictureA11y', { n })}
+                      compact
+                    />
+                  ) : null}
+                </View>
+              )}
               {isSending ? (
                 <ActivityIndicator color={colors.primary} />
               ) : mark ? (
@@ -179,7 +234,7 @@ export function McqQuestion(props: {
               ? t('practice.resultCorrect')
               : t('practice.resultWrong', {
                   n: result.correct_option,
-                  text: item.options[result.correct_option - 1] ?? '',
+                  text: answerText(item, result.correct_option, t('practice.pictureOption')),
                 })}
           </Text>
           <Pressable
@@ -285,6 +340,19 @@ function Tag(props: { testID: string; label: string; colors: Palette; strong?: b
 
 const styles = StyleSheet.create({
   gap: { gap: 10 },
+  picturesError: { gap: 8, marginTop: 10 },
+  picturesErrorText: { fontSize: 14 },
+  retry: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  retryText: { fontSize: 14, fontWeight: '600' },
+  optionPicture: { flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { borderWidth: 1, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 10 },
   tagText: { fontSize: 12, fontWeight: '600' },

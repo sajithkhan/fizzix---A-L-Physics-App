@@ -133,6 +133,27 @@ jobs:
           echo "public link -> $public, signed-out download -> $anon"
           if [ "$public" = "200" ] || [ "$anon" = "200" ]; then exit 1; fi
 
+      # AD-03: the sample question pictures (seeds/sample_questions_pictures.sql points at
+      # these), uploaded the way the digitise pipeline does. Then checks they stay private.
+      - name: Upload sample question pictures to the local Storage
+        run: |
+          eval "$(supabase status -o env 2>/dev/null)"
+          SERVICE="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          api=http://127.0.0.1:54321/storage/v1
+          cd supabase/seeds/question-images
+          for f in */*.png; do
+            code=$(curl -s -o /tmp/up.json -w '%{http_code}' -X POST "$api/object/question-images/$f" \
+              -H "Authorization: Bearer $SERVICE" -H "apikey: $SERVICE" -H 'Content-Type: image/png' \
+              -H 'x-upsert: true' --data-binary "@$f")
+            echo "upload $f -> $code"
+            [ "$code" = "200" ] || { cat /tmp/up.json; exit 1; }
+          done
+          first=$(ls */*.png | head -1)
+          anon=$(curl -s -o /dev/null -w '%{http_code}' "$api/object/question-images/$first" \
+            -H "apikey: $EXPO_PUBLIC_SUPABASE_ANON_KEY" -H "Authorization: Bearer $EXPO_PUBLIC_SUPABASE_ANON_KEY")
+          echo "signed-out download -> $anon"
+          [ "$anon" != "200" ]
+
       # Fails fast (before the ~15 minute Android build) if the OTP sign-up path is broken.
       # Uses the second test number so the Maestro flow's number is untouched.
       - name: Smoke-test OTP sign-up against the local Supabase

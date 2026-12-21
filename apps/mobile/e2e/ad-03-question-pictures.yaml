@@ -1,0 +1,72 @@
+# AD-03 · Pictures in questions — end to end against a local Supabase with Storage.
+# Signs up test number 0770000018 (OTP 123456) and practises Waves and oscillations at
+# level 3, where the only questions are the two picture samples
+# (seeds/sample_questions_pictures.sql, pictures uploaded by CI): one with a wave diagram,
+# one whose five options are graphs. Storage signs the pictures only because the questions
+# were served to this student. Each question must show its picture, and a picture option is
+# answered like any other.
+appId: lk.fizzix.app
+name: AD-03 Pictures in questions
+tags:
+  - AD-03
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000018'
+      NAME: 'Kavin Perera'
+      USERNAME: 'kavin_pics_e2e'
+
+- tapOn:
+    id: nav-units
+- extendedWaitUntil:
+    visible:
+      id: units-list
+    timeout: 20000
+- tapOn:
+    id: units-level-3
+- extendedWaitUntil:
+    visible:
+      id: unit-row-3
+      text: '.*0 of 2 questions.*'
+    timeout: 20000
+- tapOn:
+    id: unit-row-3
+- extendedWaitUntil:
+    visible:
+      id: practice-question
+    timeout: 20000
+
+# The two level-3 questions for a Tamil student in this unit come in random order: the
+# diagram question and the graphs question. Each must show its picture.
+- extendedWaitUntil:
+    visible:
+      id: 'practice-(diagram|option-1-image)'
+    timeout: 20000
+- assertNotVisible:
+    id: practice-pictures-error
+
+# A picture option is tapped and marked like any other.
+- tapOn:
+    id: practice-option-2
+- extendedWaitUntil:
+    visible:
+      id: practice-option-2-mark
+    timeout: 20000
+# Picture options make the question tall: the result and "Next" are further down.
+- scrollUntilVisible:
+    element:
+      id: practice-result
+
+# The second question shows its picture too (the screen goes back to the top).
+- scrollUntilVisible:
+    element:
+      id: practice-next
+- tapOn:
+    id: practice-next
+- extendedWaitUntil:
+    visible:
+      id: 'practice-(diagram|option-1-image)'
+    timeout: 20000
+- assertNotVisible:
+    id: practice-pictures-error

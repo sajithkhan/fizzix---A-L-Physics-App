@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
+import { answerText, type ServedItem, type SubmitAnswerResponse } from '@fizzix/shared';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
 
@@ -39,7 +39,7 @@ export function WhatIfCard(props: {
   const current = list.find((w) => w.n === shown);
   if (!current) return null;
 
-  const option = (n: number) => `(${n}) ${item.options[n - 1] ?? ''}`;
+  const option = (n: number) => `(${n}) ${answerText(item, n, t('practice.pictureOption'))}`;
 
   return (
     <View

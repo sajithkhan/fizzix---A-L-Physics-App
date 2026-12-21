@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import type { ServedItem, SubmitAnswerResponse } from '@fizzix/shared';
+import { answerText, type ServedItem, type SubmitAnswerResponse } from '@fizzix/shared';
 import { TextButton } from '@/components/text-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { radius, space, useTheme } from '@/theme';
@@ -58,7 +58,7 @@ export function ExplanationSheet(props: {
   const back = () => (reporting ? setReporting(false) : onClose());
   const { theory, formula, steps } = result.explanation;
   const wrong = wrongReasons(result);
-  const answer = `(${result.correct_option}) ${item.options[result.correct_option - 1] ?? ''}`;
+  const answer = `(${result.correct_option}) ${answerText(item, result.correct_option, t('practice.pictureOption'))}`;
   const hasTheory = Boolean(theory || formula);
   const hasSteps = Boolean(steps && steps.length > 0);
 
@@ -199,7 +199,7 @@ export function ExplanationSheet(props: {
                     {t('explanation.wrongTitle')}
                   </Text>
                   {wrong.map(({ n, reason }, i) => {
-                    const option = `(${n}) ${item.options[n - 1] ?? ''}`;
+                    const option = `(${n}) ${answerText(item, n, t('practice.pictureOption'))}`;
                     const mine = picked === n;
                     const reading = active?.part === 'wrong_option' && active.ref === n;
                     return (

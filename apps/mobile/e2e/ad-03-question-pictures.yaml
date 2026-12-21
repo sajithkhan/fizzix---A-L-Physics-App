@@ -51,12 +51,17 @@ tags:
     id: practice-option-2
 - extendedWaitUntil:
     visible:
-      id: practice-result
+      id: practice-option-2-mark
     timeout: 20000
-- assertVisible:
-    id: practice-option-2-mark
+# Picture options make the question tall: the result and "Next" are further down.
+- scrollUntilVisible:
+    element:
+      id: practice-result
 
-# The second question shows its picture too.
+# The second question shows its picture too (the screen goes back to the top).
+- scrollUntilVisible:
+    element:
+      id: practice-next
 - tapOn:
     id: practice-next
 - extendedWaitUntil:

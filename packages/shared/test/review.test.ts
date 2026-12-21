@@ -1,0 +1,96 @@
+import {
+  ReviewDetail,
+  ReviewRejectRequest,
+  ReviewSaveRequest,
+  parseReviewQueue,
+  reviewErrorCode,
+} from '../src/index.ts';
+
+const qid = 'c0000000-0000-4000-8000-000000000002';
+const vid = 'c0000000-0000-4000-8000-0000000000aa';
+
+describe('AD-08 review contracts', () => {
+  it('parses queue rows and drops malformed ones', () => {
+    const row = {
+      question_id: qid,
+      reasons: ['new_import'],
+      opened_at: '2026-12-21T10:00:00Z',
+      medium: 'ta',
+      year: 2026,
+      paper_number: 2,
+      topic_code: '1.3',
+      difficulty: 1,
+      status: 'draft',
+      source: 'past_paper',
+      stem: 'கேள்வி',
+      total: 1,
+    };
+    expect(parseReviewQueue([row, { ...row, reasons: [] }, null])).toEqual([row]);
+    expect(parseReviewQueue('nope')).toEqual([]);
+  });
+
+  it('accepts a detail with picture options and an empty explanation', () => {
+    const detail = ReviewDetail.safeParse({
+      question_id: qid,
+      status: 'draft',
+      source: 'past_paper',
+      medium: 'ta',
+      difficulty: 1,
+      topic_code: '1.3',
+      year: 2026,
+      paper_number: 2,
+      live_version_id: null,
+      version: {
+        id: vid,
+        number: 1,
+        stem: 'கேள்வி',
+        options: ['அ', { image: `${qid}/option-2.png` }, 'இ', 'ஈ', 'உ'],
+        diagram_path: null,
+        model: 'claude-opus-5-5',
+        prompt_version: 'extract-questions.v1',
+      },
+      correct_option: 3,
+      explanation: {},
+      items: [{ reason: 'new_import', details: {}, opened_at: '2026-12-21T10:00:00Z' }],
+      scan_path: '2026/b0000000-0000-0000-0000-000000000001.pdf',
+      scheme_path: null,
+    });
+    expect(detail.success).toBe(true);
+  });
+
+  it('checks a correction before it is sent', () => {
+    const base = {
+      p_question_id: qid,
+      p_base_version_id: vid,
+      p_stem: 'கேள்வி இரண்டு',
+      p_options: ['அ', { image: `${qid}/option-2.png` }, 'இ', 'ஈ', 'உ'],
+      p_correct_option: 3,
+      p_topic_code: '8.4',
+      p_difficulty: 2,
+    };
+    expect(ReviewSaveRequest.safeParse(base).success).toBe(true);
+    expect(ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', 'ஆ', 'இ', 'ஈ'] }).success).toBe(false);
+    expect(ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', ' ', 'இ', 'ஈ', 'உ'] }).success).toBe(false);
+    expect(
+      ReviewSaveRequest.safeParse({
+        ...base,
+        p_options: ['அ', { image: 'c0000000-0000-4000-8000-000000000009/option-2.png' }, 'இ', 'ஈ', 'உ'],
+      }).success,
+    ).toBe(false);
+    expect(ReviewSaveRequest.safeParse({ ...base, p_topic_code: 'eight' }).success).toBe(false);
+    expect(ReviewSaveRequest.safeParse({ ...base, p_correct_option: 6 }).success).toBe(false);
+  });
+
+  it('needs a reason to reject', () => {
+    expect(ReviewRejectRequest.safeParse({ p_question_id: qid, p_version_id: vid, p_note: ' ' }).success).toBe(false);
+    expect(
+      ReviewRejectRequest.safeParse({ p_question_id: qid, p_version_id: vid, p_note: 'Diagram missing' }).success,
+    ).toBe(true);
+  });
+
+  it('maps database errors to known codes only', () => {
+    expect(reviewErrorCode('version_changed')).toBe('version_changed');
+    expect(reviewErrorCode('relation "questions" does not exist')).toBe('unknown');
+    expect(reviewErrorCode(undefined)).toBe('unknown');
+  });
+});

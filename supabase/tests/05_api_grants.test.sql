@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(37);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -41,6 +41,9 @@ select table_privs_are('public', t, 'authenticated', array['SELECT', 'INSERT'],
 select table_privs_are('public', 'past_papers', 'authenticated', array['SELECT'],
                        'past_papers: staff read through RLS, the pipeline writes');
 select table_privs_are('public', 'past_papers', 'anon', array[]::text[], 'past_papers: nothing for anon');
+select table_privs_are('public', 'review_items', 'authenticated', array['SELECT'],
+                       'review_items: staff read through RLS, written only by the review functions');
+select table_privs_are('public', 'review_items', 'anon', array[]::text[], 'review_items: nothing for anon');
 
 -- Nothing that ignores RLS, and nothing for anon beyond reference data.
 select is(

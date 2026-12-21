@@ -1,6 +1,6 @@
 /** AD-03 · the Claude client: JSON out, retries, and no key in errors. */
 import { deepStrictEqual as assertEquals, ok as assert, rejects } from 'node:assert/strict';
-import { claudeClient, parseJsonReply, pngBlock } from './claude.ts';
+import { claudeClient, errorDetail, imageBlock, parseJsonReply } from './claude.ts';
 
 function fakeFetch(replies: Array<{ status: number; body?: unknown }>) {
   const sent: Array<{ url: string; init: RequestInit }> = [];
@@ -23,7 +23,7 @@ Deno.test('sends the image and prompt with the key in a header, and returns the 
   ]);
   const claude = claudeClient({ apiKey: 'sk-test', model: 'claude-test', fetch: f, backoffMs: 0 });
   const reply = await claude.ask([
-    pngBlock(new Uint8Array([1, 2, 3])),
+    imageBlock(new Uint8Array([1, 2, 3]), 'image/jpeg'),
     { type: 'text', text: 'read' },
   ]);
   assertEquals(reply, { found: false, answers: {} });
@@ -33,7 +33,7 @@ Deno.test('sends the image and prompt with the key in a header, and returns the 
   assertEquals(body.model, 'claude-test');
   assertEquals(body.messages[0].content[0].source, {
     type: 'base64',
-    media_type: 'image/png',
+    media_type: 'image/jpeg',
     data: 'AQID',
   });
   assertEquals(claude.usage, { input_tokens: 10, output_tokens: 5 });
@@ -46,13 +46,40 @@ Deno.test('retries when the API is busy, then succeeds', async () => {
   assertEquals(sent.length, 3);
 });
 
-Deno.test('gives up with the HTTP status only (never the key)', async () => {
-  const { f } = fakeFetch([{ status: 401, body: { error: 'bad key sk-test' } }]);
-  const claude = claudeClient({ apiKey: 'sk-test', model: 'm', fetch: f, backoffMs: 0 });
-  await rejects(claude.ask([{ type: 'text', text: 'x' }]), (e: Error) => {
-    assert(!e.message.includes('sk-test'));
-    return e.message === 'claude_http_401';
+Deno.test('gives up with the status and the API reason, never the key', async () => {
+  const { f } = fakeFetch([
+    {
+      status: 400,
+      body: {
+        type: 'error',
+        error: { type: 'invalid_request_error', message: 'Your credit balance is too low' },
+      },
+    },
+  ]);
+  const claude = claudeClient({
+    apiKey: 'sk-ant-api03-secret',
+    model: 'm',
+    fetch: f,
+    backoffMs: 0,
   });
+  await rejects(claude.ask([{ type: 'text', text: 'x' }]), (e: Error) => {
+    assert(!e.message.includes('secret'));
+    return e.message === 'claude_http_400: invalid_request_error: Your credit balance is too low';
+  });
+});
+
+Deno.test('an error reason never carries a key, and is kept short', () => {
+  const detail = errorDetail({
+    error: {
+      type: 'authentication_error',
+      message: `bad key sk-ant-api03-AbC_123 ${'x'.repeat(400)}`,
+    },
+  });
+  assert(!detail.includes('AbC_123'));
+  assert(detail.includes('[key]'));
+  assertEquals(detail.length, 200);
+  assertEquals(errorDetail({ error: 'odd' }), '');
+  assertEquals(errorDetail(null), '');
 });
 
 Deno.test('a reply without JSON is an error the caller can skip', () => {

@@ -11,7 +11,7 @@
  * Re-running skips the questions already imported, before any picture is cut.
  * Storage, the database, the renderer and the model are passed in, so this is tested offline.
  */
-import { type Block, pngBlock } from './claude.ts';
+import { type Block, imageBlock } from './claude.ts';
 import { ANSWER_KEY_PROMPT, EXTRACT_PROMPT, TAG_PROMPT } from './prompts.ts';
 import { boxToRect, type Renderer } from './render.ts';
 import {
@@ -24,7 +24,6 @@ import {
 } from './schema.ts';
 
 export const QUESTIONS_PER_PAPER = 50;
-export const MODEL_DPI = 150;
 export const CROP_DPI = 200;
 export const MAX_PAPER_PAGES = 24;
 export const MAX_KEY_PAGES = 16;
@@ -151,9 +150,9 @@ async function readAnswerKey(deps: Deps, pdf: string): Promise<Map<number, KeyEn
   const answers = new Map<number, KeyEntry>();
   const pages = Math.min(await deps.renderer.pageCount(pdf), MAX_KEY_PAGES);
   for (let page = 1; page <= pages && answers.size < QUESTIONS_PER_PAPER; page++) {
-    const image = await deps.renderer.page(pdf, page, MODEL_DPI);
+    const image = imageBlock(await deps.renderer.modelImage(pdf, page), 'image/jpeg');
     const reply = AnswerKeyReply.safeParse(
-      await safeAsk(deps, [pngBlock(image), { type: 'text', text: ANSWER_KEY_PROMPT.text }]),
+      await safeAsk(deps, [image, { type: 'text', text: ANSWER_KEY_PROMPT.text }]),
     );
     if (!reply.success || !reply.data.found) continue;
     for (const [n, a] of Object.entries(reply.data.answers)) {
@@ -179,10 +178,10 @@ async function readQuestions(deps: Deps, pdf: string, medium: Medium, problems: 
   const pages = Math.min(await deps.renderer.pageCount(pdf), MAX_PAPER_PAGES);
   let last: Gathered | undefined;
   for (let page = 1; page <= pages; page++) {
-    const image = await deps.renderer.page(pdf, page, MODEL_DPI);
+    const image = imageBlock(await deps.renderer.modelImage(pdf, page), 'image/jpeg');
     const reply = PageReply.safeParse(
       await safeAsk(deps, [
-        pngBlock(image),
+        image,
         { type: 'text', text: EXTRACT_PROMPT.text(MEDIUM_NAME[medium]) },
       ]),
     );
@@ -372,6 +371,44 @@ export async function digitiseYear(
     }
   }
   return report;
+}
+
+/**
+ * Every year in turn. A year that fails is reported with the reason and the next one still
+ * runs, so one bad scan does not hide the others' results. Errors that will fail every year
+ * (a refused key, no credit) stop the rest, which are reported as not run.
+ */
+export async function digitiseYears(
+  years: number[],
+  run: (year: number) => Promise<YearReport>,
+  onYear: (r: YearReport) => void = () => {},
+): Promise<YearReport[]> {
+  const reports: YearReport[] = [];
+  let stopped: string | null = null;
+  for (const year of years) {
+    let report: YearReport;
+    if (stopped) {
+      report = {
+        year,
+        status: 'failed',
+        reason: `not run (${stopped})`,
+        answers: 0,
+        disputed: [],
+        media: {},
+      };
+    } else {
+      try {
+        report = await run(year);
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : 'failed';
+        report = { year, status: 'failed', reason, answers: 0, disputed: [], media: {} };
+        if (/claude_http_(401|403)|credit balance/i.test(reason)) stopped = reason.split(':')[0]!;
+      }
+    }
+    reports.push(report);
+    onYear(report);
+  }
+  return reports;
 }
 
 const REASON_TEXT: Record<string, string> = {

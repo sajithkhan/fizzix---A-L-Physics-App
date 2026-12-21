@@ -10,7 +10,7 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import { claudeClient } from './claude.ts';
-import { digitiseYear, type PaperRow, summaryMarkdown, type YearReport } from './digitise.ts';
+import { digitiseYear, digitiseYears, type PaperRow, summaryMarkdown } from './digitise.ts';
 import { popplerRenderer } from './render.ts';
 
 function env(name: string): string {
@@ -76,66 +76,68 @@ if (years.length === 0) {
 }
 
 const bucket = supabase.storage.from('question-images');
-const reports: YearReport[] = [];
-for (const year of years) {
-  const report = await digitiseYear(
-    year,
-    {
-      papers: (y) => Promise.resolve(allPapers.filter((p) => p.year === y)),
-      async download(path) {
-        const { data, error } = await supabase.storage.from('past-papers').download(path);
-        if (error || !data) throw new Error('download_failed');
-        const file = `${tmp}/${path.replaceAll('/', '_')}`;
-        await Deno.writeFile(file, new Uint8Array(await data.arrayBuffer()));
-        return file;
+const reports = await digitiseYears(
+  years,
+  (year) =>
+    digitiseYear(
+      year,
+      {
+        papers: (y) => Promise.resolve(allPapers.filter((p) => p.year === y)),
+        async download(path) {
+          const { data, error } = await supabase.storage.from('past-papers').download(path);
+          if (error || !data) throw new Error('download_failed');
+          const file = `${tmp}/${path.replaceAll('/', '_')}`;
+          await Deno.writeFile(file, new Uint8Array(await data.arrayBuffer()));
+          return file;
+        },
+        async existingNumbers(paperId) {
+          const { data, error } = await supabase
+            .from('questions')
+            .select('past_paper_number')
+            .eq('past_paper_id', paperId);
+          if (error) throw new Error('existing_query_failed');
+          return new Set(
+            (data ?? []).map((r: { past_paper_number: number }) => r.past_paper_number),
+          );
+        },
+        async uploadImage(path, bytes) {
+          const { error } = await bucket.upload(path, bytes, {
+            contentType: 'image/png',
+            upsert: false,
+          });
+          if (error) throw new Error('upload_failed');
+        },
+        async removeImages(paths) {
+          await bucket.remove(paths);
+        },
+        async importQuestion(a) {
+          const { data, error } = await supabase.rpc('pipeline_import_past_question', {
+            p_question_id: a.question_id,
+            p_paper_id: a.paper_id,
+            p_number: a.number,
+            p_stem: a.stem,
+            p_options: a.options,
+            p_diagram_path: a.diagram_path,
+            p_correct_option: a.correct_option,
+            p_topic_code: a.topic,
+            p_difficulty: a.difficulty,
+            p_prompt_version: a.prompt_version,
+            p_model: a.model,
+            p_run_by: Deno.env.get('GITHUB_ACTOR') ?? 'local',
+          });
+          if (error) throw new Error(error.message);
+          return { created: Boolean((data as { created?: boolean }).created) };
+        },
+        renderer: popplerRenderer(tmp),
+        ask: (content) => claude.ask(content),
+        topics,
+        newId: () => crypto.randomUUID(),
+        model,
       },
-      async existingNumbers(paperId) {
-        const { data, error } = await supabase
-          .from('questions')
-          .select('past_paper_number')
-          .eq('past_paper_id', paperId);
-        if (error) throw new Error('existing_query_failed');
-        return new Set((data ?? []).map((r: { past_paper_number: number }) => r.past_paper_number));
-      },
-      async uploadImage(path, bytes) {
-        const { error } = await bucket.upload(path, bytes, {
-          contentType: 'image/png',
-          upsert: false,
-        });
-        if (error) throw new Error('upload_failed');
-      },
-      async removeImages(paths) {
-        await bucket.remove(paths);
-      },
-      async importQuestion(a) {
-        const { data, error } = await supabase.rpc('pipeline_import_past_question', {
-          p_question_id: a.question_id,
-          p_paper_id: a.paper_id,
-          p_number: a.number,
-          p_stem: a.stem,
-          p_options: a.options,
-          p_diagram_path: a.diagram_path,
-          p_correct_option: a.correct_option,
-          p_topic_code: a.topic,
-          p_difficulty: a.difficulty,
-          p_prompt_version: a.prompt_version,
-          p_model: a.model,
-          p_run_by: Deno.env.get('GITHUB_ACTOR') ?? 'local',
-        });
-        if (error) throw new Error(error.message);
-        return { created: Boolean((data as { created?: boolean }).created) };
-      },
-      renderer: popplerRenderer(tmp),
-      ask: (content) => claude.ask(content),
-      topics,
-      newId: () => crypto.randomUUID(),
-      model,
-    },
-    { dryRun: Deno.args.includes('--dry-run') },
-  );
-  reports.push(report);
-  console.log(`${year}: ${report.status}${report.reason ? ` (${report.reason})` : ''}`);
-}
+      { dryRun: Deno.args.includes('--dry-run') },
+    ),
+  (r) => console.log(`${r.year}: ${r.status}${r.reason ? ` (${r.reason})` : ''}`),
+);
 
 await Deno.remove(tmp, { recursive: true });
 const summary = summaryMarkdown(reports, claude.usage);

@@ -6,7 +6,10 @@
 
 export type Block =
   | { type: 'text'; text: string }
-  | { type: 'image'; source: { type: 'base64'; media_type: 'image/png'; data: string } };
+  | {
+      type: 'image';
+      source: { type: 'base64'; media_type: 'image/png' | 'image/jpeg'; data: string };
+    };
 
 export interface Usage {
   input_tokens: number;
@@ -22,20 +25,34 @@ export interface ClaudeOptions {
   maxAttempts?: number;
 }
 
+/**
+ * The status and the API's own reason (for example "credit balance is too low" or "image
+ * exceeds 5 MB"), so a failed run says why. The reason never holds the key: anything that
+ * looks like one is cut out, and it is kept short.
+ */
 export class ClaudeError extends Error {
-  constructor(readonly status: number) {
-    super(`claude_http_${status}`);
+  constructor(
+    readonly status: number,
+    readonly detail = '',
+  ) {
+    super(detail ? `claude_http_${status}: ${detail}` : `claude_http_${status}`);
   }
+}
+
+export function errorDetail(body: unknown): string {
+  const err = (body as { error?: { type?: unknown; message?: unknown } } | null)?.error;
+  const text = [err?.type, err?.message].filter((x) => typeof x === 'string').join(': ');
+  return text.replace(/sk-ant-[A-Za-z0-9_-]+|sk-[A-Za-z0-9_-]{10,}/g, '[key]').slice(0, 200);
 }
 
 const RETRY = new Set([408, 409, 429, 500, 502, 503, 504, 529]);
 
-export function pngBlock(bytes: Uint8Array): Block {
+export function imageBlock(bytes: Uint8Array, mediaType: 'image/png' | 'image/jpeg'): Block {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
-  return { type: 'image', source: { type: 'base64', media_type: 'image/png', data: btoa(binary) } };
+  return { type: 'image', source: { type: 'base64', media_type: mediaType, data: btoa(binary) } };
 }
 
 /** The JSON object in a reply, even if the model wrapped it in text or a code fence. */
@@ -79,8 +96,8 @@ export function claudeClient(opts: ClaudeOptions) {
           .join('');
         return parseJsonReply(text);
       }
-      await res.body?.cancel();
-      if (!RETRY.has(res.status) || attempt >= attempts) throw new ClaudeError(res.status);
+      const detail = errorDetail(await res.json().catch(() => null));
+      if (!RETRY.has(res.status) || attempt >= attempts) throw new ClaudeError(res.status, detail);
       const wait = (opts.backoffMs ?? 2000) * 2 ** (attempt - 1);
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     }

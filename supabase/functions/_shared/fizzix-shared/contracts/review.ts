@@ -121,9 +121,7 @@ export type ReviewDetail = z.infer<typeof ReviewDetail>;
 
 // actions -------------------------------------------------------------------------
 
-export const ReviewApproveRequest = z
-  .object({ p_question_id: uuid, p_version_id: uuid })
-  .strict();
+export const ReviewApproveRequest = z.object({ p_question_id: uuid, p_version_id: uuid }).strict();
 
 export const ReviewSaveRequest = z
   .object({
@@ -147,7 +145,11 @@ export const ReviewSaveRequest = z
     const folder = `${value.p_question_id}/`;
     value.p_options.forEach((option, i) => {
       if (typeof option !== 'string' && !option.image.startsWith(folder)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['p_options', i], message: 'foreign_picture' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['p_options', i],
+          message: 'foreign_picture',
+        });
       }
     });
   });
@@ -191,5 +193,7 @@ export type ReviewErrorCode = (typeof REVIEW_ERROR_CODES)[number];
 /** The code inside a database error message, or 'unknown'. */
 export function reviewErrorCode(message: string | null | undefined): ReviewErrorCode | 'unknown' {
   const text = (message ?? '').trim();
-  return (REVIEW_ERROR_CODES as readonly string[]).includes(text) ? (text as ReviewErrorCode) : 'unknown';
+  return (REVIEW_ERROR_CODES as readonly string[]).includes(text)
+    ? (text as ReviewErrorCode)
+    : 'unknown';
 }

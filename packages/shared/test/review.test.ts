@@ -69,12 +69,22 @@ describe('AD-08 review contracts', () => {
       p_difficulty: 2,
     };
     expect(ReviewSaveRequest.safeParse(base).success).toBe(true);
-    expect(ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', 'ஆ', 'இ', 'ஈ'] }).success).toBe(false);
-    expect(ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', ' ', 'இ', 'ஈ', 'உ'] }).success).toBe(false);
+    expect(ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', 'ஆ', 'இ', 'ஈ'] }).success).toBe(
+      false,
+    );
+    expect(
+      ReviewSaveRequest.safeParse({ ...base, p_options: ['அ', ' ', 'இ', 'ஈ', 'உ'] }).success,
+    ).toBe(false);
     expect(
       ReviewSaveRequest.safeParse({
         ...base,
-        p_options: ['அ', { image: 'c0000000-0000-4000-8000-000000000009/option-2.png' }, 'இ', 'ஈ', 'உ'],
+        p_options: [
+          'அ',
+          { image: 'c0000000-0000-4000-8000-000000000009/option-2.png' },
+          'இ',
+          'ஈ',
+          'உ',
+        ],
       }).success,
     ).toBe(false);
     expect(ReviewSaveRequest.safeParse({ ...base, p_topic_code: 'eight' }).success).toBe(false);
@@ -82,9 +92,15 @@ describe('AD-08 review contracts', () => {
   });
 
   it('needs a reason to reject', () => {
-    expect(ReviewRejectRequest.safeParse({ p_question_id: qid, p_version_id: vid, p_note: ' ' }).success).toBe(false);
     expect(
-      ReviewRejectRequest.safeParse({ p_question_id: qid, p_version_id: vid, p_note: 'Diagram missing' }).success,
+      ReviewRejectRequest.safeParse({ p_question_id: qid, p_version_id: vid, p_note: ' ' }).success,
+    ).toBe(false);
+    expect(
+      ReviewRejectRequest.safeParse({
+        p_question_id: qid,
+        p_version_id: vid,
+        p_note: 'Diagram missing',
+      }).success,
     ).toBe(true);
   });
 

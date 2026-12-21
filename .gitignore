@@ -32,3 +32,9 @@ supabase/.temp/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Web (Next.js, Playwright)
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/

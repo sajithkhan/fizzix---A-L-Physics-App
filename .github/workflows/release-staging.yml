@@ -5,6 +5,7 @@ name: Release to staging
 #      uploads the sample explanation audio
 #   2. pushes auth settings from supabase/config.toml (hooks, test OTP numbers)
 #   3. sets Edge Function secrets and deploys every Edge Function
+#   3b. stores redrawn past-paper diagrams as new question versions for review (ADR-0038)
 #   4. builds a signed APK pointing at staging and publishes it as a GitHub Release
 # A failed step stops the run, so a phone never gets an app newer than the server.
 # Staging only: the production project gets its own workflow before launch (no test numbers).
@@ -175,6 +176,19 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # ADR-0038: past-paper diagrams redrawn in content/diagrams become new question versions
+      # that wait in the review queue (students keep the approved version until then). The
+      # same drawings again change nothing. The service key is read here, masked, and only
+      # this step sees it.
+      - name: Apply redrawn past-paper diagrams
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key // empty')
+          if [ -z "$key" ]; then echo "::error::No service key found for the staging project"; exit 1; fi
+          echo "::add-mask::$key"
+          SUPABASE_URL="https://$PROJECT_REF.supabase.co" SUPABASE_SERVICE_ROLE_KEY="$key" \
+            pnpm --filter @fizzix/diagrams apply
 
       - uses: actions/setup-java@v6
         with:

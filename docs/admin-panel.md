@@ -43,6 +43,9 @@ The staging release pushes `supabase/config.toml`, which turns on authenticator-
 - **Approve:** it goes live as it is. **Save and approve:** your corrections become a new
   version, which goes live; the first version is kept. **Reject:** give a reason; it never
   reaches students. Every action is in `audit_log`.
+- **Redrawn diagram:** the staging release turns redrawn diagrams (`content/diagrams`,
+  ADR-0038) into a new version with clean pictures. Compare them with the scan on the left,
+  then approve. A live question keeps its old pictures until you do.
 - After each action the next question in the same filters opens.
 - If someone else changed the question meanwhile, your action is refused and the newest
   version is loaded, so nobody overwrites anyone.

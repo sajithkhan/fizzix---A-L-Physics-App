@@ -52,6 +52,7 @@ export const en = {
     doubtful: 'Unsure',
     spot_check: 'Spot check',
     student_reports: 'Student reports',
+    new_diagram: 'Redrawn diagram',
   },
   mediums: { ta: 'Tamil', si: 'Sinhala' } as Record<string, string>,
   review: {

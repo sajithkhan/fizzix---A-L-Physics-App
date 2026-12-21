@@ -23,6 +23,7 @@ white-label. When unsure, choose the safer and simpler option and say why.
 | `supabase/tests`      | pgTAP tests for every table, policy and function                                          |
 | `supabase/functions`  | Edge Functions (Deno). `_shared` holds the request pipeline                               |
 | `pipeline/`           | Content generation jobs, versioned prompts, AI evals                                      |
+| `content/diagrams`    | Redrawn past-paper diagrams (SVG) and the release step that stores them (ADR-0038)        |
 
 ## Workflow (non-negotiable)
 

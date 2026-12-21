@@ -1,0 +1,21 @@
+{
+  "name": "@fizzix/diagrams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Redrawn past-paper diagrams (SVG) and the release step that stores them as new question versions (ADR-0038)",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "apply": "node src/main.ts"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.121.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

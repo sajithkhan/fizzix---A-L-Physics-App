@@ -8,12 +8,19 @@ export interface Renderer {
   pageCount(pdf: string): Promise<number>;
   /** Page size in PDF points (1/72 inch). */
   pageSize(pdf: string, page: number): Promise<{ width: number; height: number }>;
-  page(pdf: string, page: number, dpi: number): Promise<Uint8Array>;
+  /**
+   * A page for the model: JPEG, longest side MODEL_LONG_SIDE px. Scans come in all page sizes,
+   * and the API refuses an image that is too large, so the size is set here, not by dpi.
+   */
+  modelImage(pdf: string, page: number): Promise<Uint8Array>;
   /** A rectangle of a page, in pixels at `dpi`. */
   crop(pdf: string, page: number, dpi: number, rect: Rect): Promise<Uint8Array>;
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
+
+/** The model sees at most this many pixels on the long side; more only costs tokens. */
+export const MODEL_LONG_SIDE = 1568;
 
 /** Extra space around a box the model gave, so labels at the edge are not cut off. */
 export const PAD = 0.015;
@@ -42,11 +49,12 @@ async function run(cmd: string, args: string[]): Promise<Uint8Array> {
 
 export function popplerRenderer(tmpDir: string): Renderer {
   let n = 0;
-  const png = async (args: string[]) => {
+  const image = async (args: string[], ext: 'png' | 'jpg') => {
     const base = `${tmpDir}/r${++n}`;
-    await run('pdftoppm', [...args, '-png', '-singlefile', base]);
-    const bytes = await Deno.readFile(`${base}.png`);
-    await Deno.remove(`${base}.png`);
+    const format = ext === 'png' ? ['-png'] : ['-jpeg', '-jpegopt', 'quality=85'];
+    await run('pdftoppm', [...args, ...format, '-singlefile', base]);
+    const bytes = await Deno.readFile(`${base}.${ext}`);
+    await Deno.remove(`${base}.${ext}`);
     return bytes;
   };
   return {
@@ -64,27 +72,33 @@ export function popplerRenderer(tmpDir: string): Renderer {
       if (!m) throw new Error('pdfinfo_no_size');
       return { width: Number(m[1]), height: Number(m[2]) };
     },
-    page(pdf, page, dpi) {
-      return png(['-f', `${page}`, '-l', `${page}`, '-r', `${dpi}`, pdf]);
+    modelImage(pdf, page) {
+      return image(
+        ['-f', `${page}`, '-l', `${page}`, '-scale-to', `${MODEL_LONG_SIDE}`, pdf],
+        'jpg',
+      );
     },
     crop(pdf, page, dpi, r) {
-      return png([
-        '-f',
-        `${page}`,
-        '-l',
-        `${page}`,
-        '-r',
-        `${dpi}`,
-        '-x',
-        `${r.x}`,
-        '-y',
-        `${r.y}`,
-        '-W',
-        `${r.w}`,
-        '-H',
-        `${r.h}`,
-        pdf,
-      ]);
+      return image(
+        [
+          '-f',
+          `${page}`,
+          '-l',
+          `${page}`,
+          '-r',
+          `${dpi}`,
+          '-x',
+          `${r.x}`,
+          '-y',
+          `${r.y}`,
+          '-W',
+          `${r.w}`,
+          '-H',
+          `${r.h}`,
+          pdf,
+        ],
+        'png',
+      );
     },
   };
 }

@@ -9,6 +9,7 @@ import { deepStrictEqual as assertEquals, ok as assert, rejects } from 'node:ass
 import type { Block } from './claude.ts';
 import {
   digitiseYear,
+  digitiseYears,
   type Deps,
   gather,
   type Gathered,
@@ -17,6 +18,7 @@ import {
   type PaperRow,
   pickPapers,
   summaryMarkdown,
+  type YearReport,
 } from './digitise.ts';
 import { ANSWER_KEY_PROMPT, EXTRACT_PROMPT } from './prompts.ts';
 import { boxToRect } from './render.ts';
@@ -107,7 +109,7 @@ function fakeDeps(
     renderer: {
       pageCount: (pdf) => Promise.resolve(pdf.endsWith('key.pdf') ? 3 : 8),
       pageSize: () => Promise.resolve({ width: 595, height: 842 }),
-      page: (pdf, page) => Promise.resolve(new TextEncoder().encode(`${pdf}#${page}`)),
+      modelImage: (pdf, page) => Promise.resolve(new TextEncoder().encode(`${pdf}#${page}`)),
       crop: (pdf, page, dpi, rect) => {
         calls.crops.push([pdf, page, dpi, rect]);
         return Promise.resolve(new Uint8Array([137, 80, 78, 71]));
@@ -407,4 +409,59 @@ Deno.test('a box becomes padded pixels kept on the page', () => {
     w: 22,
     h: 3,
   });
+});
+
+Deno.test('one failed year is reported and the next still runs', async () => {
+  const seen: number[] = [];
+  const ok = (year: number): YearReport => ({
+    year,
+    status: 'done',
+    answers: 50,
+    disputed: [],
+    media: {},
+  });
+  const reports = await digitiseYears([2022, 2021, 2020], (y: number) => {
+    seen.push(y);
+    return y === 2021
+      ? Promise.reject(new Error('claude_http_400: invalid_request_error: image too large'))
+      : Promise.resolve(ok(y));
+  });
+  assertEquals(seen, [2022, 2021, 2020]);
+  assertEquals(
+    reports.map((r) => [r.year, r.status, r.reason]),
+    [
+      [2022, 'done', undefined],
+      [2021, 'failed', 'claude_http_400: invalid_request_error: image too large'],
+      [2020, 'done', undefined],
+    ],
+  );
+});
+
+Deno.test('no credit or a refused key stops the rest (they would all fail)', async () => {
+  const seen: number[] = [];
+  const reports = await digitiseYears([2022, 2021, 2020], (y: number) => {
+    seen.push(y);
+    return Promise.reject(
+      new Error('claude_http_400: invalid_request_error: Your credit balance is too low'),
+    );
+  });
+  assertEquals(seen, [2022]);
+  assertEquals(reports[2]?.reason, 'not run (claude_http_400)');
+  assert(
+    summaryMarkdown(reports, { input_tokens: 0, output_tokens: 0 }).includes(
+      '### 2021: not done (not run (claude_http_400))',
+    ),
+  );
+});
+
+Deno.test('pages go to the model as JPEG', async () => {
+  const { deps } = fakeDeps();
+  const types: string[] = [];
+  const ask = deps.ask;
+  deps.ask = (content) => {
+    for (const b of content) if (b.type === 'image') types.push(b.source.media_type);
+    return ask(content);
+  };
+  await digitiseYear(2026, deps);
+  assert(types.length > 0 && types.every((t) => t === 'image/jpeg'));
 });

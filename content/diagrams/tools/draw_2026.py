@@ -8,10 +8,11 @@ Q3 and Q7 were drawn first (the approved sample) and are kept as files: Sinhala 
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svglib import *
+from shape import outline_native
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '2026')
 def save(med,q,name,d):
     p=f'{OUT}/{med}/q{q:02d}'; os.makedirs(p,exist_ok=True)
-    open(f'{p}/{name}.svg','w').write(d.svg())
+    open(f'{p}/{name}.svg','w').write(outline_native(d.svg()))
 R={}
 def reg(q):
     def f(fn): R[q]=fn; return fn

@@ -7,6 +7,7 @@ Q21 (a drawing of a person bending) keeps its scan, as 2026 Q32 does.
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svglib import *
+from shape import outline_native
 from draw_2026 import ceiling, spring, hermite, ground, curve_arrow, ntext, FAM
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '2025')
@@ -18,7 +19,7 @@ WORDS = {
 def W(k, med): return WORDS[k][med] or WORDS[k]['ta']
 def save(med, q, name, d):
     p = f'{OUT}/{med}/q{q:02d}'; os.makedirs(p, exist_ok=True)
-    open(f'{p}/{name}.svg', 'w').write(d.svg())
+    open(f'{p}/{name}.svg', 'w').write(outline_native(d.svg()))
 
 def gaxes(d, ox, oy, w, h, ylab, xlab, zeros=True, size=19):
     """Graph axes as two full lines with arrowheads; labels at the tips."""

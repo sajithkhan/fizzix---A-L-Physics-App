@@ -76,7 +76,7 @@ describe('picture names', () => {
   });
 });
 
-describe('the committed 2026 drawings', () => {
+describe('the committed drawings', () => {
   const redraws = readRedraws(ROOT);
 
   it('cover the same questions in both mediums', () => {
@@ -94,6 +94,15 @@ describe('the committed 2026 drawings', () => {
         r.options!.every((o) => o !== null),
         `${r.medium} Q${r.number}`,
       ).toBe(true);
+    }
+  });
+
+  it('carry Tamil and Sinhala labels as outlines, not text', () => {
+    // The renderer misplaces some Tamil and Sinhala vowel signs; tools/shape.py outlines them.
+    for (const r of redraws) {
+      for (const p of [r.diagram, ...(r.options ?? [])]) {
+        if (p) expect(p.svg, p.file).not.toMatch(/<text[^>]*>[^<]*[\u0B80-\u0BFF\u0D80-\u0DFF]/);
+      }
     }
   });
 

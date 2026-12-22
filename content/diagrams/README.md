@@ -7,7 +7,7 @@ content/diagrams/
   2026/ta/q19/diagram.svg       Tamil paper, question 19, its diagram
   2026/ta/q30/option-1.svg      Tamil paper, question 30, picture option 1 (… option-5.svg)
   2026/si/…                     the same questions in the Sinhala paper
-  2025/…, 2024/…, 2023/…         the 2025, 2024 and 2023 papers, laid out the same way
+  2025/…, 2024/…, 2023/…, 2022/…  the 2025, 2024, 2023 and 2022 papers, laid out the same way
   fonts/                        the only fonts used to render (SIL Open Font License)
   src/                          the release step (render, upload, new version)
   tools/draw_<year>.py          the generator each year's drawings were made with

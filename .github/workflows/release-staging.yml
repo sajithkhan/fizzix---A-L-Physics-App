@@ -5,6 +5,7 @@ name: Release to staging
 #      uploads the sample explanation audio
 #   2. pushes auth settings from supabase/config.toml (hooks, test OTP numbers)
 #   3. sets Edge Function secrets and deploys every Edge Function
+#   3a. imports past papers read by hand (content/papers) as draft questions (ADR-0039)
 #   3b. stores redrawn past-paper diagrams as new question versions for review (ADR-0038)
 #   4. builds a signed APK pointing at staging and publishes it as a GitHub Release
 # A failed step stops the run, so a phone never gets an app newer than the server.
@@ -176,6 +177,19 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+
+      # ADR-0039: past papers read by hand in content/papers are imported as draft questions
+      # (no Claude API), with their redrawn pictures. Runs before the redraw step; questions
+      # already imported are skipped. The service key is read here, masked, and only this
+      # step sees it.
+      - name: Import hand-read past papers
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key // empty')
+          if [ -z "$key" ]; then echo "::error::No service key found for the staging project"; exit 1; fi
+          echo "::add-mask::$key"
+          SUPABASE_URL="https://$PROJECT_REF.supabase.co" SUPABASE_SERVICE_ROLE_KEY="$key" \
+            pnpm --filter @fizzix/diagrams import-papers
 
       # ADR-0038: past-paper diagrams redrawn in content/diagrams become new question versions
       # that wait in the review queue (students keep the approved version until then). The

@@ -44,6 +44,8 @@ test('a reviewer sets up two-step sign-in, then approves, corrects and rejects',
   await page.getByLabel('Year').selectOption(String(year));
   const items = page.getByTestId('queue-item');
   await expect(items).toHaveCount(3);
+  // Approving all at once is for admins only.
+  await expect(page.getByRole('button', { name: /Approve all/ })).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'New from past paper' }).first()).toBeVisible();
 
   // Question 1: approve as it is.
@@ -94,4 +96,31 @@ test('a reviewer sets up two-step sign-in, then approves, corrects and rejects',
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, reviewer.email, reviewer.password);
   await expect(page).toHaveURL(/\/admin\/mfa$/);
+});
+
+test('an admin approves a whole paper at once', async ({ page }) => {
+  const { year, ids } = await seedDrafts(3);
+  const owner = await createUser('admin');
+
+  await signIn(page, owner.email, owner.password);
+  await expect(page).toHaveURL(/\/admin\/mfa\/setup$/);
+  const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
+  await page.getByLabel('Code').fill(totp(secret));
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await expect(page.getByRole('heading', { name: /Review queue/ })).toBeVisible();
+
+  await page.getByLabel('Year').selectOption(String(year));
+  await expect(page.getByTestId('queue-item')).toHaveCount(3);
+
+  // It asks first, and Cancel changes nothing.
+  await page.getByRole('button', { name: 'Approve all 3' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Approve all 3 questions');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  expect((await questionState(ids[0]!)).status).toBe('draft');
+
+  await page.getByRole('button', { name: 'Approve all 3' }).click();
+  await page.getByRole('button', { name: 'Yes, approve 3' }).click();
+  await expect(page.getByRole('status')).toContainText('Approved 3');
+  await expect(page.getByText('Nothing matches these filters.')).toBeVisible();
+  for (const id of ids) expect((await questionState(id)).status).toBe('live');
 });

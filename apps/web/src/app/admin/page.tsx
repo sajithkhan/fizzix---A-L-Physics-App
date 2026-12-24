@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   REVIEW_PAGE_SIZE,
+  ReviewApproveAllRequest,
+  ReviewApproveAllResponse,
   parseReviewQueue,
   reviewReason,
   type ReviewQueueRow,
@@ -26,6 +28,10 @@ export default function QueuePage() {
   const [rows, setRows] = useState<ReviewQueueRow[] | null>(null);
   const [years, setYears] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -59,7 +65,55 @@ export default function QueuePage() {
       });
   }, [ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    void (async () => {
+      const sb = supabase();
+      const { data: userData } = await sb.auth.getUser();
+      if (!userData.user) return;
+      const { data } = await sb
+        .from('profiles')
+        .select('role')
+        .eq('id', userData.user.id)
+        .maybeSingle();
+      // Only shows the button; the server checks the role again (review_approve_all).
+      setIsAdmin((data as { role?: string } | null)?.role === 'admin');
+    })();
+  }, [ready]);
+
+  async function approveAll(expected: number) {
+    setApproving(true);
+    setError(null);
+    setNotice(null);
+    const request = ReviewApproveAllRequest.safeParse({
+      p_expected: expected,
+      p_reason: filters.reason || undefined,
+      p_medium: filters.medium || undefined,
+      p_year: filters.year ? Number(filters.year) : undefined,
+    });
+    if (!request.success) {
+      setError(en.errors.invalid_count);
+      setApproving(false);
+      setConfirming(false);
+      return;
+    }
+    const { data, error: rpcError } = await supabase().rpc('review_approve_all', request.data);
+    setApproving(false);
+    setConfirming(false);
+    if (rpcError) {
+      setError(en.errors[errorCodeOf(rpcError)]);
+    } else {
+      const result = ReviewApproveAllResponse.safeParse(data);
+      if (result.success)
+        setNotice(en.queue.approveAllDone(result.data.approved, result.data.skipped));
+    }
+    setPage(0);
+    await load();
+  }
+
   function change(next: Partial<Filters>) {
+    setConfirming(false);
+    setNotice(null);
     setFilters((f) => {
       const updated = { ...f, ...next };
       saveFilters(updated);
@@ -82,6 +136,11 @@ export default function QueuePage() {
             <span className="ml-2 text-sm font-normal text-slate-500">{en.queue.total(total)}</span>
           )}
         </h1>
+        {isAdmin && rows && total > 0 && (
+          <Button variant="success" onClick={() => setConfirming(true)} disabled={confirming}>
+            {en.queue.approveAll(total)}
+          </Button>
+        )}
         <Select
           aria-label={en.queue.columns.reason}
           className="w-48"
@@ -119,6 +178,24 @@ export default function QueuePage() {
           ))}
         </Select>
       </div>
+
+      {confirming && total > 0 && (
+        <Card className="mb-4 flex flex-wrap items-center gap-3" role="alertdialog">
+          <p className="mr-auto text-sm">{en.queue.approveAllConfirm(total)}</p>
+          <Button variant="outline" onClick={() => setConfirming(false)} disabled={approving}>
+            {en.review.cancel}
+          </Button>
+          <Button variant="success" onClick={() => void approveAll(total)} disabled={approving}>
+            {en.queue.approveAllYes(total)}
+          </Button>
+        </Card>
+      )}
+
+      {notice && (
+        <Card className="mb-4 text-sm" role="status">
+          {notice}
+        </Card>
+      )}
 
       {error && (
         <Alert className="mb-4">

@@ -1,4 +1,6 @@
 import {
+  ReviewApproveAllRequest,
+  ReviewApproveAllResponse,
   ReviewDetail,
   ReviewRejectRequest,
   ReviewSaveRequest,
@@ -102,6 +104,22 @@ describe('AD-08 review contracts', () => {
         p_note: 'Diagram missing',
       }).success,
     ).toBe(true);
+  });
+
+  it('approves all only with the count the admin saw', () => {
+    expect(
+      ReviewApproveAllRequest.safeParse({ p_expected: 49, p_year: 2016, p_medium: 'ta' }).success,
+    ).toBe(true);
+    expect(ReviewApproveAllRequest.safeParse({ p_expected: 0 }).success).toBe(false);
+    expect(ReviewApproveAllRequest.safeParse({}).success).toBe(false);
+    expect(ReviewApproveAllRequest.safeParse({ p_expected: 3, p_medium: 'en' }).success).toBe(
+      false,
+    );
+    expect(ReviewApproveAllResponse.parse({ approved: 3, skipped: 1 })).toEqual({
+      approved: 3,
+      skipped: 1,
+    });
+    expect(reviewErrorCode('queue_changed')).toBe('queue_changed');
   });
 
   it('maps database errors to known codes only', () => {

@@ -45,6 +45,14 @@ export const en = {
     previous: 'Previous',
     next: 'Next',
     open: 'Open',
+    approveAll: (n: number) => `Approve all ${n}`,
+    approveAllConfirm: (n: number) =>
+      `Approve all ${n} questions in this list? They go live for students now, without a check one by one.`,
+    approveAllYes: (n: number) => `Yes, approve ${n}`,
+    approveAllDone: (approved: number, skipped: number) =>
+      skipped > 0
+        ? `Approved ${approved}. ${skipped} stayed in the queue (no answer, or rejected).`
+        : `Approved ${approved}. They are live now.`,
   },
   reasons: {
     new_import: 'New from past paper',
@@ -99,6 +107,8 @@ export const en = {
     invalid_page: 'That page does not exist.',
     no_answer: 'This question has no answer yet.',
     rate_limited: 'Too many actions. Wait a few minutes.',
+    invalid_count: 'There is nothing to approve.',
+    queue_changed: 'The queue changed while you were looking. Check the list again.',
     unknown: 'Something went wrong. Try again.',
     offline: 'You are offline. Check the connection and try again.',
   },

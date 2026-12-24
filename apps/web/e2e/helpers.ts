@@ -25,7 +25,7 @@ export function admin(): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export async function createUser(role: 'student' | 'reviewer') {
+export async function createUser(role: 'student' | 'reviewer' | 'admin') {
   const sb = admin();
   const email = `e2e-${role}-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Pw-${randomUUID()}`;

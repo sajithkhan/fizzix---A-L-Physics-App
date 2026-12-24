@@ -49,6 +49,9 @@ The staging release pushes `supabase/config.toml`, which turns on authenticator-
 - After each action the next question in the same filters opens.
 - If someone else changed the question meanwhile, your action is refused and the newest
   version is loaded, so nobody overwrites anyone.
+- **Approve all N** (admins only): approves every question the queue shows for the chosen
+  filters at once, after one confirmation. Questions without an answer stay in the queue.
+  See ADR-0040.
 
 ## Tests
 

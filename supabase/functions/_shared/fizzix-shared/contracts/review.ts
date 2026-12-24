@@ -13,7 +13,7 @@ import {
 /**
  * AD-08 · Review queue. Contracts for the admin panel's review screens and the database
  * functions they call (review_queue, review_detail, review_approve, review_save_and_approve,
- * review_reject). Reviewers act only with a two-factor (aal2) session.
+ * review_reject, review_approve_all). Reviewers act only with a two-factor (aal2) session.
  */
 
 /** Why a question is in the queue. */
@@ -171,6 +171,27 @@ export const ReviewActionResponse = z.object({
   changed: z.array(z.string()).optional(),
 });
 
+// review_approve_all (admins only, ADR-0040) -----------------------------------------
+
+export const MAX_APPROVE_ALL = 5000;
+
+/** Approves every question the queue lists for these filters; p_expected is the count shown. */
+export const ReviewApproveAllRequest = z
+  .object({
+    p_expected: z.number().int().min(1).max(MAX_APPROVE_ALL),
+    p_reason: reviewReason.optional(),
+    p_medium: examMedium.optional(),
+    p_year: z.number().int().min(1990).max(2100).optional(),
+  })
+  .strict();
+export type ReviewApproveAllRequest = z.infer<typeof ReviewApproveAllRequest>;
+
+export const ReviewApproveAllResponse = z.object({
+  approved: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+});
+export type ReviewApproveAllResponse = z.infer<typeof ReviewApproveAllResponse>;
+
 /** Error codes the review functions raise; the panel maps each to a plain message. */
 export const REVIEW_ERROR_CODES = [
   'not_authenticated',
@@ -188,6 +209,8 @@ export const REVIEW_ERROR_CODES = [
   'invalid_page',
   'no_answer',
   'rate_limited',
+  'invalid_count',
+  'queue_changed',
 ] as const;
 export type ReviewErrorCode = (typeof REVIEW_ERROR_CODES)[number];
 

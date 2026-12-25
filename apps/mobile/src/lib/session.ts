@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getSupabase } from './supabase';
 import { clearOffline } from '@/features/practice/offline-audio';
 import { fetchConsentStatus } from '@/features/consent/consent';
+import { syncLocaleToProfile } from './locale-store';
 
 /**
  * Where a student is: no session, signed out because the account signed in on another phone
@@ -72,6 +73,9 @@ export async function getAuthState(): Promise<AuthState> {
       await endElsewhereSession();
       return 'signed_out_elsewhere';
     }
+
+    // The server picks questions by the profile's medium: keep it the same as this device's.
+    await syncLocaleToProfile();
 
     const { data: profile, error } = await supabase
       .from('profiles')

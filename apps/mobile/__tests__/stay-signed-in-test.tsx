@@ -36,6 +36,20 @@ describe('ST-05 AC1: reopening the app', () => {
   });
 });
 
+describe('the exam medium on the profile', () => {
+  it('a student who picked Sinhala before signing up gets it on the profile at the next start', async () => {
+    const { router, calls } = await reopen({}, 'si');
+    await waitFor(() => expect(router.getPathname()).toBe('/home'));
+    expect(calls.updates).toContainEqual(['profiles', { locale_code: 'si' }, 'u1']);
+  });
+
+  it('nothing is written for a signed-out phone', async () => {
+    const { calls } = await reopen({ signedOut: true }, 'si');
+    await screen.findByTestId('login-screen');
+    expect(calls.updates).toEqual([]);
+  });
+});
+
 describe('ST-05 AC2: after logout', () => {
   it('number and password sign in again, without any OTP', async () => {
     const { router, calls } = await reopen();

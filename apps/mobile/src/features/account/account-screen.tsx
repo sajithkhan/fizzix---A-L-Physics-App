@@ -19,6 +19,7 @@ import { PasswordRules } from '@/components/password-rules';
 import { useScrollToField } from '@/hooks/use-scroll-to-field';
 import { ChoiceChips } from '@/components/choice-chips';
 import { analytics } from '@/lib/analytics';
+import { syncLocaleToProfile } from '@/lib/locale-store';
 import { sessionPhone, signOut } from '@/lib/session';
 import { useTheme } from '@/theme';
 import {
@@ -204,6 +205,9 @@ export function AccountScreen() {
     }
     analytics.track('consent_accepted', { notice_version: current.version, age_band: ageBand });
     analytics.track('account_created', { exam_year: examYear, stream });
+    // The medium was picked before the account existed: store it on the profile now, so
+    // the first practice set is in the student's medium.
+    await syncLocaleToProfile();
     router.replace('/home');
   };
 

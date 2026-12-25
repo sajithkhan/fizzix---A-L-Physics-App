@@ -55,3 +55,27 @@ export async function syncLocaleToProfile(): Promise<void> {
     // Kept on the device; the next start tries again.
   }
 }
+
+/**
+ * ST-48 · change the medium from Settings. The profile is written first, because the server
+ * picks questions by it; the device copy changes only when that worked, so the screens never
+ * show one medium while the server serves another.
+ */
+export async function changeLocale(locale: Locale): Promise<{ ok: true } | { ok: false }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return { ok: false };
+    const { error } = await supabase
+      .from('profiles')
+      .update({ locale_code: locale })
+      .eq('id', userId);
+    if (error) return { ok: false };
+    await AsyncStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}

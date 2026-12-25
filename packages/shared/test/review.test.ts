@@ -4,6 +4,8 @@ import {
   ReviewDetail,
   ReviewRejectRequest,
   ReviewSaveRequest,
+  REPORTS_HIDE_AT,
+  StudentReport,
   parseReviewQueue,
   reviewErrorCode,
 } from '../src/index.ts';
@@ -25,6 +27,7 @@ describe('AD-08 review contracts', () => {
       status: 'draft',
       source: 'past_paper',
       stem: 'கேள்வி',
+      reports: 0,
       total: 1,
     };
     expect(parseReviewQueue([row, { ...row, reasons: [] }, null])).toEqual([row]);
@@ -54,10 +57,38 @@ describe('AD-08 review contracts', () => {
       correct_option: 3,
       explanation: {},
       items: [{ reason: 'new_import', details: {}, opened_at: '2026-12-21T10:00:00Z' }],
+      reports: [{ reason: 'other', note: null, version: 1, created_at: '2026-12-25T10:00:00Z' }],
       scan_path: '2026/b0000000-0000-0000-0000-000000000001.pdf',
       scheme_path: null,
     });
     expect(detail.success).toBe(true);
+  });
+
+  it('AD-09: reads report counts and the open reports, without who sent them', () => {
+    const row = {
+      question_id: qid,
+      reasons: ['student_reports'],
+      opened_at: '2026-12-25T10:00:00Z',
+      medium: 'si',
+      year: null,
+      paper_number: null,
+      topic_code: null,
+      difficulty: 2,
+      status: 'in_review',
+      source: 'ai_variant',
+      stem: 'ප්‍රශ්නය',
+      reports: 3,
+      total: 1,
+    };
+    expect(parseReviewQueue([row])[0]?.reports).toBe(3);
+    const { reports: _omitted, ...older } = row;
+    expect(parseReviewQueue([older])[0]?.reports).toBe(0);
+
+    const report = { reason: 'wrong_answer', note: 'Answer is (3)', version: 1, created_at: 'x' };
+    expect(StudentReport.safeParse(report).success).toBe(true);
+    expect(StudentReport.safeParse({ ...report, reason: 'spam' }).success).toBe(false);
+    expect(StudentReport.parse({ ...report, user_id: qid })).not.toHaveProperty('user_id');
+    expect(REPORTS_HIDE_AT).toBe(3);
   });
 
   it('checks a correction before it is sent', () => {

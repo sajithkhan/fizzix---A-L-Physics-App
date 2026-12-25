@@ -25,6 +25,7 @@ const detail: ReviewDetail = {
   correct_option: 3,
   explanation: {},
   items: [],
+  reports: [],
   scan_path: null,
   scheme_path: null,
 };

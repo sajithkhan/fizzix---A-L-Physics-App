@@ -112,3 +112,62 @@ export async function questionState(id: string) {
     }[];
   };
 }
+
+/** Puts drafts live as they are, as if a reviewer had approved them earlier. */
+export async function makeLive(ids: string[]) {
+  const sb = admin();
+  for (const id of ids) {
+    const { data, error } = await sb
+      .from('question_versions')
+      .select('id')
+      .eq('question_id', id)
+      .order('version', { ascending: false })
+      .limit(1)
+      .single();
+    if (error) throw error;
+    const live = await sb
+      .from('questions')
+      .update({ status: 'live', live_version_id: (data as { id: string }).id })
+      .eq('id', id);
+    if (live.error) throw live.error;
+    const closed = await sb
+      .from('review_items')
+      .update({ closed_at: new Date().toISOString(), outcome: 'approved' })
+      .eq('question_id', id)
+      .is('closed_at', null);
+    if (closed.error) throw closed.error;
+  }
+}
+
+/** A student's ST-21 report on the live version of a question. */
+export async function reportError(
+  questionId: string,
+  userId: string,
+  reason: 'wrong_answer' | 'unclear_explanation' | 'other',
+  note: string | null,
+) {
+  const sb = admin();
+  const { data, error } = await sb
+    .from('questions')
+    .select('live_version_id')
+    .eq('id', questionId)
+    .single();
+  if (error) throw error;
+  const res = await sb.from('error_reports').insert({
+    user_id: userId,
+    question_id: questionId,
+    version_id: (data as { live_version_id: string }).live_version_id,
+    reason,
+    note,
+  });
+  if (res.error) throw res.error;
+}
+
+export async function reportStatuses(questionId: string): Promise<string[]> {
+  const { data, error } = await admin()
+    .from('error_reports')
+    .select('status')
+    .eq('question_id', questionId);
+  if (error) throw error;
+  return (data as { status: string }[]).map((r) => r.status).sort();
+}

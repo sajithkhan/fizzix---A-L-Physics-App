@@ -223,6 +223,7 @@ export default function QueuePage() {
                 <th className="px-3 py-2">{en.queue.columns.medium}</th>
                 <th className="px-3 py-2">{en.queue.columns.topic}</th>
                 <th className="px-3 py-2">{en.queue.columns.level}</th>
+                <th className="px-3 py-2">{en.queue.columns.reports}</th>
               </tr>
             </thead>
             <tbody>
@@ -247,6 +248,17 @@ export default function QueuePage() {
                   <td className="px-3 py-2">{en.mediums[row.medium] ?? row.medium}</td>
                   <td className="px-3 py-2">{row.topic_code ?? '—'}</td>
                   <td className="px-3 py-2">{row.difficulty}</td>
+                  <td className="whitespace-nowrap px-3 py-2" data-testid="queue-reports">
+                    {row.reports > 0 ? row.reports : '—'}
+                    {row.reports > 0 && row.status === 'in_review' && (
+                      <span
+                        className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                        title={en.queue.hiddenHint}
+                      >
+                        {en.queue.hidden}
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -50,8 +50,14 @@ The staging release pushes `supabase/config.toml`, which turns on authenticator-
 - If someone else changed the question meanwhile, your action is refused and the newest
   version is loaded, so nobody overwrites anyone.
 - **Approve all N** (admins only): approves every question the queue shows for the chosen
-  filters at once, after one confirmation. Questions without an answer stay in the queue.
-  See ADR-0040.
+  filters at once, after one confirmation. Questions without an answer, or with open
+  student reports, stay in the queue. See ADR-0040.
+- **Student reports** (AD-09): choose "Student reports" under Why. The list shows how many
+  open reports each question has, most first. A question with 3 or more open reports is
+  marked **Hidden**: it is out of new practice sets until you act on it. The question page
+  lists each report's reason, note and the version the student saw (never who sent it).
+  Correcting or rejecting the question closes its reports as fixed; approving it unchanged
+  closes them as dismissed. See ADR-0041.
 
 ## Tests
 

@@ -11,7 +11,12 @@
     "previewLabel": "Sample question",
     "continue": "Continue",
     "hint": "You can change this later in Settings",
-    "optionA11y": "{{name}}, {{medium}}"
+    "optionA11y": "{{name}}, {{medium}}",
+    "save": "Save",
+    "back": "Back",
+    "changeTitle": "Exam medium",
+    "changeSubtitle": "New questions, answers and explanations come in this language. Your progress is kept.",
+    "changeFailed": "Couldn't change the medium. Check your internet and try again."
   },
   "common": {
     "loading": "Loading…",
@@ -266,6 +271,7 @@
     "logoutFailed": "Couldn't log out without internet. Check your connection and try again.",
     "changePassword": "Change password",
     "deleteAccount": "Delete account",
+    "medium": "Exam medium",
     "appearance": "Appearance",
     "themes": {
       "light": "Light",

@@ -15,16 +15,19 @@ import { radius, space, THEME_PREFS, useTheme, useThemePref } from '@/theme';
 import { ChoiceChips } from '@/components/choice-chips';
 import { loadMyProfile, type MyProfile } from './profile';
 import { PlanCard } from '@/features/premium/plan-card';
+import { useLocaleState } from '@/features/language/locale-context';
 
 /**
  * Screen 9 · Settings. ST-07: profile card and logout (with a confirm step). ST-56: change
- * password. ST-57: delete account. ST-46: the plan card (Free/Premium, renewal, Manage or cancel). ST-47: appearance (light, dark or the phone's setting). The language row comes later.
+ * password. ST-57: delete account. ST-46: the plan card (Free/Premium, renewal, Manage or cancel).
+ * ST-48: exam medium. ST-47: appearance (light, dark or the phone's setting).
  */
 export function SettingsScreen() {
   useTabBack();
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
+  const { saved } = useLocaleState();
   const { pref, setPref } = useThemePref();
 
   const [profile, setProfile] = useState<MyProfile | null>(null);
@@ -141,6 +144,20 @@ export function SettingsScreen() {
         ]}
       >
         <Pressable
+          testID="settings-medium"
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/language', params: { from: 'settings' } })}
+          style={[styles.row, styles.rowLine, { borderBottomColor: colors.surfaceBorder }]}
+        >
+          <View style={styles.rowMain}>
+            <Text style={[styles.rowTitle, { color: colors.text }]}>{t('settings.medium')}</Text>
+            <Text style={[styles.rowHint, { color: colors.textMuted }]}>
+              {t(`language.medium.${saved ?? 'ta'}`)}
+            </Text>
+          </View>
+          <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
+        </Pressable>
+        <Pressable
           testID="settings-change-password"
           accessibilityRole="button"
           onPress={() => router.push('/change-password')}
@@ -218,6 +235,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rowTitle: { fontSize: 15, fontWeight: '600' },
+  rowMain: { flex: 1, gap: 2 },
   appearance: { padding: space.lg },
   rowLine: {
     borderBottomWidth: 1,

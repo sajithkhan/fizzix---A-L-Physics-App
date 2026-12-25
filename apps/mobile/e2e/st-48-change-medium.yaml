@@ -1,0 +1,50 @@
+# ST-48 · Change exam medium later — end to end against a local Supabase. Test number
+# 0770000019 (OTP 123456 at sign-up only).
+appId: lk.fizzix.app
+name: ST-48 Change exam medium later
+tags:
+  - ST-48
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000019'
+      NAME: 'Sunil Silva'
+      USERNAME: 'medium_e2e'
+
+# Settings › "Exam medium" shows the current medium and opens the medium screen.
+- tapOn:
+    id: nav-settings
+- scrollUntilVisible:
+    element:
+      id: settings-medium
+- assertVisible: '.*Tamil medium.*'
+- tapOn:
+    id: settings-medium
+- extendedWaitUntil:
+    visible:
+      id: language-screen
+    timeout: 20000
+- assertVisible: 'Exam medium'
+
+# Pick Sinhala and save: back in Settings with the new medium.
+- tapOn:
+    id: language-option-si
+- tapOn:
+    id: language-continue
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: settings-medium
+- assertVisible: '.*Sinhala medium.*'
+
+# Progress is kept: still signed in, home opens as before.
+- tapOn:
+    id: nav-home
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { isLocale, selectableLocales, type Locale, type LocaleRow } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { PrimaryButton } from '@/components/primary-button';
+import { ErrorMessage } from '@/components/error-message';
+import { TextButton } from '@/components/text-button';
 import { analytics } from '@/lib/analytics';
-import { saveLocale } from '@/lib/locale-store';
+import { changeLocale, saveLocale } from '@/lib/locale-store';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import samples from '@/i18n/content/medium-samples.json';
 import { useLocaleState } from './locale-context';
@@ -23,22 +25,55 @@ const SAMPLES: Record<string, string> = samples;
  * English; the medium picks the language of questions, answers, explanations and audio. A
  * sample question in the picked medium shows straight away; Continue saves the choice on the
  * device (and the profile when signed in).
+ *
+ * ST-48 · opened from Settings (?from=settings) it changes the medium of a signed-in student:
+ * Save writes the profile first and goes back; offline it says so and nothing changes.
+ * Progress (attempts, targets, streak) is kept.
  */
 export function LanguageScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === 'settings';
   const { saved, setSaved } = useLocaleState();
   const rows = useLocales();
   const selectable = selectableLocales(rows);
 
   const [picked, setPicked] = useState<Locale>(saved ?? 'ta');
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const active: Locale = selectable.includes(picked) ? picked : (selectable[0] ?? picked);
 
-  const pick = (locale: Locale) => setPicked(locale);
+  const pick = (locale: Locale) => {
+    setPicked(locale);
+    setFailed(false);
+  };
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
+
+  const onSave = async () => {
+    if (saving) return;
+    if (active === saved) {
+      back();
+      return;
+    }
+    setSaving(true);
+    setFailed(false);
+    const result = await changeLocale(active);
+    setSaving(false);
+    if (!result.ok) {
+      setFailed(true);
+      analytics.track('language_change_failed', { locale: active });
+      return;
+    }
+    analytics.track('language_selected', { locale: active, first_launch: false });
+    setSaved(active);
+    back();
+  };
 
   const onContinue = async () => {
+    if (fromSettings) return onSave();
     if (saving) return;
     setSaving(true);
     try {
@@ -54,6 +89,11 @@ export function LanguageScreen() {
 
   return (
     <Screen testID="language-screen">
+      {fromSettings ? (
+        <View style={styles.backRow}>
+          <TextButton testID="language-back" label={t('language.back')} onPress={back} />
+        </View>
+      ) : null}
       <View style={styles.header}>
         <View style={[styles.logo, { backgroundColor: colors.primary }]}>
           <Image
@@ -63,9 +103,11 @@ export function LanguageScreen() {
           />
         </View>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          {t('language.title')}
+          {fromSettings ? t('language.changeTitle') : t('language.title')}
         </Text>
-        <Text style={[styles.subtitle, { color: colors.textMuted }]}>{t('language.subtitle')}</Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          {fromSettings ? t('language.changeSubtitle') : t('language.subtitle')}
+        </Text>
       </View>
 
       <View style={styles.list} accessibilityRole="radiogroup">
@@ -105,14 +147,20 @@ export function LanguageScreen() {
         </Text>
       </View>
 
+      {failed ? (
+        <ErrorMessage testID="language-error" message={t('language.changeFailed')} />
+      ) : null}
+
       <View style={styles.footer}>
         <PrimaryButton
           testID="language-continue"
-          label={t('language.continue')}
+          label={fromSettings ? t('language.save') : t('language.continue')}
           onPress={() => void onContinue()}
           disabled={saving}
         />
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{t('language.hint')}</Text>
+        {fromSettings ? null : (
+          <Text style={[styles.hint, { color: colors.textMuted }]}>{t('language.hint')}</Text>
+        )}
       </View>
     </Screen>
   );
@@ -199,6 +247,7 @@ function ComingSoonOption({
 }
 
 const styles = StyleSheet.create({
+  backRow: { alignItems: 'flex-start' },
   header: { alignItems: 'center', gap: space.md },
   logo: {
     width: 64,

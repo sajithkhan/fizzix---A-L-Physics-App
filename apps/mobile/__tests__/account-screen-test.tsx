@@ -262,6 +262,15 @@ describe('ST-04 for a Sinhala-medium student', () => {
     expect(screen.getByText(en.account.title)).toBeOnTheScreen();
     expect(screen.getByTestId('account-submit')).toHaveTextContent(en.account.submit);
   });
+
+  it('stores Sinhala on the profile, so practice questions come in Sinhala (staging bug)', async () => {
+    const { calls } = fakeBackend({});
+    const router = await open('si');
+    await fillValid();
+    await fireEvent.press(screen.getByTestId('account-submit'));
+    await waitFor(() => expect(router.getPathname()).toBe('/home'));
+    expect(calls.updates).toContainEqual(['profiles', { locale_code: 'si' }, 'u1']);
+  });
 });
 
 describe('server errors are not "No internet" (staging fix, ADR-0017)', () => {

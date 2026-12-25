@@ -146,6 +146,8 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     verifyOtp: [] as unknown[],
     /** ST-22: [bucket, paths, seconds] for every signed-link request. */
     signedUrls: [] as Array<[string, string[], number]>,
+    /** Rows written with .update(): [table, values, id]. */
+    updates: [] as Array<[string, unknown, unknown]>,
   };
   let completed = opts.completed ?? false;
   let premiumNow = opts.premium ?? false;
@@ -168,6 +170,12 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
     let key: unknown = null;
     const chain = {
       select: () => chain,
+      update: (values: unknown) => ({
+        eq: (_col: string, id: unknown) => {
+          calls.updates.push([table, values, id]);
+          return Promise.resolve({ data: null, error: null });
+        },
+      }),
       order: () =>
         table === 'units'
           ? Promise.resolve(

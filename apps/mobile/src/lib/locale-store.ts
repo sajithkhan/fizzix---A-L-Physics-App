@@ -33,3 +33,25 @@ export async function saveLocale(locale: Locale): Promise<void> {
     // Offline or server error: the device copy is kept and synced on the next change or sign-in.
   }
 }
+
+/**
+ * Copies this device's medium onto the student's profile. The medium is usually chosen on
+ * the first screen, before there is an account, so saveLocale could not store it on the
+ * profile then; without this the server kept the default (Tamil) and served Tamil questions
+ * to a Sinhala-medium student. Runs after sign-up and on every app start with a session.
+ * Never throws: offline, it tries again on the next start.
+ */
+export async function syncLocaleToProfile(): Promise<void> {
+  const locale = await loadSavedLocale();
+  if (!locale) return;
+  const supabase = getSupabase();
+  if (!supabase) return;
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    await supabase.from('profiles').update({ locale_code: locale }).eq('id', userId);
+  } catch {
+    // Kept on the device; the next start tries again.
+  }
+}

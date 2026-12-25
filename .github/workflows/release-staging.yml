@@ -7,6 +7,7 @@ name: Release to staging
 #   3. sets Edge Function secrets and deploys every Edge Function
 #   3a. imports past papers read by hand (content/papers) as draft questions (ADR-0039)
 #   3b. stores redrawn past-paper diagrams as new question versions for review (ADR-0038)
+#   3c. stores hand-written explanations (content/explanations) for those questions (ADR-0042)
 #   4. builds a signed APK pointing at staging and publishes it as a GitHub Release
 # A failed step stops the run, so a phone never gets an app newer than the server.
 # Staging only: the production project gets its own workflow before launch (no test numbers).
@@ -203,6 +204,18 @@ jobs:
           echo "::add-mask::$key"
           SUPABASE_URL="https://$PROJECT_REF.supabase.co" SUPABASE_SERVICE_ROLE_KEY="$key" \
             pnpm --filter @fizzix/diagrams apply
+
+      # ADR-0042: explanations written by hand in content/explanations are stored for the
+      # past-paper questions they were written for, only while the answer is still the same.
+      # Runs after the redraw step so every version gets them. Re-running changes nothing.
+      - name: Store hand-written explanations
+        run: |
+          key=$(supabase projects api-keys --project-ref "$PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "service_role" or .type == "secret")][0].api_key // empty')
+          if [ -z "$key" ]; then echo "::error::No service key found for the staging project"; exit 1; fi
+          echo "::add-mask::$key"
+          SUPABASE_URL="https://$PROJECT_REF.supabase.co" SUPABASE_SERVICE_ROLE_KEY="$key" \
+            pnpm --filter @fizzix/diagrams write-explanations
 
       - uses: actions/setup-java@v6
         with:

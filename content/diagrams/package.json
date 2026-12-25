@@ -2,13 +2,14 @@
   "name": "@fizzix/diagrams",
   "version": "0.1.0",
   "private": true,
-  "description": "Redrawn past-paper diagrams (SVG), hand-read past papers, and the release steps that store them (ADR-0038, ADR-0039)",
+  "description": "Redrawn past-paper diagrams (SVG), hand-read past papers, hand-written explanations, and the release steps that store them (ADR-0038, ADR-0039, ADR-0042)",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "apply": "node src/main.ts",
-    "import-papers": "node src/import-papers.ts"
+    "import-papers": "node src/import-papers.ts",
+    "write-explanations": "node src/write-explanations.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",

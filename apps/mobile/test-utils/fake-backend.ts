@@ -35,6 +35,8 @@ export interface FakeBackendOptions {
   /** Logging out fails as if offline. */
   signOutError?: boolean;
   completeError?: FakeError;
+  /** Writing a profile row (.update) fails, e.g. offline. */
+  updateError?: FakeError;
   examYears?: number[];
   notice?: { version: string; url: string } | null;
   /** Notice versions this student has accepted. */
@@ -172,6 +174,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       select: () => chain,
       update: (values: unknown) => ({
         eq: (_col: string, id: unknown) => {
+          if (opts.updateError) return Promise.resolve({ data: null, error: opts.updateError });
           calls.updates.push([table, values, id]);
           return Promise.resolve({ data: null, error: null });
         },

@@ -41,7 +41,10 @@ export const en = {
       paper: 'Paper',
       topic: 'Topic',
       level: 'Level',
+      reports: 'Reports',
     },
+    hidden: 'Hidden',
+    hiddenHint: 'Taken out of new sets until reviewed',
     previous: 'Previous',
     next: 'Next',
     open: 'Open',
@@ -51,7 +54,7 @@ export const en = {
     approveAllYes: (n: number) => `Yes, approve ${n}`,
     approveAllDone: (approved: number, skipped: number) =>
       skipped > 0
-        ? `Approved ${approved}. ${skipped} stayed in the queue (no answer, or rejected).`
+        ? `Approved ${approved}. ${skipped} stayed in the queue (no answer, rejected, or student reports to read).`
         : `Approved ${approved}. They are live now.`,
   },
   reasons: {
@@ -61,6 +64,11 @@ export const en = {
     spot_check: 'Spot check',
     student_reports: 'Student reports',
     new_diagram: 'Redrawn diagram',
+  },
+  reportReasons: {
+    wrong_answer: 'Wrong answer',
+    unclear_explanation: 'Unclear explanation',
+    other: 'Other',
   },
   mediums: { ta: 'Tamil', si: 'Sinhala' } as Record<string, string>,
   review: {
@@ -80,6 +88,13 @@ export const en = {
     explanation: 'Explanation',
     noExplanation: 'No explanation yet. It is added with AD-05.',
     flags: 'Why it is here',
+    reports: (n: number) => (n === 1 ? '1 student report' : `${n} student reports`),
+    reportVersion: (n: number) => `on version ${n}`,
+    noNote: 'No note.',
+    hiddenNotice:
+      'Students reported this question, so it is out of new sets. Approve, correct or reject it to close the reports.',
+    reportsClose:
+      'Approving or rejecting closes these reports: as fixed if you correct or reject it, as dismissed if you approve it unchanged.',
     version: (n: number) => `Version ${n}`,
     readBy: (model: string) => `Read by ${model}`,
     approve: 'Approve',

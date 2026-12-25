@@ -236,6 +236,35 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
             </ul>
           </Card>
 
+          {detail.reports.length > 0 && (
+            <Card className="space-y-2" data-testid="student-reports">
+              <h2 className="text-sm font-semibold">{en.review.reports(detail.reports.length)}</h2>
+              {detail.status === 'in_review' && (
+                <p className="text-sm text-amber-800 dark:text-amber-300">
+                  {en.review.hiddenNotice}
+                </p>
+              )}
+              <ul className="space-y-1 text-sm">
+                {detail.reports.map((report, i) => (
+                  <li key={i}>
+                    <span className="font-medium">{en.reportReasons[report.reason]}</span>
+                    <span className="text-slate-500">
+                      {' '}
+                      · {en.review.reportVersion(report.version)} ·{' '}
+                      {new Date(report.created_at).toLocaleDateString('en-GB', {
+                        timeZone: 'Asia/Colombo',
+                      })}
+                    </span>
+                    <p lang={detail.medium} className="text-slate-700 dark:text-slate-300">
+                      {report.note ?? <span className="text-slate-400">{en.review.noNote}</span>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-slate-500">{en.review.reportsClose}</p>
+            </Card>
+          )}
+
           <Card className="space-y-4">
             <div>
               <Label htmlFor="stem">{en.review.stem}</Label>

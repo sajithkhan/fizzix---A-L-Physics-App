@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ErrorReason,
   Explanation,
   OPTION_COUNT,
   QuestionOption,
@@ -13,7 +14,7 @@ import {
 /**
  * AD-08 · Review queue. Contracts for the admin panel's review screens and the database
  * functions they call (review_queue, review_detail, review_approve, review_save_and_approve,
- * review_reject, review_approve_all). Reviewers act only with a two-factor (aal2) session.
+ * review_reject, review_approve_all) and AD-09's student reports. Reviewers act only with a two-factor (aal2) session.
  */
 
 /** Why a question is in the queue. */
@@ -71,6 +72,8 @@ export const ReviewQueueRow = z.object({
   status: questionStatus,
   source: questionSource,
   stem: z.string(),
+  /** Open student reports on this question (AD-09). */
+  reports: z.number().int().nonnegative().default(0),
   total: z.number().int().nonnegative(),
 });
 export type ReviewQueueRow = z.infer<typeof ReviewQueueRow>;
@@ -91,6 +94,19 @@ export const ReviewItemFlag = z.object({
   details: z.record(z.string(), z.unknown()),
   opened_at: z.string(),
 });
+
+/** One open student report (AD-09). Who sent it is never sent to the panel. */
+export const StudentReport = z.object({
+  reason: ErrorReason,
+  note: z.string().nullable(),
+  /** The question version the student saw. */
+  version: z.number().int().min(1),
+  created_at: z.string(),
+});
+export type StudentReport = z.infer<typeof StudentReport>;
+
+/** Open reports at which a live question is taken out of new sets (app_config.reports_hide_at). */
+export const REPORTS_HIDE_AT = 3;
 
 export const ReviewDetail = z.object({
   question_id: uuid,
@@ -114,6 +130,7 @@ export const ReviewDetail = z.object({
   correct_option: optionNumber.nullable(),
   explanation: Explanation,
   items: z.array(ReviewItemFlag),
+  reports: z.array(StudentReport).default([]),
   /** The scan the question came from and that year's marking scheme (past-papers bucket). */
   scan_path: z.string().nullable(),
   scheme_path: z.string().nullable(),

@@ -1,0 +1,46 @@
+# ST-47 · Switch to dark mode — end to end against a local Supabase. Test number 0770000020
+# (OTP 123456 at sign-up only).
+appId: lk.fizzix.app
+name: ST-47 Switch to dark mode
+tags:
+  - ST-47
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000020'
+      NAME: 'Ruvini Fernando'
+      USERNAME: 'theme_e2e'
+
+# AC1: Settings › Appearance has Light, Dark and Phone setting.
+- tapOn:
+    id: nav-settings
+- scrollUntilVisible:
+    element:
+      id: settings-appearance
+- assertVisible: 'Appearance'
+- assertVisible:
+    id: settings-theme-light
+- assertVisible:
+    id: settings-theme-system
+
+# AC2: Dark applies at once and is remembered after the app restarts.
+- tapOn:
+    id: settings-theme-dark
+- assertVisible:
+    id: settings-theme-dark
+    selected: true
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 20000
+- tapOn:
+    id: nav-settings
+- scrollUntilVisible:
+    element:
+      id: settings-appearance
+- assertVisible:
+    id: settings-theme-dark
+    selected: true

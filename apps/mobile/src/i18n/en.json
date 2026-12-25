@@ -271,7 +271,13 @@
     "logoutFailed": "Couldn't log out without internet. Check your connection and try again.",
     "changePassword": "Change password",
     "deleteAccount": "Delete account",
-    "medium": "Exam medium"
+    "medium": "Exam medium",
+    "appearance": "Appearance",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Phone setting"
+    }
   },
   "changePassword": {
     "title": "Change password",

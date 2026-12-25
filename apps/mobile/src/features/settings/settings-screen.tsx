@@ -11,7 +11,8 @@ import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
 import { signOut } from '@/lib/session';
-import { radius, space, useTheme } from '@/theme';
+import { radius, space, THEME_PREFS, useTheme, useThemePref } from '@/theme';
+import { ChoiceChips } from '@/components/choice-chips';
 import { loadMyProfile, type MyProfile } from './profile';
 import { PlanCard } from '@/features/premium/plan-card';
 import { useLocaleState } from '@/features/language/locale-context';
@@ -19,7 +20,7 @@ import { useLocaleState } from '@/features/language/locale-context';
 /**
  * Screen 9 · Settings. ST-07: profile card and logout (with a confirm step). ST-56: change
  * password. ST-57: delete account. ST-46: the plan card (Free/Premium, renewal, Manage or cancel).
- * ST-48: exam medium. The theme row comes later.
+ * ST-48: exam medium. ST-47: appearance (light, dark or the phone's setting).
  */
 export function SettingsScreen() {
   useTabBack();
@@ -27,6 +28,7 @@ export function SettingsScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { saved } = useLocaleState();
+  const { pref, setPref } = useThemePref();
 
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [asking, setAsking] = useState(false);
@@ -110,6 +112,27 @@ export function SettingsScreen() {
       {failed ? (
         <ErrorMessage testID="settings-logout-error" message={t('settings.logoutFailed')} />
       ) : null}
+
+      <View
+        testID="settings-appearance"
+        style={[
+          styles.card,
+          styles.appearance,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+        ]}
+      >
+        <ChoiceChips
+          testID="settings-theme"
+          label={t('settings.appearance')}
+          options={THEME_PREFS.map((value) => ({ value, label: t(`settings.themes.${value}`) }))}
+          value={pref}
+          onChange={(next) => {
+            if (next === pref) return;
+            setPref(next);
+            analytics.track('theme_changed', { theme: next });
+          }}
+        />
+      </View>
 
       {/* ST-46: Free or Premium, the renewal date, and Manage or cancel in Google Play. */}
       <PlanCard />
@@ -213,6 +236,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: { fontSize: 15, fontWeight: '600' },
   rowMain: { flex: 1, gap: 2 },
+  appearance: { padding: space.lg },
   rowLine: {
     borderBottomWidth: 1,
     flexDirection: 'row',

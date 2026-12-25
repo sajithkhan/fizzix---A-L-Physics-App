@@ -9,8 +9,8 @@ tags:
     file: subflows/sign-up.yaml
     env:
       PHONE: '0770000019'
-      NAME: 'Nimal Silva'
-      USERNAME: 'nimal_e2e'
+      NAME: 'Sunil Silva'
+      USERNAME: 'medium_e2e'
 
 # Settings › "Exam medium" shows the current medium and opens the medium screen.
 - tapOn:

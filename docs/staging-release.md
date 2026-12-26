@@ -90,6 +90,10 @@ Then delete `keystore.b64`. Never paste these values anywhere else, including ch
    Android asks once to allow installs from Obtainium.
 3. Sign up with a test number from `supabase/config.toml` (e.g. 0770000001, OTP `123456`).
    Staging has no SMS provider, so only test numbers can sign up.
+   - 0770000001 is a free account, to test the free limits.
+   - 0770000099 is a **Premium** test account (`supabase/seeds/test_premium.sql`): it gets
+     Premium as soon as it signs up, with no purchase. Add more numbers there (and to the
+     test-OTP list) if more testers need Premium.
 
 ## Every release
 

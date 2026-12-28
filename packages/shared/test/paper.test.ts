@@ -3,6 +3,10 @@
  * difficulty (1, 2, 3 or mixed). Unticking a unit removes its questions from the total.
  */
 import {
+  CreatePaperShareResponse,
+  SharedPaper,
+  shareToken,
+  whatsAppShareUrl,
   FinishModelPaperResponse,
   SavePaperAnswerResponse,
   StartModelPaperResponse,
@@ -240,5 +244,36 @@ describe('ST-32 sit the paper contracts', () => {
     expect(formatCountdown(65)).toBe('1:05');
     expect(formatCountdown(7200)).toBe('2:00:00');
     expect(formatCountdown(-3)).toBe('0:00');
+  });
+});
+
+describe('ST-33 share the paper', () => {
+  const paper = {
+    app_name: 'Fizzix',
+    download_url: 'https://play.google.com/store/apps/details?id=lk.fizzix.app',
+    medium: 'ta',
+    total: 1,
+    minutes: 2,
+    units: [{ names: { ta: 'அளவீடு' }, count: 1 }],
+    items: [{ position: 1, stem: 'வினா', options: ['1', '2', '3', '4', '5'], diagram_path: null }],
+  };
+
+  it('the shared page takes questions only', () => {
+    expect(SharedPaper.parse(paper).items).toHaveLength(1);
+    const leaked = { ...paper, items: [{ ...paper.items[0], correct_option: 2 }] };
+    expect(SharedPaper.safeParse(leaked).success).toBe(false);
+    expect(SharedPaper.safeParse({ ...paper, explanation: {} }).success).toBe(false);
+  });
+
+  it('the link is https and the token is 22 safe characters', () => {
+    expect(CreatePaperShareResponse.safeParse({ url: 'http://x.test/p/a' }).success).toBe(false);
+    expect(shareToken.safeParse('AbCdEfGhIjKlMnOpQr_-12').success).toBe(true);
+    expect(shareToken.safeParse("x' or 1=1").success).toBe(false);
+  });
+
+  it('the WhatsApp link carries the message', () => {
+    expect(whatsAppShareUrl('வினாத்தாள் https://a.test/p/x?y=1&z')).toBe(
+      'https://wa.me/?text=' + encodeURIComponent('வினாத்தாள் https://a.test/p/x?y=1&z'),
+    );
   });
 });

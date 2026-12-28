@@ -7,6 +7,8 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Public pages (ST-33 shared paper) follow the phone's own light or dark setting. */
+@custom-variant system-dark (@media (prefers-color-scheme: dark));
 
 html,
 body {

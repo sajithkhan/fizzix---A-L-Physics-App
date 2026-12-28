@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { Difficulty } from './units.ts';
+import { UnitNames } from './targets.ts';
+import { LOCALES } from '../locale.ts';
 import {
   Explanation,
   MAX_SET_SIZE,
@@ -208,4 +210,50 @@ export function formatCountdown(seconds: number): string {
   const m = Math.floor((s % 3600) / 60);
   const ss = String(s % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+// ST-33 · share the paper on WhatsApp ------------------------------------------------------------
+
+/** The random part of a share link: /p/<token>. */
+export const shareToken = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
+/** create_paper_share: only the link. */
+export const CreatePaperShareResponse = z
+  .object({ url: z.string().url().startsWith('https://') })
+  .strict();
+export type CreatePaperShareResponse = z.infer<typeof CreatePaperShareResponse>;
+
+/**
+ * get_shared_paper: what a friend sees on the shared page. Questions only: `.strict()` makes
+ * parsing fail if an answer, explanation or id ever reaches the page.
+ */
+export const SharedPaperItem = z
+  .object({
+    position: z.number().int().min(1).max(MAX_SET_SIZE),
+    stem: z.string().min(1),
+    options: z.array(QuestionOption).length(OPTION_COUNT),
+    diagram_path: questionImagePath.nullable(),
+  })
+  .strict();
+export type SharedPaperItem = z.infer<typeof SharedPaperItem>;
+
+export const SharedPaper = z
+  .object({
+    app_name: z.string().min(1),
+    download_url: z.string().url().startsWith('https://').nullable(),
+    medium: z.enum(LOCALES),
+    total: z.number().int().min(1).max(PAPER_MAX),
+    minutes: z.number().int().nonnegative(),
+    units: z.array(z.object({ names: UnitNames, count: z.number().int().min(1) }).strict()),
+    items: z.array(SharedPaperItem).min(1).max(PAPER_MAX),
+  })
+  .strict();
+export type SharedPaper = z.infer<typeof SharedPaper>;
+
+/**
+ * The WhatsApp link that opens a chat picker with `text` filled in. wa.me works with or
+ * without the app (it opens WhatsApp when installed, else WhatsApp Web).
+ */
+export function whatsAppShareUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

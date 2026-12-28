@@ -441,7 +441,22 @@
     "more_one": "… and {{count}} more question",
     "more_other": "… and {{count}} more questions",
     "rebuild": "Change choices",
-    "start": "Write now"
+    "start": "Write now",
+    "share": {
+      "button": "Share on WhatsApp",
+      "message": "Try my {{app}} model paper: {{total}} MCQs, {{time}}. Answers and explanations are in the app. {{url}}",
+      "note": "The shared paper has no answers. Answers and explanations are only in the app.",
+      "locked": "Sharing papers is part of Premium. On the free plan you can write your paper in the app.",
+      "seePremium": "See Premium",
+      "errors": {
+        "network": "Couldn't share: no internet connection. Try again.",
+        "no_whatsapp": "Couldn't open WhatsApp. Check it is installed and try again.",
+        "unknown_paper": "This paper can't be shared any more. Make a new one.",
+        "rate_limited": "Too many shares in a short time. Try again later.",
+        "session_expired": "Your session timed out. Log in again.",
+        "internal": "Couldn't share the paper. Try again."
+      }
+    }
   },
   "sit": {
     "title": "Model paper",

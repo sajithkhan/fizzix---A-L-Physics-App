@@ -56,5 +56,5 @@ create table if not exists storage.objects (
   metadata jsonb
 );
 alter table storage.objects enable row level security;
-grant select, insert, update, delete on storage.objects to authenticated, service_role;
-grant select on storage.buckets to authenticated, service_role;
+grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
+grant select on storage.buckets to anon, authenticated, service_role;

@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { optionText, unitName, type ModelPaperPreview, type MyUnit } from '@fizzix/shared';
 import { PrimaryButton } from '@/components/primary-button';
+import { PaperShare } from './paper-share';
 import { TextButton } from '@/components/text-button';
 import { QuestionPicture } from '@/features/practice/question-picture';
 import { useQuestionPictures } from '@/features/practice/question-pictures';
@@ -133,6 +134,7 @@ export function PaperPreview(props: {
       </View>
 
       <PrimaryButton testID="paper-start" label={t('paper.start')} onPress={onStart} />
+      <PaperShare paper={paper} time={time} />
       <TextButton testID="paper-rebuild" label={t('paper.rebuild')} onPress={onRebuild} />
     </View>
   );

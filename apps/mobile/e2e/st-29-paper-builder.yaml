@@ -218,7 +218,7 @@ tags:
       id: paper-share
     direction: DOWN
     timeout: 10000
-- assertVisible: 'The shared paper has no answers.*'
+- assertVisible: 'Shared and printed papers have no answers.*'
 - tapOn:
     id: paper-share
 - extendedWaitUntil:

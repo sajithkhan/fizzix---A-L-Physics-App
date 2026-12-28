@@ -257,7 +257,9 @@
       "infoCount_one": "You're on a {{count}}-day streak.",
       "infoCount_other": "You're on a {{count}}-day streak.",
       "infoOk": "Got it"
-    }
+    },
+    "paper": "My model paper",
+    "paperHint": "Build a paper from the units you pick"
   },
   "settings": {
     "title": "Settings",
@@ -378,6 +380,30 @@
     "noMatch": "No units or topics match your search.",
     "none": "No units to show yet.",
     "clearSearch": "Clear search",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load the units. Try again."
+    }
+  },
+  "paper": {
+    "title": "My model paper",
+    "back": "Back",
+    "total_one": "{{count}} MCQ",
+    "total_other": "{{count}} MCQs",
+    "totalLabel": "Questions on the paper",
+    "pickUnits": "Pick units",
+    "count": "Questions",
+    "countA11y": "{{count}} MCQs from {{name}}",
+    "decrease": "Fewer questions from {{name}}",
+    "increase": "More questions from {{name}}",
+    "difficulty": "Difficulty",
+    "levelGroup": "Difficulty for {{name}}",
+    "level": "{{level}}",
+    "levelA11y": "Level {{level}}",
+    "mixed": "Mixed",
+    "mixedA11y": "Mixed levels",
+    "noQuestions": "No questions yet",
+    "none": "No units yet. Check back soon.",
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load the units. Try again."

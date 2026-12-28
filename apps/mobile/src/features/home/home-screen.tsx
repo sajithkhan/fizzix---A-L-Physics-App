@@ -357,6 +357,22 @@ export function HomeScreen() {
         />
       ) : null}
 
+      {/* ST-29: Screen 8, build a model paper from the units I pick. */}
+      <Pressable
+        testID="home-paper"
+        accessibilityRole="button"
+        accessibilityHint={t('home.paperHint')}
+        onPress={() => router.push('/paper')}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.paper')}</Text>
+        <Text style={[styles.tileHint, { color: colors.textMuted }]}>{t('home.paperHint')}</Text>
+      </Pressable>
+
       {editError ? (
         <ErrorMessage testID="edit-error" message={t(`home.edit.errors.${editError}`)} />
       ) : null}
@@ -478,6 +494,9 @@ const styles = StyleSheet.create({
   },
   addText: { fontSize: 14, fontWeight: '700' },
   dim: { opacity: 0.5 },
+  tile: { borderWidth: 1, borderRadius: radius.md, padding: 14, gap: 4, minHeight: 64 },
+  tileTitle: { fontSize: 15, fontWeight: '700' },
+  tileHint: { fontSize: 13 },
   chips: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   chip: {
     minHeight: 64,

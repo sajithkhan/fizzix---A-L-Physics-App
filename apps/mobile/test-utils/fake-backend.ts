@@ -61,6 +61,10 @@ export interface FakeBackendOptions {
   myUnitsError?: FakeError;
   /** ST-14: starting a practice set fails (e.g. free_limit_reached). */
   practiceError?: FakeError;
+  /** ST-31 · create_model_paper fails with this. */
+  paperError?: FakeError;
+  /** ST-31 · questions the bank holds per unit for a paper (default: all asked). */
+  paperBank?: Record<string, number>;
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
@@ -308,6 +312,40 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           };
         });
         return Promise.resolve({ data: rows, error: null });
+      }
+      if (name === 'create_model_paper') {
+        if (opts.paperError) return Promise.resolve({ data: null, error: opts.paperError });
+        const asked = (args?.p_units ?? []) as Array<{
+          unit_id: string;
+          count: number;
+          difficulty: 1 | 2 | 3 | null;
+        }>;
+        const units = asked.map((u) => ({
+          unit_id: u.unit_id,
+          requested: u.count,
+          served: Math.min(u.count, opts.paperBank?.[u.unit_id] ?? u.count),
+          difficulty: u.difficulty,
+        }));
+        const total = units.reduce((sum, u) => sum + u.served, 0);
+        if (total === 0) {
+          return Promise.resolve({ data: null, error: { message: 'no_questions', code: 'P0002' } });
+        }
+        return Promise.resolve({
+          data: {
+            set_id: '30000000-0000-4000-8000-000000000009',
+            number: 12,
+            total,
+            minutes: Math.round((total * 120) / 50),
+            premium: false,
+            units,
+            first: {
+              stem: 'ஒரு பந்து 20 m s⁻¹ வேகத்துடன் மேல்நோக்கி எறியப்படுகிறது. உயர் உயரம் யாது?',
+              options: ['10 m', '20 m', '40 m', '2 m', '200 m'],
+              diagram_path: null,
+            },
+          },
+          error: null,
+        });
       }
       if (name === 'get_practice_set') {
         if (opts.practiceError) return Promise.resolve({ data: null, error: opts.practiceError });

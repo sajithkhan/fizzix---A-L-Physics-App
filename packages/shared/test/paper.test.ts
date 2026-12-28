@@ -3,6 +3,8 @@
  * difficulty (1, 2, 3 or mixed). Unticking a unit removes its questions from the total.
  */
 import {
+  ModelPaperPreview,
+  toModelPaperRequest,
   PAPER_COUNT_MIN,
   PAPER_MAX,
   PAPER_MINUTES_FULL,
@@ -118,5 +120,51 @@ describe('ST-30 paper limit and time', () => {
     const lowered = togglePaperUnit(ten, units[0]!);
     expect(paperTotal(lowered)).toBe(45);
     expect(canAddToPaper(lowered)).toBe(true);
+  });
+});
+
+/**
+ * ST-31 · generate and preview: the request the app sends to public.create_model_paper and
+ * the preview it gets back (strict: no answer, no item ids).
+ */
+describe('ST-31 create_model_paper contract', () => {
+  const A = '10000000-0000-4000-8000-000000000001';
+  const B = '10000000-0000-4000-8000-000000000002';
+  const preview = {
+    set_id: '20000000-0000-4000-8000-000000000001',
+    number: 3,
+    total: 15,
+    minutes: 36,
+    premium: false,
+    units: [
+      { unit_id: A, requested: 10, served: 10, difficulty: 2 },
+      { unit_id: B, requested: 5, served: 5, difficulty: null },
+    ],
+    first: { stem: 'A ball is thrown up…', options: ['1', '2', '3', '4', '5'], diagram_path: null },
+  };
+
+  it('sends each pick with mixed as null difficulty', () => {
+    const picks: PaperPick[] = [
+      { unitId: A, count: 10, level: 2 },
+      { unitId: B, count: 5, level: 'mixed' },
+    ];
+    expect(toModelPaperRequest(picks)).toEqual([
+      { unit_id: A, count: 10, difficulty: 2 },
+      { unit_id: B, count: 5, difficulty: null },
+    ]);
+  });
+
+  it('reads the preview', () => {
+    const parsed = ModelPaperPreview.parse(preview);
+    expect(parsed.units[1]!.difficulty).toBeNull();
+    expect(parsed.first.stem).toBe('A ball is thrown up…');
+  });
+
+  it('refuses a preview that carries an answer or explanation', () => {
+    expect(
+      ModelPaperPreview.safeParse({ ...preview, first: { ...preview.first, correct_option: 2 } })
+        .success,
+    ).toBe(false);
+    expect(ModelPaperPreview.safeParse({ ...preview, items: [] }).success).toBe(false);
   });
 });

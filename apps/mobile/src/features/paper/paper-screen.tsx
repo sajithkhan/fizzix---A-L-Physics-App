@@ -14,16 +14,20 @@ import {
   stepPaperCount,
   togglePaperUnit,
   unitName,
+  type ModelPaperPreview,
   type MyUnit,
   type PaperLevel,
   type PaperPick,
 } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { PrimaryButton } from '@/components/primary-button';
+import { TextButton } from '@/components/text-button';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { useLocaleState } from '@/features/language/locale-context';
 import { loadMyUnits } from '@/features/units/units';
+import { createModelPaper, type GenerateError } from './paper';
+import { PaperPreview } from './paper-preview';
 import { analytics } from '@/lib/analytics';
 import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
@@ -35,7 +39,8 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
  * gets a question count (steps of 5, at least 5) and a difficulty (1, 2, 3 or mixed), and the
  * total above adds up the ticked units. ST-30 keeps the paper at 50 MCQs or fewer, like the
  * real exam, shows the time it takes (50 MCQs = 2 hours, scaled) and turns "Make the paper" off
- * at 0. Generating the paper (ST-31) builds on this state.
+ * at 0. ST-31 sends the choice to the server, which draws the paper, and shows the preview;
+ * "Change choices" comes back here with the choices kept.
  */
 export function PaperScreen() {
   const { t } = useTranslation();
@@ -47,7 +52,9 @@ export function PaperScreen() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [units, setUnits] = useState<MyUnit[]>([]);
   const [picks, setPicks] = useState<readonly PaperPick[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<GenerateError | null>(null);
+  const [paper, setPaper] = useState<ModelPaperPreview | null>(null);
 
   const latest = useRef(0);
   const refresh = useCallback(async () => {
@@ -77,7 +84,7 @@ export function PaperScreen() {
   const change = (next: readonly PaperPick[]) => {
     if (next === picks) return false;
     setPicks(next);
-    setNotice(null);
+    setFailure(null);
     if (paperTotal(picks) < PAPER_MAX && paperTotal(next) >= PAPER_MAX) {
       analytics.track('paper_limit_reached');
     }
@@ -101,11 +108,29 @@ export function PaperScreen() {
     analytics.track('paper_count_changed', { unit_position: unit.position, count: after.count });
   };
 
-  // ST-31 draws the paper from the verified bank; until then the button says it is coming.
-  const generate = () => {
-    if (picks.length === 0) return;
-    analytics.track('paper_generate_pressed', { total: paperTotal(picks), units: picks.length });
-    setNotice(t('paper.generateSoon'));
+  // ST-31: the server draws the paper; the preview replaces the builder until "Change choices".
+  const generate = async () => {
+    if (picks.length === 0 || busy) return;
+    setBusy(true);
+    setFailure(null);
+    const result = await createModelPaper(picks);
+    setBusy(false);
+    if (!result.ok) {
+      setFailure(result.error);
+      analytics.track('paper_generate_failed', { reason: result.error });
+      return;
+    }
+    setPaper(result.paper);
+    analytics.track('paper_generated', {
+      total: result.paper.total,
+      units: result.paper.units.length,
+      short: result.paper.units.some((u) => u.served < u.requested),
+    });
+  };
+
+  const rebuild = () => {
+    setPaper(null);
+    analytics.track('paper_rebuild');
   };
 
   const pickLevel = (unit: MyUnit, level: PaperLevel) => {
@@ -121,29 +146,45 @@ export function PaperScreen() {
     <Screen
       testID="paper-screen"
       footer={
-        <View
-          style={[
-            styles.footer,
-            { backgroundColor: colors.surface, borderTopColor: colors.surfaceBorder },
-          ]}
-        >
-          {notice ? (
-            <Text
-              testID="paper-notice"
-              accessibilityRole="alert"
-              accessibilityLiveRegion="polite"
-              style={[styles.footerNotice, { color: colors.text }]}
-            >
-              {notice}
-            </Text>
-          ) : null}
-          <PrimaryButton
-            testID="paper-generate"
-            label={t('paper.generate')}
-            disabled={total === 0}
-            onPress={generate}
-          />
-        </View>
+        paper ? undefined : (
+          <View
+            style={[
+              styles.footer,
+              { backgroundColor: colors.surface, borderTopColor: colors.surfaceBorder },
+            ]}
+          >
+            {failure ? (
+              <View style={styles.failure}>
+                <Text
+                  testID="paper-notice"
+                  accessibilityRole="alert"
+                  accessibilityLiveRegion="polite"
+                  style={[styles.footerNotice, { color: colors.text }]}
+                >
+                  {failure === 'free_limit_reached'
+                    ? t('premium.reason.model_paper')
+                    : t(`paper.generateErrors.${failure}`)}
+                </Text>
+                {failure === 'free_limit_reached' ? (
+                  <TextButton
+                    testID="paper-premium"
+                    label={t('paper.seePremium')}
+                    onPress={() =>
+                      router.push({ pathname: '/premium', params: { reason: 'model_paper' } })
+                    }
+                  />
+                ) : null}
+              </View>
+            ) : null}
+            <PrimaryButton
+              testID="paper-generate"
+              label={t('paper.generate')}
+              disabled={total === 0}
+              loading={busy}
+              onPress={() => void generate()}
+            />
+          </View>
+        )
       }
     >
       <View style={styles.header}>
@@ -164,95 +205,111 @@ export function PaperScreen() {
         </Text>
       </View>
 
-      <View
-        testID="paper-summary"
-        accessible
-        accessibilityLiveRegion="polite"
-        accessibilityLabel={
-          total > 0
-            ? t('paper.summaryA11y', { count: total, max: PAPER_MAX, time })
-            : t('paper.summaryEmptyA11y', { max: PAPER_MAX })
-        }
-        style={[styles.totalCard, { backgroundColor: colors.primary }]}
-      >
-        <View style={styles.totalTop}>
-          <Text style={[styles.totalLabel, { color: colors.onPrimary }]}>
-            {t('paper.totalLabel')}
-          </Text>
-          <Text testID="paper-time" style={[styles.totalLabel, { color: colors.onPrimary }]}>
-            {total > 0 ? t('paper.time', { time }) : t('paper.timeNone')}
-          </Text>
-        </View>
-        <Text testID="paper-total" style={[styles.total, { color: colors.onPrimary }]}>
-          {t('paper.total', { count: total, max: PAPER_MAX })}
-        </Text>
-        <View style={[styles.track, { backgroundColor: colors.onPrimary + '40' }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${Math.min(100, (total / PAPER_MAX) * 100)}%`,
-                backgroundColor: colors.onPrimary,
-              },
-            ]}
-          />
-        </View>
-      </View>
-
-      {!room ? (
-        <Text
-          testID="paper-full"
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.notice,
-            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.warning },
-          ]}
-        >
-          {t('paper.full', { max: PAPER_MAX })}
-        </Text>
-      ) : null}
-
-      <Text style={[styles.section, { color: colors.text }]}>{t('paper.pickUnits')}</Text>
-
-      {load.status === 'loading' ? (
-        <View
-          testID="paper-loading"
-          accessible
-          accessibilityLabel={t('common.loading')}
-          style={styles.list}
-        >
-          {[0, 1, 2, 3, 4].map((i) => (
-            <SkeletonBlock key={i} height={60} />
-          ))}
-        </View>
-      ) : load.status === 'error' ? (
-        <ErrorMessage
-          testID="paper-error"
-          message={t(`paper.errors.${load.error}`)}
-          actionLabel={t('states.retry')}
-          onAction={() => void refresh()}
+      {paper ? (
+        <PaperPreview
+          paper={paper}
+          units={units}
+          medium={medium}
+          formatTime={(minutes) => formatMinutes(minutes, t)}
+          onRebuild={rebuild}
         />
-      ) : units.length === 0 ? (
-        <Text testID="paper-empty" style={[styles.empty, { color: colors.textMuted }]}>
-          {t('paper.none')}
-        </Text>
       ) : (
-        <View testID="paper-list" style={styles.list}>
-          {units.map((unit) => (
-            <UnitCard
-              key={unit.unitId}
-              unit={unit}
-              name={unitName(unit.names, medium, unit.position)}
-              pick={picks.find((p) => p.unitId === unit.unitId)}
-              room={room}
-              onToggle={() => toggle(unit)}
-              onStep={(direction) => step(unit, direction)}
-              onLevel={(level) => pickLevel(unit, level)}
-              colors={colors}
+        <>
+          <View
+            testID="paper-summary"
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              total > 0
+                ? t('paper.summaryA11y', { count: total, max: PAPER_MAX, time })
+                : t('paper.summaryEmptyA11y', { max: PAPER_MAX })
+            }
+            style={[styles.totalCard, { backgroundColor: colors.primary }]}
+          >
+            <View style={styles.totalTop}>
+              <Text style={[styles.totalLabel, { color: colors.onPrimary }]}>
+                {t('paper.totalLabel')}
+              </Text>
+              <Text testID="paper-time" style={[styles.totalLabel, { color: colors.onPrimary }]}>
+                {total > 0 ? t('paper.time', { time }) : t('paper.timeNone')}
+              </Text>
+            </View>
+            <Text testID="paper-total" style={[styles.total, { color: colors.onPrimary }]}>
+              {t('paper.total', { count: total, max: PAPER_MAX })}
+            </Text>
+            <View style={[styles.track, { backgroundColor: colors.onPrimary + '40' }]}>
+              <View
+                style={[
+                  styles.fill,
+                  {
+                    width: `${Math.min(100, (total / PAPER_MAX) * 100)}%`,
+                    backgroundColor: colors.onPrimary,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+
+          {!room ? (
+            <Text
+              testID="paper-full"
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={[
+                styles.notice,
+                {
+                  color: colors.text,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.warning,
+                },
+              ]}
+            >
+              {t('paper.full', { max: PAPER_MAX })}
+            </Text>
+          ) : null}
+
+          <Text style={[styles.section, { color: colors.text }]}>{t('paper.pickUnits')}</Text>
+
+          {load.status === 'loading' ? (
+            <View
+              testID="paper-loading"
+              accessible
+              accessibilityLabel={t('common.loading')}
+              style={styles.list}
+            >
+              {[0, 1, 2, 3, 4].map((i) => (
+                <SkeletonBlock key={i} height={60} />
+              ))}
+            </View>
+          ) : load.status === 'error' ? (
+            <ErrorMessage
+              testID="paper-error"
+              message={t(`paper.errors.${load.error}`)}
+              actionLabel={t('states.retry')}
+              onAction={() => void refresh()}
             />
-          ))}
-        </View>
+          ) : units.length === 0 ? (
+            <Text testID="paper-empty" style={[styles.empty, { color: colors.textMuted }]}>
+              {t('paper.none')}
+            </Text>
+          ) : (
+            <View testID="paper-list" style={styles.list}>
+              {units.map((unit) => (
+                <UnitCard
+                  key={unit.unitId}
+                  unit={unit}
+                  name={unitName(unit.names, medium, unit.position)}
+                  pick={picks.find((p) => p.unitId === unit.unitId)}
+                  room={room}
+                  onToggle={() => toggle(unit)}
+                  onStep={(direction) => step(unit, direction)}
+                  onLevel={(level) => pickLevel(unit, level)}
+                  colors={colors}
+                />
+              ))}
+            </View>
+          )}
+        </>
       )}
     </Screen>
   );
@@ -433,6 +490,7 @@ const styles = StyleSheet.create({
   },
   footer: { borderTopWidth: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, gap: 8 },
   footerNotice: { fontSize: 14, textAlign: 'center' },
+  failure: { alignItems: 'center', gap: 4 },
   total: { fontSize: 28, fontWeight: '700' },
   section: { fontSize: 15, fontWeight: '700', marginBottom: -12 },
   list: { gap: 10 },
@@ -488,7 +546,7 @@ const styles = StyleSheet.create({
 });
 
 /** "12 min", "1 h", "1 h 12 min". */
-function formatMinutes(minutes: number, t: TFunction): string {
+export function formatMinutes(minutes: number, t: TFunction): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (h === 0) return t('paper.minutes', { m });

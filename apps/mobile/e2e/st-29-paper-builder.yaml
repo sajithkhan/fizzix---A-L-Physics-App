@@ -3,12 +3,17 @@
 # steps one count up and down, picks difficulties, then unticks a unit and checks the total.
 # ST-30: the header reads "X / 50 MCQs" with the time (50 MCQs = 2 hours, scaled), + and new
 # ticks stop at 50 with a hint, and "Make the paper" is off at 0.
+# ST-31: "Make the paper" draws the paper on the server and shows the preview (number, time,
+# total, each unit, the first question); "Change choices" goes back with the choices kept.
+# The sample bank is small, so the unit shows fewer questions than asked. This is the test
+# student's one free paper this month.
 # The sample questions (supabase/seeds/sample_questions.sql) give every unit 5 questions.
 appId: lk.fizzix.app
-name: ST-29 and ST-30 Build my model paper
+name: ST-29 to ST-31 Build and make my model paper
 tags:
   - ST-29
   - ST-30
+  - ST-31
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -119,6 +124,37 @@ tags:
 - assertVisible:
     id: paper-unit-2
     enabled: true
+
+# ST-31: make the paper and see the preview.
+- tapOn:
+    id: paper-generate
+- extendedWaitUntil:
+    visible:
+      id: paper-preview
+    timeout: 20000
+- assertVisible:
+    id: paper-number
+    text: 'Model paper #1'
+- assertVisible: '.*not enough questions yet.*'
+- assertVisible:
+    id: paper-first-stem
+- scrollUntilVisible:
+    element:
+      id: paper-rebuild
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: paper-rebuild
+- extendedWaitUntil:
+    visible:
+      id: paper-list
+    timeout: 10000
+- assertVisible:
+    id: paper-unit-1
+    checked: true
+- assertVisible:
+    id: paper-total
+    text: '45 / 50 MCQs'
 
 # Back to Home.
 - tapOn:

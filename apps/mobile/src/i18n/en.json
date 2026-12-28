@@ -418,7 +418,29 @@
       "internal": "Couldn't load the units. Try again."
     },
     "generate": "Make the paper",
-    "generateSoon": "Making the paper arrives in the next update."
+    "generateErrors": {
+      "no_questions": "These units have no questions for a paper yet. Pick other units.",
+      "rate_limited": "You've made a lot of papers. Wait a few minutes and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't make the paper. Try again."
+    },
+    "seePremium": "See Premium",
+    "ready": "Your paper is ready",
+    "readyMeta": "{{total}} MCQs · About {{time}}",
+    "number": "Model paper #{{number}}",
+    "header": "Time: {{time}} · Questions: {{total}}",
+    "summaryRow": "{{served}} MCQs · {{level}}",
+    "summaryShort": "{{served}} of {{requested}} MCQs · {{level}} (not enough questions yet)",
+    "summaryLevel": "Level {{level}}",
+    "firstStem": "1. {{stem}}",
+    "option": "({{n}}) {{text}}",
+    "optionPicture": "({{n}})",
+    "optionPictureA11y": "Option {{n}}, a picture",
+    "diagramA11y": "The question's picture",
+    "more_one": "… and {{count}} more question",
+    "more_other": "… and {{count}} more questions",
+    "rebuild": "Change choices"
   },
   "practice": {
     "back": "Back",

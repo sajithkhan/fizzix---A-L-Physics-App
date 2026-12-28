@@ -4,12 +4,20 @@
  * AC Each unit has a tick box. A ticked unit shows a count stepper (steps of 5, minimum 5)
  *    and difficulty: 1, 2, 3 or mixed. Unticking a unit removes its questions from the total.
  * The count rules are unit-tested in packages/shared/test/paper.test.ts; here: what the
- * student sees and does. Generating the paper (ST-31) is its own story.
+ * student sees and does.
  *
  * ST-30 · Keep the paper at 50 MCQs or fewer
  * AC1 The header shows "X / 50 MCQ" and the estimated time (50 MCQs = 2 hours, scaled).
  * AC2 At 50, + and new ticks are blocked, with a hint to reduce another unit.
  * AC3 "Make the paper" is disabled at 0.
+ *
+ * ST-31 · Generate and preview the paper
+ * AC1 Questions are picked on the server from the verified bank to match each unit's count
+ *     and difficulty, with no repeats from my last 7 days where possible
+ *     (supabase/tests/122_model_paper.test.sql); here: what the app sends.
+ * AC2 The preview shows a paper header (number, time, total), a per-unit summary and the
+ *     first question.
+ * AC3 "Change choices" goes back to the builder with my choices kept.
  */
 import * as ReactNative from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -280,18 +288,160 @@ describe('ST-30 AC3: "Make the paper" is disabled at 0', () => {
     await fireEvent.press(screen.getByTestId('paper-unit-1'));
     expect(screen.getByTestId('paper-generate')).toBeDisabled();
   });
+});
 
-  it('until ST-31 makes the paper, pressing it says it is on the way', async () => {
+async function makePaper() {
+  await fireEvent.press(screen.getByTestId('paper-generate'));
+  return screen.findByTestId('paper-preview');
+}
+
+describe('ST-31 AC1: "Make the paper" asks the server for my choices', () => {
+  it('sends each ticked unit with its count and difficulty (mixed = null)', async () => {
+    const { calls } = await openPaper();
+    await screen.findByTestId('paper-list');
+    await fillUnit1(10);
+    await fireEvent.press(screen.getByTestId('paper-unit-1-level-2'));
+    await fireEvent.press(screen.getByTestId('paper-unit-2'));
+    await fireEvent.press(screen.getByTestId('paper-unit-2-level-mixed'));
+    await makePaper();
+    expect(calls.rpc.filter(([n]) => n === 'create_model_paper')).toEqual([
+      [
+        'create_model_paper',
+        {
+          p_units: [
+            { unit_id: U1.id, count: 10, difficulty: 2 },
+            { unit_id: U2.id, count: 5, difficulty: null },
+          ],
+        },
+      ],
+    ]);
+    expect(analytics.events()).toContainEqual({
+      name: 'paper_generated',
+      props: { total: 15, units: 2, short: false },
+    });
+  });
+});
+
+describe('ST-31 AC2: the preview', () => {
+  it('shows the paper number, time and total, each unit and the first question', async () => {
     await openPaper();
+    await screen.findByTestId('paper-list');
+    await fillUnit1(10);
+    await fireEvent.press(screen.getByTestId('paper-unit-1-level-2'));
+    await fireEvent.press(screen.getByTestId('paper-unit-2'));
+    await fireEvent.press(screen.getByTestId('paper-unit-2-level-mixed'));
+    await makePaper();
+    expect(screen.getByTestId('paper-ready')).toHaveTextContent('15 MCQs · About 36 min', {
+      exact: false,
+    });
+    expect(screen.getByTestId('paper-number')).toHaveTextContent('Model paper #12');
+    expect(screen.getByTestId('paper-header')).toHaveTextContent('Time: 36 min · Questions: 15', {
+      exact: false,
+    });
+    expect(screen.getByTestId('paper-summary-1')).toHaveTextContent(U1.names.ta!, {
+      exact: false,
+    });
+    expect(screen.getByTestId('paper-summary-1')).toHaveTextContent('10 MCQs · Level 2', {
+      exact: false,
+    });
+    expect(screen.getByTestId('paper-summary-2')).toHaveTextContent('5 MCQs · Mixed', {
+      exact: false,
+    });
+    expect(screen.getByTestId('paper-first-stem')).toHaveTextContent(/^1\. ஒரு பந்து/);
+    expect(screen.getByTestId('paper-first-option-3')).toHaveTextContent('(3) 40 m');
+    expect(screen.getByTestId('paper-more')).toHaveTextContent('… and 14 more questions');
+    // The builder is hidden while the preview shows.
+    expect(screen.queryByTestId('paper-list')).toBeNull();
+  });
+
+  it('says when the bank had fewer questions than asked', async () => {
+    await openPaper({ paperBank: { [U1.id]: 7 } });
+    await screen.findByTestId('paper-list');
+    await fillUnit1(10);
+    await makePaper();
+    expect(screen.getByTestId('paper-summary-1')).toHaveTextContent(
+      '7 of 10 MCQs · Level 1 (not enough questions yet)',
+      { exact: false },
+    );
+    expect(screen.getByTestId('paper-number')).toBeOnTheScreen();
+  });
+
+  it('shows the button busy while the paper is made', async () => {
+    const backend = fakeBackend({ completed: true, progress: PROGRESS });
+    const rpc = backend.client.rpc.bind(backend.client);
+    let release: () => void = () => undefined;
+    jest.spyOn(backend.client, 'rpc').mockImplementation(((
+      name: string,
+      args?: Record<string, unknown>,
+    ) =>
+      name === 'create_model_paper'
+        ? new Promise((resolve) => {
+            release = () => resolve(rpc(name, args));
+          })
+        : rpc(name, args)) as typeof backend.client.rpc);
+    await AsyncStorage.setItem(LOCALE_STORAGE_KEY, 'ta');
+    await AsyncStorage.setItem(ACCOUNT_COMPLETE_KEY, '1');
+    await renderRouter('src/app', { initialUrl: '/paper' });
     await screen.findByTestId('paper-list');
     await fireEvent.press(screen.getByTestId('paper-unit-1'));
     await fireEvent.press(screen.getByTestId('paper-generate'));
-    await waitFor(() =>
-      expect(screen.getByTestId('paper-notice')).toHaveTextContent(en.paper.generateSoon),
-    );
+    expect(screen.getByTestId('paper-generate')).toBeDisabled();
+    release();
+    expect(await screen.findByTestId('paper-preview')).toBeOnTheScreen();
+  });
+});
+
+describe('ST-31 AC3: "Change choices" goes back with my choices kept', () => {
+  it('returns to the builder with the same units, counts and levels', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    await fillUnit1(15);
+    await fireEvent.press(screen.getByTestId('paper-unit-1-level-3'));
+    await makePaper();
+    await fireEvent.press(screen.getByTestId('paper-rebuild'));
+    expect(await screen.findByTestId('paper-list')).toBeOnTheScreen();
+    expect(screen.getByTestId('paper-unit-1')).toBeChecked();
+    expect(screen.getByTestId('paper-unit-1-count')).toHaveTextContent('15');
+    expect(screen.getByTestId('paper-unit-1-level-3')).toBeSelected();
+    expect(total()).toHaveTextContent('15 / 50 MCQs');
+    expect(analytics.events()).toContainEqual({ name: 'paper_rebuild', props: {} });
+  });
+});
+
+describe('ST-31: when the paper cannot be made', () => {
+  async function failWith(error: { message: string; code?: string; status?: number }) {
+    await openPaper({ paperError: error });
+    await screen.findByTestId('paper-list');
+    await fireEvent.press(screen.getByTestId('paper-unit-1'));
+    await fireEvent.press(screen.getByTestId('paper-generate'));
+    return screen.findByTestId('paper-notice');
+  }
+
+  it('offline: says so and keeps my choices', async () => {
+    const notice = await failWith({ message: 'Network request failed', status: 0 });
+    expect(notice).toHaveTextContent(en.paper.generateErrors.network);
+    expect(screen.getByTestId('paper-unit-1')).toBeChecked();
+  });
+
+  it('no questions: says so', async () => {
+    const notice = await failWith({ message: 'no_questions', code: 'P0002' });
+    expect(notice).toHaveTextContent(en.paper.generateErrors.no_questions);
+  });
+
+  it('free plan used: says so and offers Premium', async () => {
+    const notice = await failWith({ message: 'free_limit_reached', code: 'P0402' });
+    expect(notice).toHaveTextContent(en.premium.reason.model_paper, { exact: false });
+    await fireEvent.press(screen.getByTestId('paper-premium'));
+    expect(await screen.findByTestId('premium-screen')).toBeOnTheScreen();
     expect(analytics.events()).toContainEqual({
-      name: 'paper_generate_pressed',
-      props: { total: 5, units: 1 },
+      name: 'paper_generate_failed',
+      props: { reason: 'free_limit_reached' },
     });
+  });
+
+  it('a server failure never shows a code', async () => {
+    const notice = await failWith({ message: 'permission denied', code: '42501' });
+    expect(notice).toHaveTextContent(en.paper.generateErrors.internal);
+    expect(screen.queryByText(/42501|permission/)).toBeNull();
   });
 });

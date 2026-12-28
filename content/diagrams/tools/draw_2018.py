@@ -667,7 +667,7 @@ def q43(med):
     d.resistor(xp, yt, xp, ym, n=8, amp=6, length=50); d.text(xp - 12, 148, it('P'), size=17, anchor='end')
     d.line(xl, ym, xp, ym, 1.6); d.line(xp, ym, 155, ym, 1.6); d.line(155, ym, 155, ym + 8, 1.6); ground(d, 155, ym + 8)
     d.line(xl, ym, xl, 226, 1.6); d.line(xl, 236, xl, yb, 1.6)
-    d.line(xl - 13, 227, xl + 13, 227, 2.2); d.line(xl - 7, 235, xl + 7, 235, 4.2); d.text(xl - 18, 238, '5 V', size=16, anchor='end')
+    d.line(xl - 7, 227, xl + 7, 227, 4.2); d.line(xl - 13, 235, xl + 13, 235, 2.2); d.text(xl - 18, 238, '5 V', size=16, anchor='end')  # scan: + plate at the bottom, Y is +5 V
     xX = 200
     d.arrow(xX - 3, 137, xp + 8, 137, 1.5, 9)
     d.line(xl, yb, xX - 4, yb, 1.6); d.circle(xX, yb, 4, sw=1.3); d.text(xX + 4, yb - 8, it('Y'), size=16, anchor='start')

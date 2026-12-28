@@ -369,9 +369,11 @@ def q25(med):
     ntext(d, 290, 212, W('mud', med), med, size=14, anchor='start'); d.arrow(300, 218, 260, 244, 1.1, 7)
     save(med, 25, 'diagram', d)
 
-def cell_lab(d, x, y, lab, above=True):
+def cell_lab(d, x, y, lab, above=True, flip=False):
+    """Cell with its long (+) plate on the left, or on the right when flip."""
     d.raw(f'<rect x="{x-6}" y="{y-3}" width="12" height="6" fill="white"/>')
-    d.line(x - 4, y - 11, x - 4, y + 11, 1.8); d.line(x + 4, y - 6, x + 4, y + 6, 3.6)
+    s = -1 if flip else 1
+    d.line(x - 4 * s, y - 11, x - 4 * s, y + 11, 1.8); d.line(x + 4 * s, y - 6, x + 4 * s, y + 6, 3.6)
     d.text(x + 4, y - 16 if above else y + 28, lab, size=16)
 
 @reg(26)
@@ -382,7 +384,7 @@ def q26(med):
     cell_lab(d, 120, T, it('E') + ',' + it('r'))
     d.arrow(100, T, 84, T, 1.4, 9); d.text(92, T - 8, it('I'), size=16)
     d.resistor(L, B, Rr, T, n=6, amp=5, length=34); d.text(156, 112, it('R'), size=16)
-    cell_lab(d, 125, B, it('E') + ',' + it('r'), above=False)
+    cell_lab(d, 125, B, it('E') + ',' + it('r'), above=False, flip=True)  # scan: + plate towards R (cells aid)
     d.resistor(150, B, 220, B, n=6, amp=5, length=28); d.text(190, B + 24, it('R'), size=16)
     save(med, 26, 'diagram', d)
 

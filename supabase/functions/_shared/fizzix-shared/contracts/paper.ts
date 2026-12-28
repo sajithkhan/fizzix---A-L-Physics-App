@@ -3,13 +3,16 @@ import type { Difficulty } from './units.ts';
 /**
  * ST-29 · build my model paper (Screen 8). The student ticks units and gives each a question
  * count and a difficulty. This is the choice only: the paper itself is drawn on the server
- * from the verified bank (ST-31), and the 50-question limit arrives with ST-30.
+ * from the verified bank (ST-31), which checks the same limits again on the server.
  */
 export type PaperLevel = Difficulty | 'mixed';
 export const PAPER_LEVELS: readonly PaperLevel[] = [1, 2, 3, 'mixed'];
 export const PAPER_COUNT_STEP = 5;
 export const PAPER_COUNT_MIN = 5;
 export const PAPER_LEVEL_DEFAULT: PaperLevel = 1;
+/** ST-30 · like the real exam: at most 50 MCQs, and 50 MCQs take 2 hours. */
+export const PAPER_MAX = 50;
+export const PAPER_MINUTES_FULL = 120;
 
 /** One ticked unit. Units that are not ticked are simply not in the list. */
 export interface PaperPick {
@@ -18,11 +21,19 @@ export interface PaperPick {
   level: PaperLevel;
 }
 
-/** Tick a unit (5 questions, level 1) or untick it (it leaves the paper). */
-export function togglePaperUnit(picks: readonly PaperPick[], unitId: string): PaperPick[] {
-  return picks.some((p) => p.unitId === unitId)
-    ? picks.filter((p) => p.unitId !== unitId)
-    : [...picks, { unitId, count: PAPER_COUNT_MIN, level: PAPER_LEVEL_DEFAULT }];
+/** Is there room for 5 more questions (one + press or one new tick)? */
+export function canAddToPaper(picks: readonly PaperPick[]): boolean {
+  return paperTotal(picks) + PAPER_COUNT_STEP <= PAPER_MAX;
+}
+
+/**
+ * Tick a unit (5 questions, level 1) or untick it (it leaves the paper). A new tick that
+ * would go over 50 does nothing.
+ */
+export function togglePaperUnit(picks: readonly PaperPick[], unitId: string): readonly PaperPick[] {
+  if (picks.some((p) => p.unitId === unitId)) return picks.filter((p) => p.unitId !== unitId);
+  if (!canAddToPaper(picks)) return picks;
+  return [...picks, { unitId, count: PAPER_COUNT_MIN, level: PAPER_LEVEL_DEFAULT }];
 }
 
 function update(
@@ -34,12 +45,13 @@ function update(
   return picks.map((p) => (p.unitId === unitId ? change(p) : p));
 }
 
-/** One − / + press on a ticked unit: a step of 5, never below 5. */
+/** One − / + press on a ticked unit: a step of 5, never below 5, never over 50 in all. */
 export function stepPaperCount(
   picks: readonly PaperPick[],
   unitId: string,
   direction: 1 | -1,
 ): readonly PaperPick[] {
+  if (direction === 1 && !canAddToPaper(picks)) return picks;
   return update(picks, unitId, (p) => ({
     ...p,
     count: Math.max(PAPER_COUNT_MIN, p.count + direction * PAPER_COUNT_STEP),
@@ -58,4 +70,9 @@ export function setPaperLevel(
 /** Questions on the paper: the ticked units' counts added up. */
 export function paperTotal(picks: readonly PaperPick[]): number {
   return picks.reduce((sum, p) => sum + p.count, 0);
+}
+
+/** Estimated time in minutes: 50 MCQs = 2 hours, scaled to the paper's size. */
+export function paperMinutes(total: number): number {
+  return Math.round((total * PAPER_MINUTES_FULL) / PAPER_MAX);
 }

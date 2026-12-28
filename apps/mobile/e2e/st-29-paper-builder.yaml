@@ -1,11 +1,14 @@
 # ST-29 · Build my model paper (Screen 8) — end to end against a local Supabase. Test number
 # 0770000021 (OTP 123456 at sign-up only). Opens "My model paper" from Home, ticks two units,
 # steps one count up and down, picks difficulties, then unticks a unit and checks the total.
+# ST-30: the header reads "X / 50 MCQs" with the time (50 MCQs = 2 hours, scaled), + and new
+# ticks stop at 50 with a hint, and "Make the paper" is off at 0.
 # The sample questions (supabase/seeds/sample_questions.sql) give every unit 5 questions.
 appId: lk.fizzix.app
-name: ST-29 Build my model paper
+name: ST-29 and ST-30 Build my model paper
 tags:
   - ST-29
+  - ST-30
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -26,7 +29,10 @@ tags:
     timeout: 20000
 - assertVisible:
     id: paper-total
-    text: '.*0 MCQs.*'
+    text: '0 / 50 MCQs'
+- assertVisible:
+    id: paper-generate
+    enabled: false
 
 # Tick Mechanics: a stepper at 5 and difficulty 1, 2, 3, Mixed appear.
 - tapOn:
@@ -65,7 +71,7 @@ tags:
     id: paper-unit-1-level-2
 - assertVisible:
     id: paper-total
-    text: '.*15 MCQs.*'
+    text: '15 / 50 MCQs'
 
 # Untick Mechanics: its questions leave the total.
 - tapOn:
@@ -77,7 +83,42 @@ tags:
     id: paper-unit-2-count
 - assertVisible:
     id: paper-total
-    text: '.*5 MCQs.*'
+    text: '5 / 50 MCQs'
+- assertVisible:
+    id: paper-time
+    text: 'About 12 min'
+- assertVisible:
+    id: paper-generate
+    enabled: true
+
+# ST-30: raise Measurement to 50 (nine more steps): + stops, new ticks stop, the hint shows.
+- repeat:
+    times: 9
+    commands:
+      - tapOn:
+          id: paper-unit-1-inc
+- assertVisible:
+    id: paper-total
+    text: '50 / 50 MCQs'
+- assertVisible:
+    id: paper-time
+    text: 'About 2 h'
+- assertVisible:
+    id: paper-full
+- assertVisible:
+    id: paper-unit-1-inc
+    enabled: false
+- assertVisible:
+    id: paper-unit-2
+    enabled: false
+# Lowering Measurement makes room again.
+- tapOn:
+    id: paper-unit-1-dec
+- assertNotVisible:
+    id: paper-full
+- assertVisible:
+    id: paper-unit-2
+    enabled: true
 
 # Back to Home.
 - tapOn:

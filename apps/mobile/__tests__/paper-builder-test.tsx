@@ -4,12 +4,16 @@
  * AC Each unit has a tick box. A ticked unit shows a count stepper (steps of 5, minimum 5)
  *    and difficulty: 1, 2, 3 or mixed. Unticking a unit removes its questions from the total.
  * The count rules are unit-tested in packages/shared/test/paper.test.ts; here: what the
- * student sees and does. The 50-question limit (ST-30) and generating the paper (ST-31) are
- * their own stories.
+ * student sees and does. Generating the paper (ST-31) is its own story.
+ *
+ * ST-30 · Keep the paper at 50 MCQs or fewer
+ * AC1 The header shows "X / 50 MCQ" and the estimated time (50 MCQs = 2 hours, scaled).
+ * AC2 At 50, + and new ticks are blocked, with a hint to reduce another unit.
+ * AC3 "Make the paper" is disabled at 0.
  */
 import * as ReactNative from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { LOCALE_STORAGE_KEY } from '@/lib/locale-store';
 import { ACCOUNT_COMPLETE_KEY } from '@/lib/session';
 import { analytics } from '@/lib/analytics';
@@ -50,7 +54,7 @@ describe('ST-29: Home opens the paper builder', () => {
     expect(within(list).getAllByRole('checkbox')).toHaveLength(3);
     expect(screen.getByTestId('paper-unit-1')).not.toBeChecked();
     expect(screen.getByTestId('paper-unit-1')).toHaveTextContent(U1.names.ta!);
-    expect(total()).toHaveTextContent('0 MCQs');
+    expect(total()).toHaveTextContent('0 / 50 MCQs');
     expect(analytics.events()).toContainEqual({ name: 'paper_builder_opened', props: {} });
   });
 
@@ -79,7 +83,7 @@ describe('ST-29 AC: tick a unit, then its count and difficulty', () => {
     }
     expect(screen.getByTestId('paper-unit-1-level-mixed')).toHaveTextContent(en.paper.mixed);
     expect(screen.getByTestId('paper-unit-1-level-1')).toBeSelected();
-    expect(total()).toHaveTextContent('5 MCQs');
+    expect(total()).toHaveTextContent('5 / 50 MCQs');
     expect(analytics.events()).toContainEqual({
       name: 'paper_unit_toggled',
       props: { unit_position: 1, ticked: true },
@@ -97,7 +101,7 @@ describe('ST-29 AC: tick a unit, then its count and difficulty', () => {
     expect(screen.getByTestId('paper-unit-1-dec')).toBeEnabled();
     await fireEvent.press(screen.getByTestId('paper-unit-1-dec'));
     expect(screen.getByTestId('paper-unit-1-count')).toHaveTextContent('10');
-    expect(total()).toHaveTextContent('10 MCQs');
+    expect(total()).toHaveTextContent('10 / 50 MCQs');
     expect(screen.getByTestId('paper-unit-1-count')).toHaveAccessibleName(
       `10 MCQs from ${U1.names.ta}`,
     );
@@ -125,11 +129,11 @@ describe('ST-29 AC: tick a unit, then its count and difficulty', () => {
     await fireEvent.press(screen.getByTestId('paper-unit-1'));
     await fireEvent.press(screen.getByTestId('paper-unit-1-inc'));
     await fireEvent.press(screen.getByTestId('paper-unit-2'));
-    expect(total()).toHaveTextContent('15 MCQs');
+    expect(total()).toHaveTextContent('15 / 50 MCQs');
     await fireEvent.press(screen.getByTestId('paper-unit-1'));
     expect(screen.getByTestId('paper-unit-1')).not.toBeChecked();
     expect(screen.queryByTestId('paper-unit-1-count')).toBeNull();
-    expect(total()).toHaveTextContent('5 MCQs');
+    expect(total()).toHaveTextContent('5 / 50 MCQs');
   });
 
   it('a unit with no questions yet cannot be ticked and says why', async () => {
@@ -140,7 +144,7 @@ describe('ST-29 AC: tick a unit, then its count and difficulty', () => {
       exact: false,
     });
     await fireEvent.press(screen.getByTestId('paper-unit-3'));
-    expect(total()).toHaveTextContent('0 MCQs');
+    expect(total()).toHaveTextContent('0 / 50 MCQs');
   });
 });
 
@@ -177,5 +181,117 @@ describe('ST-29: both themes', () => {
     await openPaper();
     const style = ReactNative.StyleSheet.flatten(screen.getByTestId('paper-screen').props.style);
     expect(style.backgroundColor).toBe(palettes.dark.background);
+  });
+});
+
+/** Tick unit 1 and press + until the paper holds `count` questions (steps of 5). */
+async function fillUnit1(count: number) {
+  await fireEvent.press(screen.getByTestId('paper-unit-1'));
+  for (let n = 5; n < count; n += 5) {
+    await fireEvent.press(screen.getByTestId('paper-unit-1-inc'));
+  }
+}
+
+const ALL_FILLED: FakeBackendOptions = {
+  progress: { ...PROGRESS, [U3.id]: { questions: 5, done: 0 } },
+};
+
+describe('ST-30 AC1: "X / 50 MCQ" and the estimated time', () => {
+  it('starts at 0 / 50 with no time', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    expect(total()).toHaveTextContent('0 / 50 MCQs');
+    expect(screen.getByTestId('paper-time')).toHaveTextContent(en.paper.timeNone);
+  });
+
+  it('time is scaled from 50 MCQs = 2 hours', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    await fillUnit1(5);
+    expect(screen.getByTestId('paper-time')).toHaveTextContent('About 12 min');
+    await fireEvent.press(screen.getByTestId('paper-unit-1')); // untick
+    await fillUnit1(25);
+    expect(total()).toHaveTextContent('25 / 50 MCQs');
+    expect(screen.getByTestId('paper-time')).toHaveTextContent('About 1 h');
+    await fireEvent.press(screen.getByTestId('paper-unit-1-inc'));
+    expect(screen.getByTestId('paper-time')).toHaveTextContent('About 1 h 12 min');
+  });
+
+  it('the header reads as one line for screen readers', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    await fillUnit1(15);
+    expect(screen.getByTestId('paper-summary')).toHaveAccessibleName(
+      'Questions on the paper: 15 of 50 MCQs, about 36 min',
+    );
+  });
+});
+
+describe('ST-30 AC2: at 50, + and new ticks are blocked, with a hint', () => {
+  it('+ turns off at 50 and the hint shows', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    expect(screen.queryByTestId('paper-full')).toBeNull();
+    await fillUnit1(50);
+    expect(total()).toHaveTextContent('50 / 50 MCQs');
+    expect(screen.getByTestId('paper-time')).toHaveTextContent('About 2 h');
+    expect(screen.getByTestId('paper-unit-1-inc')).toBeDisabled();
+    expect(screen.getByTestId('paper-full')).toHaveTextContent(
+      en.paper.full.replace('{{max}}', '50'),
+    );
+    expect(analytics.events()).toContainEqual({ name: 'paper_limit_reached', props: {} });
+  });
+
+  it('a new tick is blocked at 50, and lowering another unit makes room', async () => {
+    await openPaper(ALL_FILLED);
+    await screen.findByTestId('paper-list');
+    await fillUnit1(50);
+    expect(screen.getByTestId('paper-unit-2')).toBeDisabled();
+    expect(screen.getByTestId('paper-unit-2')).not.toBeChecked();
+    await fireEvent.press(screen.getByTestId('paper-unit-2'));
+    expect(total()).toHaveTextContent('50 / 50 MCQs');
+    // − still works at 50 and frees room for another unit.
+    await fireEvent.press(screen.getByTestId('paper-unit-1-dec'));
+    expect(screen.queryByTestId('paper-full')).toBeNull();
+    expect(screen.getByTestId('paper-unit-2')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('paper-unit-2'));
+    expect(screen.getByTestId('paper-unit-2')).toBeChecked();
+    expect(total()).toHaveTextContent('50 / 50 MCQs');
+  });
+
+  it('at 50 a ticked unit can still be unticked', async () => {
+    await openPaper(ALL_FILLED);
+    await screen.findByTestId('paper-list');
+    await fillUnit1(50);
+    expect(screen.getByTestId('paper-unit-1')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('paper-unit-1'));
+    expect(total()).toHaveTextContent('0 / 50 MCQs');
+  });
+});
+
+describe('ST-30 AC3: "Make the paper" is disabled at 0', () => {
+  it('is off with nothing ticked and on once a unit is ticked', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    expect(screen.getByTestId('paper-generate')).toBeDisabled();
+    expect(screen.getByTestId('paper-generate')).toHaveTextContent(en.paper.generate);
+    await fireEvent.press(screen.getByTestId('paper-unit-1'));
+    expect(screen.getByTestId('paper-generate')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('paper-unit-1'));
+    expect(screen.getByTestId('paper-generate')).toBeDisabled();
+  });
+
+  it('until ST-31 makes the paper, pressing it says it is on the way', async () => {
+    await openPaper();
+    await screen.findByTestId('paper-list');
+    await fireEvent.press(screen.getByTestId('paper-unit-1'));
+    await fireEvent.press(screen.getByTestId('paper-generate'));
+    await waitFor(() =>
+      expect(screen.getByTestId('paper-notice')).toHaveTextContent(en.paper.generateSoon),
+    );
+    expect(analytics.events()).toContainEqual({
+      name: 'paper_generate_pressed',
+      props: { total: 5, units: 1 },
+    });
   });
 });

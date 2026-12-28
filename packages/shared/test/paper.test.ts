@@ -4,6 +4,10 @@
  */
 import {
   PAPER_COUNT_MIN,
+  PAPER_MAX,
+  PAPER_MINUTES_FULL,
+  canAddToPaper,
+  paperMinutes,
   PAPER_COUNT_STEP,
   PAPER_LEVELS,
   paperTotal,
@@ -65,5 +69,54 @@ describe('ST-29 paper builder model', () => {
 
   it('the total is 0 with nothing ticked', () => {
     expect(paperTotal([])).toBe(0);
+  });
+});
+
+/**
+ * ST-30 · keep the paper at 50 MCQs or fewer: "X / 50 MCQ" and the estimated time (50 MCQs
+ * = 2 hours, scaled); at 50, + and new ticks are blocked.
+ */
+describe('ST-30 paper limit and time', () => {
+  const units = Array.from(
+    { length: 12 },
+    (_, i) => `10000000-0000-4000-8000-0000000001${String(i).padStart(2, '0')}`,
+  );
+  const fill = (n: number): readonly PaperPick[] =>
+    units.slice(0, n).reduce<readonly PaperPick[]>((all, u) => togglePaperUnit(all, u), []);
+
+  it('the real exam is 50 MCQs in 2 hours', () => {
+    expect(PAPER_MAX).toBe(50);
+    expect(PAPER_MINUTES_FULL).toBe(120);
+  });
+
+  it('time is scaled from 50 MCQs = 120 minutes', () => {
+    expect(paperMinutes(50)).toBe(120);
+    expect(paperMinutes(25)).toBe(60);
+    expect(paperMinutes(5)).toBe(12);
+    expect(paperMinutes(15)).toBe(36);
+    expect(paperMinutes(0)).toBe(0);
+  });
+
+  it('+ is blocked once the paper is at 50', () => {
+    let picks = fill(1);
+    for (let i = 0; i < 20; i++) picks = stepPaperCount(picks, units[0]!, 1);
+    expect(paperTotal(picks)).toBe(50);
+    expect(canAddToPaper(picks)).toBe(false);
+  });
+
+  it('a new tick is blocked at 50; at 45 it still fits', () => {
+    const nine = fill(9);
+    expect(paperTotal(nine)).toBe(45);
+    expect(canAddToPaper(nine)).toBe(true);
+    const ten = togglePaperUnit(nine, units[9]!);
+    expect(paperTotal(ten)).toBe(50);
+    expect(togglePaperUnit(ten, units[10]!)).toBe(ten);
+  });
+
+  it('at 50 a unit can still be lowered or unticked, which frees room', () => {
+    const ten = fill(10);
+    const lowered = togglePaperUnit(ten, units[0]!);
+    expect(paperTotal(lowered)).toBe(45);
+    expect(canAddToPaper(lowered)).toBe(true);
   });
 });

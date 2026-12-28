@@ -106,6 +106,24 @@ export const en = {
     edited: 'You have unsaved changes.',
     done: { live: 'Approved. It is live now.', rejected: 'Rejected.' },
   },
+  /** ST-33 · the public page of a paper a student shared on WhatsApp. */
+  shared: {
+    title: (app: string) => `${app} model paper`,
+    meta: (total: number, minutes: number) =>
+      `${total} MCQs · ${minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`}`,
+    answersInApp: (app: string) =>
+      `This paper has questions only. Answers and explanations are in the ${app} app.`,
+    getApp: (app: string) => `Get ${app}`,
+    units: 'Units',
+    questionsCount: (n: number) => (n === 1 ? '1 question' : `${n} questions`),
+    pictureMissing: 'Picture not available',
+    diagramAlt: (n: number) => `Picture for question ${n}`,
+    optionAlt: (q: number, n: number) => `Question ${q}, option ${n}`,
+    goneTitle: 'This paper is not available',
+    goneBody: 'The link is wrong or the paper has expired. Papers are kept for 30 days.',
+    errorTitle: 'Could not open the paper',
+    errorBody: 'Something went wrong. Refresh the page to try again.',
+  },
   errors: {
     not_authenticated: 'Your session ended. Sign in again.',
     forbidden: 'This account cannot review questions.',

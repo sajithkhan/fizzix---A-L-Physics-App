@@ -1,4 +1,5 @@
 import {
+  CreatePaperShareResponse,
   FinishModelPaperResponse,
   SavePaperAnswerResponse,
   StartModelPaperResponse,
@@ -118,6 +119,32 @@ export async function finishPaper(
     if (error) return { ok: false, error: sitCode(error, ['unknown_paper'] as const) };
     const parsed = FinishModelPaperResponse.safeParse(data);
     return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+// ST-33 · share the paper ---------------------------------------------------------------------
+
+export type ShareError =
+  'premium_required' | 'unknown_paper' | 'rate_limited' | 'session_expired' | LoadError;
+
+/** The paper's share link (the same link each time). Premium only: the server decides. */
+export async function createPaperShare(
+  setId: string,
+): Promise<{ ok: true; url: string } | { ok: false; error: ShareError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('create_paper_share', { p_set_id: setId });
+    if (error) {
+      return {
+        ok: false,
+        error: sitCode(error, ['premium_required', 'unknown_paper', 'rate_limited'] as const),
+      };
+    }
+    const parsed = CreatePaperShareResponse.safeParse(data);
+    return parsed.success ? { ok: true, url: parsed.data.url } : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

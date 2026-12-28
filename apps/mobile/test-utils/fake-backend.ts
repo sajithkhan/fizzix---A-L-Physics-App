@@ -72,6 +72,8 @@ export interface FakeBackendOptions {
   paperStartError?: FakeError;
   paperSaveError?: FakeError;
   paperFinishError?: FakeError;
+  /** ST-33 · create_paper_share fails (for example premium_required on the free plan). */
+  paperShareError?: FakeError;
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
@@ -357,6 +359,15 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         paperSaved.set(String(args?.p_item_id), Number(args?.p_selected));
         return Promise.resolve({
           data: { saved: true, seconds_left: opts.paperSecondsLeft ?? 1400 },
+          error: null,
+        });
+      }
+      if (name === 'create_paper_share') {
+        if (opts.paperShareError) {
+          return Promise.resolve({ data: null, error: opts.paperShareError });
+        }
+        return Promise.resolve({
+          data: { url: 'https://share.example.test/p/AbCdEfGhIjKlMnOpQr_-12' },
           error: null,
         });
       }

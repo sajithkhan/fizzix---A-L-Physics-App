@@ -2,9 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   PAPER_COUNT_MIN,
   PAPER_LEVELS,
+  PAPER_MAX,
+  canAddToPaper,
+  paperMinutes,
   paperTotal,
   setPaperLevel,
   stepPaperCount,
@@ -15,6 +19,7 @@ import {
   type PaperPick,
 } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
+import { PrimaryButton } from '@/components/primary-button';
 import { ErrorMessage } from '@/components/error-message';
 import { SkeletonBlock } from '@/components/skeleton';
 import { useLocaleState } from '@/features/language/locale-context';
@@ -28,8 +33,9 @@ type Load = { status: 'loading' } | { status: 'error'; error: LoadError } | { st
 /**
  * Screen 8 · My model paper, the builder (ST-29). Every unit has a tick box; a ticked unit
  * gets a question count (steps of 5, at least 5) and a difficulty (1, 2, 3 or mixed), and the
- * total above adds up the ticked units. The 50-question limit and time estimate (ST-30) and
- * generating the paper (ST-31) build on this state.
+ * total above adds up the ticked units. ST-30 keeps the paper at 50 MCQs or fewer, like the
+ * real exam, shows the time it takes (50 MCQs = 2 hours, scaled) and turns "Make the paper" off
+ * at 0. Generating the paper (ST-31) builds on this state.
  */
 export function PaperScreen() {
   const { t } = useTranslation();
@@ -41,6 +47,7 @@ export function PaperScreen() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [units, setUnits] = useState<MyUnit[]>([]);
   const [picks, setPicks] = useState<readonly PaperPick[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const latest = useRef(0);
   const refresh = useCallback(async () => {
@@ -67,11 +74,22 @@ export function PaperScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
+  const change = (next: readonly PaperPick[]) => {
+    if (next === picks) return false;
+    setPicks(next);
+    setNotice(null);
+    if (paperTotal(picks) < PAPER_MAX && paperTotal(next) >= PAPER_MAX) {
+      analytics.track('paper_limit_reached');
+    }
+    return true;
+  };
+
   const toggle = (unit: MyUnit) => {
     if (unit.questions === 0) return;
     const ticked = !picks.some((p) => p.unitId === unit.unitId);
-    setPicks((all) => togglePaperUnit(all, unit.unitId));
-    analytics.track('paper_unit_toggled', { unit_position: unit.position, ticked });
+    if (change(togglePaperUnit(picks, unit.unitId))) {
+      analytics.track('paper_unit_toggled', { unit_position: unit.position, ticked });
+    }
   };
 
   const step = (unit: MyUnit, direction: 1 | -1) => {
@@ -79,8 +97,15 @@ export function PaperScreen() {
     const next = stepPaperCount(picks, unit.unitId, direction);
     const after = next.find((p) => p.unitId === unit.unitId);
     if (!before || !after || after.count === before.count) return;
-    setPicks(next);
+    change(next);
     analytics.track('paper_count_changed', { unit_position: unit.position, count: after.count });
+  };
+
+  // ST-31 draws the paper from the verified bank; until then the button says it is coming.
+  const generate = () => {
+    if (picks.length === 0) return;
+    analytics.track('paper_generate_pressed', { total: paperTotal(picks), units: picks.length });
+    setNotice(t('paper.generateSoon'));
   };
 
   const pickLevel = (unit: MyUnit, level: PaperLevel) => {
@@ -89,9 +114,38 @@ export function PaperScreen() {
   };
 
   const total = paperTotal(picks);
+  const room = canAddToPaper(picks);
+  const time = formatMinutes(paperMinutes(total), t);
 
   return (
-    <Screen testID="paper-screen">
+    <Screen
+      testID="paper-screen"
+      footer={
+        <View
+          style={[
+            styles.footer,
+            { backgroundColor: colors.surface, borderTopColor: colors.surfaceBorder },
+          ]}
+        >
+          {notice ? (
+            <Text
+              testID="paper-notice"
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={[styles.footerNotice, { color: colors.text }]}
+            >
+              {notice}
+            </Text>
+          ) : null}
+          <PrimaryButton
+            testID="paper-generate"
+            label={t('paper.generate')}
+            disabled={total === 0}
+            onPress={generate}
+          />
+        </View>
+      }
+    >
       <View style={styles.header}>
         <Pressable
           testID="paper-back"
@@ -111,17 +165,53 @@ export function PaperScreen() {
       </View>
 
       <View
+        testID="paper-summary"
         accessible
         accessibilityLiveRegion="polite"
+        accessibilityLabel={
+          total > 0
+            ? t('paper.summaryA11y', { count: total, max: PAPER_MAX, time })
+            : t('paper.summaryEmptyA11y', { max: PAPER_MAX })
+        }
         style={[styles.totalCard, { backgroundColor: colors.primary }]}
       >
-        <Text style={[styles.totalLabel, { color: colors.onPrimary }]}>
-          {t('paper.totalLabel')}
-        </Text>
+        <View style={styles.totalTop}>
+          <Text style={[styles.totalLabel, { color: colors.onPrimary }]}>
+            {t('paper.totalLabel')}
+          </Text>
+          <Text testID="paper-time" style={[styles.totalLabel, { color: colors.onPrimary }]}>
+            {total > 0 ? t('paper.time', { time }) : t('paper.timeNone')}
+          </Text>
+        </View>
         <Text testID="paper-total" style={[styles.total, { color: colors.onPrimary }]}>
-          {t('paper.total', { count: total })}
+          {t('paper.total', { count: total, max: PAPER_MAX })}
         </Text>
+        <View style={[styles.track, { backgroundColor: colors.onPrimary + '40' }]}>
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${Math.min(100, (total / PAPER_MAX) * 100)}%`,
+                backgroundColor: colors.onPrimary,
+              },
+            ]}
+          />
+        </View>
       </View>
+
+      {!room ? (
+        <Text
+          testID="paper-full"
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.notice,
+            { color: colors.text, backgroundColor: colors.surface, borderColor: colors.warning },
+          ]}
+        >
+          {t('paper.full', { max: PAPER_MAX })}
+        </Text>
+      ) : null}
 
       <Text style={[styles.section, { color: colors.text }]}>{t('paper.pickUnits')}</Text>
 
@@ -155,6 +245,7 @@ export function PaperScreen() {
               unit={unit}
               name={unitName(unit.names, medium, unit.position)}
               pick={picks.find((p) => p.unitId === unit.unitId)}
+              room={room}
               onToggle={() => toggle(unit)}
               onStep={(direction) => step(unit, direction)}
               onLevel={(level) => pickLevel(unit, level)}
@@ -171,19 +262,22 @@ function UnitCard(props: {
   unit: MyUnit;
   name: string;
   pick: PaperPick | undefined;
+  /** Room for 5 more questions (ST-30): else + and new ticks are off. */
+  room: boolean;
   onToggle(): void;
   onStep(direction: 1 | -1): void;
   onLevel(level: PaperLevel): void;
   colors: Palette;
 }) {
   const { t } = useTranslation();
-  const { unit, name, pick, onToggle, onStep, onLevel, colors } = props;
+  const { unit, name, pick, room, onToggle, onStep, onLevel, colors } = props;
   const id = `paper-unit-${unit.position}`;
   const empty = unit.questions === 0;
   const on = pick !== undefined;
+  const blocked = empty || (!on && !room);
 
   const stepper = (direction: 1 | -1) => {
-    const disabled = direction === -1 && (pick?.count ?? 0) <= PAPER_COUNT_MIN;
+    const disabled = direction === -1 ? (pick?.count ?? 0) <= PAPER_COUNT_MIN : !room;
     return (
       <Pressable
         testID={`${id}-${direction === 1 ? 'inc' : 'dec'}`}
@@ -216,8 +310,8 @@ function UnitCard(props: {
       <Pressable
         testID={id}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: on, disabled: empty }}
-        disabled={empty}
+        accessibilityState={{ checked: on, disabled: blocked }}
+        disabled={blocked}
         onPress={onToggle}
         style={styles.tickRow}
       >
@@ -228,7 +322,7 @@ function UnitCard(props: {
               ? { backgroundColor: colors.primary, borderColor: colors.primary }
               : {
                   backgroundColor: colors.surface,
-                  borderColor: empty ? colors.disabledBorder : colors.radioOff,
+                  borderColor: blocked ? colors.disabledBorder : colors.radioOff,
                 },
           ]}
         >
@@ -242,7 +336,7 @@ function UnitCard(props: {
         </View>
         {on ? (
           <Text style={[styles.pickCount, { color: colors.label }]}>
-            {t('paper.total', { count: pick.count })}
+            {t('paper.unitCount', { count: pick.count })}
           </Text>
         ) : null}
       </Pressable>
@@ -326,7 +420,19 @@ const styles = StyleSheet.create({
   backText: { fontSize: 28, lineHeight: 30 },
   title: { flexShrink: 1, fontSize: 20, fontWeight: '700' },
   totalCard: { borderRadius: radius.lg, padding: 18, gap: 4 },
+  totalTop: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm },
   totalLabel: { fontSize: 14 },
+  track: { height: 8, borderRadius: radius.pill, overflow: 'hidden', marginTop: 6 },
+  fill: { height: 8, borderRadius: radius.pill },
+  notice: {
+    fontSize: 14,
+    lineHeight: 21,
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: radius.sm,
+  },
+  footer: { borderTopWidth: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16, gap: 8 },
+  footerNotice: { fontSize: 14, textAlign: 'center' },
   total: { fontSize: 28, fontWeight: '700' },
   section: { fontSize: 15, fontWeight: '700', marginBottom: -12 },
   list: { gap: 10 },
@@ -380,3 +486,11 @@ const styles = StyleSheet.create({
   levelTextOn: { fontWeight: '700' },
   dim: { opacity: 0.5 },
 });
+
+/** "12 min", "1 h", "1 h 12 min". */
+function formatMinutes(minutes: number, t: TFunction): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return t('paper.minutes', { m });
+  return m === 0 ? t('paper.hours', { h }) : t('paper.hoursMinutes', { h, m });
+}

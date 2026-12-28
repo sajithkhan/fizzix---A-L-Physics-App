@@ -388,9 +388,18 @@
   "paper": {
     "title": "My model paper",
     "back": "Back",
-    "total_one": "{{count}} MCQ",
-    "total_other": "{{count}} MCQs",
+    "total": "{{count}} / {{max}} MCQs",
+    "unitCount_one": "{{count}} MCQ",
+    "unitCount_other": "{{count}} MCQs",
     "totalLabel": "Questions on the paper",
+    "time": "About {{time}}",
+    "timeNone": "Tick a unit to start",
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min",
+    "summaryA11y": "Questions on the paper: {{count}} of {{max}} MCQs, about {{time}}",
+    "summaryEmptyA11y": "Questions on the paper: 0 of {{max}} MCQs",
+    "full": "That's the most: {{max}} MCQs, like the real exam. Lower another unit to add more.",
     "pickUnits": "Pick units",
     "count": "Questions",
     "countA11y": "{{count}} MCQs from {{name}}",
@@ -407,7 +416,9 @@
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load the units. Try again."
-    }
+    },
+    "generate": "Make the paper",
+    "generateSoon": "Making the paper arrives in the next update."
   },
   "practice": {
     "back": "Back",

@@ -52,6 +52,10 @@ export const ERROR_CODES = [
   'purchase_in_use',
   'purchase_other_account',
   'billing_not_configured',
+  'unknown_paper',
+  'paper_not_started',
+  'paper_finished',
+  'time_up',
   'internal',
 ] as const;
 
@@ -108,6 +112,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   purchase_in_use: 409,
   purchase_other_account: 409,
   billing_not_configured: 503,
+  unknown_paper: 404,
+  paper_not_started: 409,
+  paper_finished: 409,
+  time_up: 409,
   internal: 500,
 };
 

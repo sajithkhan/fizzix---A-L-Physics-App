@@ -1,6 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { optionText, unitName, type ModelPaperPreview, type MyUnit } from '@fizzix/shared';
+import { PrimaryButton } from '@/components/primary-button';
 import { TextButton } from '@/components/text-button';
 import { QuestionPicture } from '@/features/practice/question-picture';
 import { useQuestionPictures } from '@/features/practice/question-pictures';
@@ -17,10 +18,12 @@ export function PaperPreview(props: {
   medium: string;
   formatTime(minutes: number): string;
   onRebuild(): void;
+  /** ST-32 · "Write now": sit the paper with the timer. */
+  onStart(): void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { paper, units, medium, formatTime, onRebuild } = props;
+  const { paper, units, medium, formatTime, onRebuild, onStart } = props;
   const time = formatTime(paper.minutes);
   const first = paper.first;
   const pictures = useQuestionPictures(first);
@@ -129,6 +132,7 @@ export function PaperPreview(props: {
         ) : null}
       </View>
 
+      <PrimaryButton testID="paper-start" label={t('paper.start')} onPress={onStart} />
       <TextButton testID="paper-rebuild" label={t('paper.rebuild')} onPress={onRebuild} />
     </View>
   );

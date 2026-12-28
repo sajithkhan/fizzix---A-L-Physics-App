@@ -3,6 +3,10 @@
  * difficulty (1, 2, 3 or mixed). Unticking a unit removes its questions from the total.
  */
 import {
+  FinishModelPaperResponse,
+  SavePaperAnswerResponse,
+  StartModelPaperResponse,
+  formatCountdown,
   ModelPaperPreview,
   toModelPaperRequest,
   PAPER_COUNT_MIN,
@@ -166,5 +170,75 @@ describe('ST-31 create_model_paper contract', () => {
         .success,
     ).toBe(false);
     expect(ModelPaperPreview.safeParse({ ...preview, items: [] }).success).toBe(false);
+  });
+});
+
+/** ST-32 · sitting the paper: what the app reads from start / save / finish. */
+describe('ST-32 sit the paper contracts', () => {
+  const ITEM = '20000000-0000-4000-8000-000000000001';
+  const UNIT = '10000000-0000-4000-8000-000000000001';
+  const SET = '30000000-0000-4000-8000-000000000001';
+  const item = {
+    item_id: ITEM,
+    position: 1,
+    unit_id: UNIT,
+    stem: 'Q',
+    options: ['1', '2', '3', '4', '5'],
+    diagram_path: null,
+    difficulty: 1,
+    source: 'past_paper',
+  };
+
+  it('a started paper has questions without answers', () => {
+    const start = {
+      set_id: SET,
+      time_limit_seconds: 1440,
+      seconds_left: 1400,
+      items: [item],
+      answers: [],
+    };
+    expect(StartModelPaperResponse.parse(start).items[0]!.unit_id).toBe(UNIT);
+    expect(
+      StartModelPaperResponse.safeParse({ ...start, items: [{ ...item, correct_option: 2 }] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('a saved answer says nothing about being right', () => {
+    expect(SavePaperAnswerResponse.safeParse({ saved: true, seconds_left: 5 }).success).toBe(true);
+    expect(
+      SavePaperAnswerResponse.safeParse({ saved: true, seconds_left: 5, is_correct: true }).success,
+    ).toBe(false);
+  });
+
+  it('the result has each answer and explanation; a blank has no selection', () => {
+    const result = FinishModelPaperResponse.parse({
+      set_id: SET,
+      total: 1,
+      answered: 0,
+      score: 0,
+      time_taken_seconds: 1440,
+      time_limit_seconds: 1440,
+      units: [{ unit_id: UNIT, total: 1, correct: 0 }],
+      items: [
+        {
+          item_id: ITEM,
+          position: 1,
+          unit_id: UNIT,
+          selected: null,
+          is_correct: false,
+          correct_option: 2,
+          explanation: { theory: 'Why' },
+        },
+      ],
+    });
+    expect(result.items[0]!.selected).toBeNull();
+  });
+
+  it('formats a countdown', () => {
+    expect(formatCountdown(0)).toBe('0:00');
+    expect(formatCountdown(65)).toBe('1:05');
+    expect(formatCountdown(7200)).toBe('2:00:00');
+    expect(formatCountdown(-3)).toBe('0:00');
   });
 });

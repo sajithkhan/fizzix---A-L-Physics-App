@@ -253,6 +253,12 @@ tags:
 - assertVisible:
     id: paper-unit-1
     checked: true
+# The builder keeps its scroll position from the longer preview: bring the header back.
+- scrollUntilVisible:
+    element:
+      id: paper-total
+    direction: UP
+    timeout: 10000
 - assertVisible:
     id: paper-total
     text: '45 / 50 MCQs'

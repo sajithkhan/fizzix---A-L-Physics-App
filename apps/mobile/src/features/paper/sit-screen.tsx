@@ -304,6 +304,32 @@ export function SitScreen() {
             </View>
           ))}
 
+          {/* ST-34 · the answer key: only here in the app, never in the printed paper. */}
+          <Text style={[styles.section, { color: colors.text }]}>{t('sit.keyTitle')}</Text>
+          <Text style={[styles.muted, { color: colors.textMuted }]}>{t('sit.keyHint')}</Text>
+          <View
+            testID="sit-key"
+            accessibilityLabel={t('sit.keyTitle')}
+            style={[
+              styles.key,
+              { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+            ]}
+          >
+            {result.items.map((it) => (
+              <Text
+                key={it.item_id}
+                testID={`sit-key-${it.position}`}
+                accessibilityLabel={t('sit.keyA11y', {
+                  n: it.position,
+                  correct: it.correct_option,
+                })}
+                style={[styles.keyCell, { color: colors.text }]}
+              >
+                {t('sit.keyCell', { n: it.position, correct: it.correct_option })}
+              </Text>
+            ))}
+          </View>
+
           <Text style={[styles.section, { color: colors.text }]}>{t('sit.questionsTitle')}</Text>
           <Text style={[styles.muted, { color: colors.textMuted }]}>{t('sit.questionsHint')}</Text>
           {result.items.map((it) => (
@@ -670,6 +696,15 @@ const styles = StyleSheet.create({
   scoreLabel: { fontSize: 14 },
   score: { fontSize: 32, fontWeight: '700' },
   section: { fontSize: 15, fontWeight: '700', marginTop: 6 },
+  key: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  keyCell: { width: '20%', fontSize: 14, paddingVertical: 4, fontVariant: ['tabular-nums'] },
   row: {
     minHeight: 52,
     flexDirection: 'row',

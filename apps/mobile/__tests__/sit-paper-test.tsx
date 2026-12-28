@@ -144,6 +144,16 @@ describe('ST-32 AC2: answers only at the end', () => {
   });
 });
 
+describe('ST-34 AC2: the answer key is only in the app, after the paper', () => {
+  it('the result has the answer key', async () => {
+    await sitPaper();
+    expect(screen.queryByTestId('sit-key')).toBeNull();
+    await finishNow();
+    expect(screen.getByTestId('sit-key-1')).toHaveTextContent('1. (2)');
+    expect(screen.getByTestId('sit-key-3')).toHaveTextContent('3. (2)');
+  });
+});
+
 describe('ST-32 AC3: each question links to its explanation', () => {
   it('tapping a question opens its explanation', async () => {
     await sitPaper();

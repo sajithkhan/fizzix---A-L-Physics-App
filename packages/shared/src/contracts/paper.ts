@@ -257,3 +257,21 @@ export type SharedPaper = z.infer<typeof SharedPaper>;
 export function whatsAppShareUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+// ST-34 · print or save as PDF -------------------------------------------------------------------
+
+/**
+ * get_model_paper_print: my paper's questions for an A4 print, without starting the timer.
+ * Questions only: `.strict()` makes parsing fail if an answer or explanation ever arrives.
+ */
+export const ModelPaperPrint = z
+  .object({
+    number: z.number().int().min(1),
+    total: z.number().int().min(1).max(PAPER_MAX),
+    minutes: z.number().int().nonnegative(),
+    medium: z.enum(LOCALES),
+    units: z.array(z.object({ unit_id: uuid, count: z.number().int().min(1) }).strict()),
+    items: z.array(SharedPaperItem).min(1).max(PAPER_MAX),
+  })
+  .strict();
+export type ModelPaperPrint = z.infer<typeof ModelPaperPrint>;

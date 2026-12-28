@@ -440,7 +440,59 @@
     "diagramA11y": "The question's picture",
     "more_one": "… and {{count}} more question",
     "more_other": "… and {{count}} more questions",
-    "rebuild": "Change choices"
+    "rebuild": "Change choices",
+    "start": "Write now"
+  },
+  "sit": {
+    "title": "Model paper",
+    "back": "Back",
+    "timerA11y": "{{time}} left",
+    "count": "{{n}} / {{total}}",
+    "optionA11y": "Option {{n}}",
+    "optionPictureA11y": "Option {{n}}, a picture",
+    "diagramA11y": "The question's picture",
+    "prev": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "mapLabel": "Questions",
+    "mapA11y": "Question {{n}}",
+    "mapAnsweredA11y": "Question {{n}}, answered",
+    "confirmTitle": "Finish the paper?",
+    "confirmBody": "{{blank}} of {{total}} not answered. You can't change answers after this.",
+    "confirmBodyAll": "All {{total}} answered. You can't change answers after this.",
+    "confirmOk": "Finish",
+    "confirmCancel": "Keep going",
+    "finishing": "Marking your paper…",
+    "timeUp": "Time's up. Here is how you did.",
+    "resultTitle": "Your result",
+    "score": "{{score}} / {{total}}",
+    "scoreA11y": "Score: {{score}} out of {{total}}",
+    "time": "Time taken: {{taken}} of {{limit}}",
+    "unitsTitle": "By unit",
+    "unitScore": "{{correct}} / {{total}}",
+    "questionsTitle": "Questions",
+    "questionsHint": "Tap a question to see its explanation.",
+    "qRight": "{{n}}. Your answer ({{picked}}) ✓",
+    "qWrong": "{{n}}. Your answer ({{picked}}) ✗ · Correct ({{correct}})",
+    "qBlank": "{{n}}. Not answered · Correct ({{correct}})",
+    "done": "Done",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "unknown_paper": "This paper isn't available.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Couldn't open the paper. Try again."
+    },
+    "saveErrors": {
+      "network": "Not saved: no internet connection. Pick again when you're back online.",
+      "rate_limited": "Too many changes in a short time. Wait a moment and pick again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Not saved. Pick again."
+    },
+    "finishErrors": {
+      "network": "Couldn't finish: no internet connection. Your answers are saved. Try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Couldn't finish the paper. Your answers are saved. Try again."
+    }
   },
   "practice": {
     "back": "Back",

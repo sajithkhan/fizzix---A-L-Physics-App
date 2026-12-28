@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import type { Difficulty } from './units.ts';
-import { QuestionOption, OPTION_COUNT, difficulty, questionImagePath, uuid } from './practice.ts';
+import {
+  Explanation,
+  MAX_SET_SIZE,
+  OPTION_COUNT,
+  QuestionOption,
+  ServedItem,
+  difficulty,
+  optionNumber,
+  questionImagePath,
+  uuid,
+} from './practice.ts';
 
 /**
  * ST-29 · build my model paper (Screen 8). The student ticks units and gives each a question
@@ -128,3 +138,74 @@ export const ModelPaperPreview = z
   })
   .strict();
 export type ModelPaperPreview = z.infer<typeof ModelPaperPreview>;
+
+// Sitting the paper (ST-32) ----------------------------------------------------------------
+
+/** A paper question as served: like a practice question (no answer), plus its unit. */
+export const PaperItem = ServedItem.extend({ unit_id: uuid }).strict();
+export type PaperItem = z.infer<typeof PaperItem>;
+
+/**
+ * start_model_paper: the questions, my saved choices and the time, by the server's clock.
+ * The app counts down from seconds_left but the server decides when time is up.
+ */
+export const StartModelPaperResponse = z
+  .object({
+    set_id: uuid,
+    time_limit_seconds: z.number().int().positive(),
+    seconds_left: z.number().int().nonnegative(),
+    items: z.array(PaperItem).min(1).max(MAX_SET_SIZE),
+    answers: z.array(z.object({ item_id: uuid, selected: optionNumber }).strict()),
+  })
+  .strict();
+export type StartModelPaperResponse = z.infer<typeof StartModelPaperResponse>;
+
+/** save_paper_answer: saved, nothing about right or wrong. */
+export const SavePaperAnswerResponse = z
+  .object({ saved: z.literal(true), seconds_left: z.number().int().nonnegative() })
+  .strict();
+
+/** finish_model_paper: the result, sent only once the paper is over. */
+export const PaperResultItem = z
+  .object({
+    item_id: uuid,
+    position: z.number().int().min(1).max(MAX_SET_SIZE),
+    unit_id: uuid,
+    selected: optionNumber.nullable(),
+    is_correct: z.boolean(),
+    correct_option: optionNumber,
+    explanation: Explanation,
+  })
+  .strict();
+export type PaperResultItem = z.infer<typeof PaperResultItem>;
+
+export const FinishModelPaperResponse = z
+  .object({
+    set_id: uuid,
+    total: z.number().int().positive(),
+    answered: z.number().int().nonnegative(),
+    score: z.number().int().nonnegative(),
+    time_taken_seconds: z.number().int().nonnegative(),
+    time_limit_seconds: z.number().int().positive(),
+    units: z.array(
+      z
+        .object({
+          unit_id: uuid,
+          total: z.number().int().positive(),
+          correct: z.number().int().nonnegative(),
+        })
+        .strict(),
+    ),
+    items: z.array(PaperResultItem),
+  })
+  .strict();
+export type FinishModelPaperResponse = z.infer<typeof FinishModelPaperResponse>;
+
+/** "12:05" or "1:02:05" for a countdown. */
+export function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}

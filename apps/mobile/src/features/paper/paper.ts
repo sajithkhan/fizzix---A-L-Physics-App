@@ -1,4 +1,7 @@
 import {
+  FinishModelPaperResponse,
+  SavePaperAnswerResponse,
+  StartModelPaperResponse,
   ModelPaperPreview,
   toErrorCode,
   toModelPaperRequest,
@@ -36,6 +39,85 @@ export async function createModelPaper(
     }
     const parsed = ModelPaperPreview.safeParse(data);
     return parsed.success ? { ok: true, paper: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+// ST-32 · sitting the paper -----------------------------------------------------------------
+
+export type SitError = 'unknown_paper' | 'session_expired' | LoadError;
+export type SaveError =
+  'time_up' | 'paper_finished' | 'rate_limited' | 'session_expired' | LoadError;
+
+function sitCode<T extends string>(
+  error: unknown,
+  known: readonly T[],
+): T | 'session_expired' | LoadError {
+  if (isNetworkError(error)) return 'network';
+  const code = toErrorCode(error as { message?: unknown });
+  if ((known as readonly string[]).includes(code)) return code as T;
+  if (code === 'not_authenticated') return 'session_expired';
+  return 'internal';
+}
+
+/** "Write now": starts the server's clock (or resumes it) and returns the questions. */
+export async function startPaper(
+  setId: string,
+): Promise<
+  { ok: true; paper: StartModelPaperResponse } | { ok: false; error: SitError | 'paper_finished' }
+> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('start_model_paper', { p_set_id: setId });
+    if (error)
+      return { ok: false, error: sitCode(error, ['unknown_paper', 'paper_finished'] as const) };
+    const parsed = StartModelPaperResponse.safeParse(data);
+    return parsed.success ? { ok: true, paper: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+/** Saves one choice. The server says nothing about whether it is right. */
+export async function savePaperAnswer(
+  itemId: string,
+  selected: number,
+): Promise<{ ok: true; secondsLeft: number } | { ok: false; error: SaveError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('save_paper_answer', {
+      p_item_id: itemId,
+      p_selected: selected,
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: sitCode(error, ['time_up', 'paper_finished', 'rate_limited'] as const),
+      };
+    }
+    const parsed = SavePaperAnswerResponse.safeParse(data);
+    return parsed.success
+      ? { ok: true, secondsLeft: parsed.data.seconds_left }
+      : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+/** Ends the paper (or shows the result of one already ended): score, time, answers. */
+export async function finishPaper(
+  setId: string,
+): Promise<{ ok: true; result: FinishModelPaperResponse } | { ok: false; error: SitError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('finish_model_paper', { p_set_id: setId });
+    if (error) return { ok: false, error: sitCode(error, ['unknown_paper'] as const) };
+    const parsed = FinishModelPaperResponse.safeParse(data);
+    return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

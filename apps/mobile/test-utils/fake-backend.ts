@@ -65,6 +65,13 @@ export interface FakeBackendOptions {
   paperError?: FakeError;
   /** ST-31 · questions the bank holds per unit for a paper (default: all asked). */
   paperBank?: Record<string, number>;
+  /** ST-32 · sitting the paper: questions (default 3, unit 1), time, saved answers, errors. */
+  paperItems?: number;
+  paperSecondsLeft?: number;
+  paperAnswers?: Array<{ item_id: string; selected: number }>;
+  paperStartError?: FakeError;
+  paperSaveError?: FakeError;
+  paperFinishError?: FakeError;
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
@@ -169,6 +176,21 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
   let ageBand = opts.ageBand ?? null;
   let signedIn = !opts.signedOut;
   const units = opts.units ?? UNITS;
+  // ST-32 · a paper being sat: its questions and the choices saved so far.
+  const paperSaved = new Map<string, number>(
+    (opts.paperAnswers ?? []).map((a) => [a.item_id, a.selected]),
+  );
+  const paperItems = () =>
+    Array.from({ length: opts.paperItems ?? 3 }, (_, i) => ({
+      item_id: `50000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      position: i + 1,
+      unit_id: units[0]!.id,
+      stem: `வினா ${i + 1}: ஒரு பொருளின் திணிவு என்ன?`,
+      options: ['1 kg', '2 kg', '3 kg', '4 kg', '5 kg'],
+      diagram_path: null as string | null,
+      difficulty: 1,
+      source: 'past_paper',
+    }));
   const targets = (opts.targets ?? []).map((tg) => ({ done: 0, ...tg }));
   let streak = opts.streak ?? 0;
 
@@ -312,6 +334,62 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           };
         });
         return Promise.resolve({ data: rows, error: null });
+      }
+      if (name === 'start_model_paper') {
+        if (opts.paperStartError)
+          return Promise.resolve({ data: null, error: opts.paperStartError });
+        return Promise.resolve({
+          data: {
+            set_id: String(args?.p_set_id),
+            time_limit_seconds: 1440,
+            seconds_left: opts.paperSecondsLeft ?? 1440,
+            items: paperItems(),
+            answers: [...paperSaved.entries()].map(([item_id, selected]) => ({
+              item_id,
+              selected,
+            })),
+          },
+          error: null,
+        });
+      }
+      if (name === 'save_paper_answer') {
+        if (opts.paperSaveError) return Promise.resolve({ data: null, error: opts.paperSaveError });
+        paperSaved.set(String(args?.p_item_id), Number(args?.p_selected));
+        return Promise.resolve({
+          data: { saved: true, seconds_left: opts.paperSecondsLeft ?? 1400 },
+          error: null,
+        });
+      }
+      if (name === 'finish_model_paper') {
+        if (opts.paperFinishError) {
+          return Promise.resolve({ data: null, error: opts.paperFinishError });
+        }
+        const items = paperItems().map((it) => {
+          const selected = paperSaved.get(it.item_id) ?? null;
+          return {
+            item_id: it.item_id,
+            position: it.position,
+            unit_id: it.unit_id,
+            selected,
+            is_correct: selected === 2,
+            correct_option: 2,
+            explanation: { theory: `Why ${it.position}`, steps: ['Step one'] },
+          };
+        });
+        const score = items.filter((i) => i.is_correct).length;
+        return Promise.resolve({
+          data: {
+            set_id: String(args?.p_set_id),
+            total: items.length,
+            answered: items.filter((i) => i.selected !== null).length,
+            score,
+            time_taken_seconds: 600,
+            time_limit_seconds: 1440,
+            units: [{ unit_id: units[0]!.id, total: items.length, correct: score }],
+            items,
+          },
+          error: null,
+        });
       }
       if (name === 'create_model_paper') {
         if (opts.paperError) return Promise.resolve({ data: null, error: opts.paperError });

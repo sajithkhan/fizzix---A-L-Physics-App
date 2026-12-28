@@ -212,6 +212,7 @@ export function PaperScreen() {
           medium={medium}
           formatTime={(minutes) => formatMinutes(minutes, t)}
           onRebuild={rebuild}
+          onStart={() => router.push({ pathname: '/paper-sit', params: { set: paper.set_id } })}
         />
       ) : (
         <>

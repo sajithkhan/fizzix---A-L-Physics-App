@@ -9,3 +9,4 @@ export * from './contracts/targets.ts';
 export * from './contracts/units.ts';
 export * from './contracts/plan.ts';
 export * from './contracts/review.ts';
+export * from './contracts/paper.ts';

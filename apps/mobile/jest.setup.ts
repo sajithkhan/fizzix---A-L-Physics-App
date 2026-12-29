@@ -45,6 +45,7 @@ jest.mock('expo-notifications', () => require('./test-utils/notifications-mock')
 // ST-22: expo-audio has no native module in Jest (test-utils/audio-mock.ts; tests that play
 // audio call resetAudio() in beforeEach).
 jest.mock('expo-audio', () => require('./test-utils/audio-mock'));
+jest.mock('expo-print', () => require('./test-utils/print-mock'));
 
 // ST-24: expo-file-system has no native module in Jest (test-utils/file-system-mock.ts).
 jest.mock('expo-file-system', () => require('./test-utils/file-system-mock'));

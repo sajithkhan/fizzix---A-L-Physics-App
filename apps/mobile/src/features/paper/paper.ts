@@ -1,4 +1,5 @@
 import {
+  ModelPaperPrint,
   CreatePaperShareResponse,
   FinishModelPaperResponse,
   SavePaperAnswerResponse,
@@ -145,6 +146,29 @@ export async function createPaperShare(
     }
     const parsed = CreatePaperShareResponse.safeParse(data);
     return parsed.success ? { ok: true, url: parsed.data.url } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+// ST-34 · print or save as PDF -----------------------------------------------------------------
+
+/** My paper's questions for printing (no answers; does not start the timer). Premium only. */
+export async function loadPaperPrint(
+  setId: string,
+): Promise<{ ok: true; paper: ModelPaperPrint } | { ok: false; error: ShareError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('get_model_paper_print', { p_set_id: setId });
+    if (error) {
+      return {
+        ok: false,
+        error: sitCode(error, ['premium_required', 'unknown_paper', 'rate_limited'] as const),
+      };
+    }
+    const parsed = ModelPaperPrint.safeParse(data);
+    return parsed.success ? { ok: true, paper: parsed.data } : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

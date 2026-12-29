@@ -11,16 +11,18 @@
 # right; Finish asks first, then shows the score, time and each unit; a question opens its
 # explanation. Back returns to the preview.
 # ST-33: this student is on the free plan, so "Share on WhatsApp" points to Premium (the
-# shared page itself is tested in apps/web/e2e/shared-paper.spec.ts).
+# shared page itself is tested in apps/web/e2e/shared-paper.spec.ts). ST-34: so does
+# "Print / PDF"; the answer key shows in the result.
 # The sample questions (supabase/seeds/sample_questions.sql) give every unit 5 questions.
 appId: lk.fizzix.app
-name: ST-29 to ST-33 Build, make, sit and share my model paper
+name: ST-29 to ST-34 Build, make, sit, share and print my model paper
 tags:
   - ST-29
   - ST-30
   - ST-31
   - ST-32
   - ST-33
+  - ST-34
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -187,6 +189,11 @@ tags:
     id: sit-unit-1
 - scrollUntilVisible:
     element:
+      id: sit-key
+    direction: DOWN
+    timeout: 10000
+- scrollUntilVisible:
+    element:
       id: sit-q-1
     direction: DOWN
     timeout: 10000
@@ -211,13 +218,28 @@ tags:
       id: paper-share
     direction: DOWN
     timeout: 10000
-- assertVisible: 'The shared paper has no answers.*'
+- assertVisible: 'Shared and printed papers have no answers.*'
 - tapOn:
     id: paper-share
 - extendedWaitUntil:
     visible:
       id: paper-share-locked
     timeout: 10000
+
+# ST-34: so is Print / PDF.
+- scrollUntilVisible:
+    element:
+      id: paper-print
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: paper-print
+# The notice opens under the button, which may be at the bottom of the screen.
+- scrollUntilVisible:
+    element:
+      id: paper-print-locked
+    direction: DOWN
+    timeout: 15000
 
 - scrollUntilVisible:
     element:
@@ -233,6 +255,12 @@ tags:
 - assertVisible:
     id: paper-unit-1
     checked: true
+# The builder keeps its scroll position from the longer preview: bring the header back.
+- scrollUntilVisible:
+    element:
+      id: paper-total
+    direction: UP
+    timeout: 10000
 - assertVisible:
     id: paper-total
     text: '45 / 50 MCQs'

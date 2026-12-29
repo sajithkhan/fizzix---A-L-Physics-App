@@ -74,6 +74,8 @@ export interface FakeBackendOptions {
   paperFinishError?: FakeError;
   /** ST-33 · create_paper_share fails (for example premium_required on the free plan). */
   paperShareError?: FakeError;
+  /** ST-34 · get_model_paper_print fails (for example premium_required on the free plan). */
+  paperPrintError?: FakeError;
   /** ST-15: every served question's answer (default 3), and an error for submit_answer. */
   correctOption?: number;
   answerError?: FakeError;
@@ -359,6 +361,27 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         paperSaved.set(String(args?.p_item_id), Number(args?.p_selected));
         return Promise.resolve({
           data: { saved: true, seconds_left: opts.paperSecondsLeft ?? 1400 },
+          error: null,
+        });
+      }
+      if (name === 'get_model_paper_print') {
+        if (opts.paperPrintError) {
+          return Promise.resolve({ data: null, error: opts.paperPrintError });
+        }
+        return Promise.resolve({
+          data: {
+            number: 1,
+            total: 3,
+            minutes: 7,
+            medium: 'ta',
+            units: [{ unit_id: units[0]!.id, count: 3 }],
+            items: paperItems().map((i) => ({
+              position: i.position,
+              stem: i.stem,
+              options: i.options,
+              diagram_path: i.diagram_path,
+            })),
+          },
           error: null,
         });
       }

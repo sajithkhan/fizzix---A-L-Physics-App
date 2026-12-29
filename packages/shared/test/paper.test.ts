@@ -3,6 +3,7 @@
  * difficulty (1, 2, 3 or mixed). Unticking a unit removes its questions from the total.
  */
 import {
+  ModelPaperPrint,
   CreatePaperShareResponse,
   SharedPaper,
   shareToken,
@@ -275,5 +276,23 @@ describe('ST-33 share the paper', () => {
     expect(whatsAppShareUrl('வினாத்தாள் https://a.test/p/x?y=1&z')).toBe(
       'https://wa.me/?text=' + encodeURIComponent('வினாத்தாள் https://a.test/p/x?y=1&z'),
     );
+  });
+});
+
+describe('ST-34 print the paper', () => {
+  const print = {
+    number: 2,
+    total: 1,
+    minutes: 2,
+    medium: 'si',
+    units: [{ unit_id: '6f3b23c3-b190-5bfa-9f5a-3cb577516bfe', count: 1 }],
+    items: [
+      { position: 1, stem: 'ප්‍රශ්නය', options: ['1', '2', '3', '4', '5'], diagram_path: null },
+    ],
+  };
+  it('takes questions only, never an answer', () => {
+    expect(ModelPaperPrint.parse(print).number).toBe(2);
+    const leaked = { ...print, items: [{ ...print.items[0], correct_option: 2 }] };
+    expect(ModelPaperPrint.safeParse(leaked).success).toBe(false);
   });
 });

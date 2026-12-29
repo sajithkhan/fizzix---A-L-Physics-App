@@ -445,7 +445,7 @@
     "share": {
       "button": "Share on WhatsApp",
       "message": "Try my {{app}} model paper: {{total}} MCQs, {{time}}. Answers and explanations are in the app. {{url}}",
-      "note": "The shared paper has no answers. Answers and explanations are only in the app.",
+      "note": "Shared and printed papers have no answers. Answers and explanations are only in the app.",
       "locked": "Sharing papers is part of Premium. On the free plan you can write your paper in the app.",
       "seePremium": "See Premium",
       "errors": {
@@ -455,6 +455,24 @@
         "rate_limited": "Too many shares in a short time. Try again later.",
         "session_expired": "Your session timed out. Log in again.",
         "internal": "Couldn't share the paper. Try again."
+      }
+    },
+    "print": {
+      "button": "Print / PDF",
+      "title": "{{app}} · Model paper #{{number}}",
+      "meta": "Time: {{time}} · {{total}} MCQs",
+      "instructions": "Answer all questions. For each question, choose the one best answer from (1) to (5).",
+      "unit": "{{name}} ({{count}})",
+      "footer": "Answers and explanations are in the {{app}} app, after you finish the paper there.",
+      "pictureAlt": "Picture",
+      "locked": "Printing and PDF are part of Premium. On the free plan you can write your paper in the app.",
+      "errors": {
+        "network": "Couldn't make the PDF: no internet connection. Try again.",
+        "print_failed": "Couldn't open printing on this phone. Try again.",
+        "unknown_paper": "This paper can't be printed any more. Make a new one.",
+        "rate_limited": "Too many prints in a short time. Try again later.",
+        "session_expired": "Your session timed out. Log in again.",
+        "internal": "Couldn't make the PDF. Try again."
       }
     }
   },
@@ -485,6 +503,10 @@
     "time": "Time taken: {{taken}} of {{limit}}",
     "unitsTitle": "By unit",
     "unitScore": "{{correct}} / {{total}}",
+    "keyTitle": "Answer key",
+    "keyHint": "For a paper you wrote on paper: check your answers here.",
+    "keyCell": "{{n}}. ({{correct}})",
+    "keyA11y": "Question {{n}}: answer {{correct}}",
     "questionsTitle": "Questions",
     "questionsHint": "Tap a question to see its explanation.",
     "qRight": "{{n}}. Your answer ({{picked}}) ✓",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { optionText, unitName, type ModelPaperPreview, type MyUnit } from '@fizzix/shared';
 import { PrimaryButton } from '@/components/primary-button';
 import { PaperShare } from './paper-share';
+import { PaperPrint } from './paper-print';
 import { TextButton } from '@/components/text-button';
 import { QuestionPicture } from '@/features/practice/question-picture';
 import { useQuestionPictures } from '@/features/practice/question-pictures';
@@ -135,6 +136,7 @@ export function PaperPreview(props: {
 
       <PrimaryButton testID="paper-start" label={t('paper.start')} onPress={onStart} />
       <PaperShare paper={paper} time={time} />
+      <PaperPrint paper={paper} units={units} medium={medium} formatTime={formatTime} />
       <TextButton testID="paper-rebuild" label={t('paper.rebuild')} onPress={onRebuild} />
     </View>
   );

@@ -3,7 +3,7 @@
  *
  * AC1 The top bar shows question number / total (for example 7 / 10) and a progress bar.
  * AC2 "Next question" moves to the next question. After the last one, the result opens
- *     (a short "Set finished" card; the game-style result screen is ST-35).
+ *     (the game-style result screen of ST-35, tested in set-result-test.tsx).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
@@ -110,9 +110,8 @@ describe('ST-16 AC2: after the last question, the result opens', () => {
     expect(screen.getByTestId('practice-next')).toHaveTextContent(en.practice.finish);
     await fireEvent.press(screen.getByTestId('practice-next'));
 
-    expect(await screen.findByTestId('practice-done')).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: en.practice.doneTitle })).toBeOnTheScreen();
-    expect(screen.getByTestId('practice-score')).toHaveTextContent('You got 2 of 3 right.');
+    expect(await screen.findByTestId('set-result')).toBeOnTheScreen();
+    expect(screen.getByTestId('set-score')).toHaveTextContent('2 / 3');
     expect(screen.queryByTestId('practice-topbar')).toBeNull();
     expect(analytics.events()).toContainEqual({
       name: 'practice_finished',

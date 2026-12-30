@@ -133,9 +133,16 @@ tags:
     timeout: 20000
 - tapOn:
     id: practice-next
-- assertVisible:
-    id: practice-score
-    text: 'You got [0-5] of 5 right\.'
+- extendedWaitUntil:
+    visible:
+      id: set-score
+      text: '[0-5] / 5'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: practice-done-back
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: practice-done-back
 

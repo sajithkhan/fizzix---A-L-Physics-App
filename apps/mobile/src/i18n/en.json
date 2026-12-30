@@ -797,5 +797,36 @@
     "holdTitle": "Premium is paused",
     "holdBody": "The renewal payment didn't go through, so you're on the free plan. Your progress is kept.",
     "fix": "Fix payment in Google Play"
+  },
+  "result": {
+    "title": "{{unit}} · set finished",
+    "score": "{{correct}} / {{total}}",
+    "scoreA11y": "Score: {{correct}} out of {{total}}",
+    "starsA11y_one": "{{count}} star out of 3",
+    "starsA11y_other": "{{count}} stars out of 3",
+    "time": "Time: {{time}}",
+    "minSec": "{{m}} min {{s}} s",
+    "sec": "{{s}} s",
+    "xpTotal": "+{{xp}} XP",
+    "xpCorrect": "+{{xp}} XP right answers",
+    "xpSpeed": "+{{xp}} XP speed bonus",
+    "level": "Level {{level}}",
+    "toNext": "{{xp}} XP to level {{level}}",
+    "levelA11y": "Progress in level {{level}}",
+    "wrongTitle_one": "{{count}} wrong answer",
+    "wrongTitle_other": "{{count}} wrong answers",
+    "wrongNum": "Q{{n}}",
+    "wrongA11y": "Question {{n}}: see explanation",
+    "wrongPick": "You picked ({{picked}}). Answer: ({{correct}}) {{text}}",
+    "explain": "See explanation →",
+    "allRight": "All right. Nothing to review.",
+    "loading": "Working out your score…",
+    "errors": {
+      "network": "No internet connection. Your answers are saved. Check it and try again.",
+      "internal": "Couldn't load your result. Try again.",
+      "rate_limited": "Too many tries in a short time. Wait a few minutes and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "set_not_finished": "Answer every question to see your result."
+    }
   }
 }

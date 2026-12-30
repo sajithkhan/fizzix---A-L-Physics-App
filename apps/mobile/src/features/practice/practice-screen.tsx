@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import type { Difficulty, GetPracticeSetResponse } from '@fizzix/shared';
+import type {
+  Difficulty,
+  GetPracticeSetResponse,
+  SetResult as SetResultData,
+} from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { TextButton } from '@/components/text-button';
 import { PrimaryButton } from '@/components/primary-button';
@@ -12,13 +16,27 @@ import { EmptyState } from '@/components/empty-state';
 import { SkeletonBlock } from '@/components/skeleton';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
-import { loadFreeUnitLimit, startPractice, startSimilar, type StartError } from './practice';
+import {
+  finishSet,
+  loadFreeUnitLimit,
+  startPractice,
+  startSimilar,
+  type FinishError,
+  type StartError,
+} from './practice';
 import { McqQuestion } from './mcq-question';
+import { SetResult } from './set-result';
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; error: StartError }
   | { status: 'ready'; set: GetPracticeSetResponse };
+
+/** ST-35: the server's result for the finished set. */
+type ResultState =
+  | { status: 'loading' }
+  | { status: 'error'; error: FinishError }
+  | { status: 'ready'; result: SetResultData };
 
 const SKELETON_OPTIONS = [1, 2, 3, 4, 5];
 
@@ -31,7 +49,8 @@ function toDifficulty(value: unknown): Difficulty | null {
  * units screen. The server picks the questions, applies the free monthly limit and records what
  * was served; questions arrive without answers. ST-15: answer it with instant feedback.
  * ST-16: the top bar shows "7 / 10" and a progress bar; "Next question" moves on, and after
- * the last one a short "Set finished" card shows the score (the game-style result is ST-35).
+ * the last one the result opens. ST-35: the server's game score (score, time, stars, XP, level,
+ * wrong answers with their explanations); a similar question keeps the short score card.
  * ST-20: with `similar`, it serves one question like an answered one; Back returns to the set.
  */
 export function PracticeScreen() {
@@ -59,6 +78,7 @@ export function PracticeScreen() {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<Record<string, boolean | null>>({});
   const [finished, setFinished] = useState(false);
+  const [result, setResult] = useState<ResultState>({ status: 'loading' });
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // ST-43: this month's free questions in the unit are used: Premium opens; closing it
@@ -75,6 +95,7 @@ export function PracticeScreen() {
     setIndex(0);
     setResults({});
     setFinished(false);
+    setResult({ status: 'loading' });
     const result = similarTo
       ? await startSimilar(similarTo)
       : await startPractice(unitId, difficulty);
@@ -113,10 +134,32 @@ export function PracticeScreen() {
   const isLast = index === total - 1;
   const correct = Object.values(results).filter((r) => r === true).length;
 
+  // ST-35: the server works out and stores the result; asking again gives the same one.
+  const loadResult = useCallback(async () => {
+    if (state.status !== 'ready' || similarTo) return;
+    setResult({ status: 'loading' });
+    const res = await finishSet(state.set.set_id);
+    if (!res.ok) {
+      setResult({ status: 'error', error: res.error });
+      analytics.track('set_result_failed', { reason: res.error });
+      return;
+    }
+    setResult({ status: 'ready', result: res.result });
+    analytics.track('set_result_shown', {
+      unit_position: position,
+      size: res.result.total,
+      correct: res.result.correct,
+      stars: res.result.stars,
+      xp: res.result.xp.total,
+      level: res.result.level.level,
+    });
+  }, [state, similarTo, position]);
+
   const next = () => {
     if (!answered) return;
     if (isLast) {
       setFinished(true);
+      void loadResult();
       analytics.track('practice_finished', {
         unit_position: position,
         difficulty: difficulty ?? 'all',
@@ -216,19 +259,45 @@ export function PracticeScreen() {
         )
       ) : finished ? (
         <View testID="practice-done" style={styles.gap}>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
-            ]}
-          >
-            <Text accessibilityRole="header" style={[styles.doneTitle, { color: colors.text }]}>
-              {t('practice.doneTitle')}
-            </Text>
-            <Text testID="practice-score" style={[styles.doneBody, { color: colors.textMuted }]}>
-              {t('practice.doneScore', { correct, count: total })}
-            </Text>
-          </View>
+          {similarTo || (result.status === 'error' && result.error === 'set_not_finished') ? (
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+              ]}
+            >
+              <Text accessibilityRole="header" style={[styles.doneTitle, { color: colors.text }]}>
+                {t('practice.doneTitle')}
+              </Text>
+              <Text testID="practice-score" style={[styles.doneBody, { color: colors.textMuted }]}>
+                {t('practice.doneScore', { correct, count: total })}
+              </Text>
+            </View>
+          ) : result.status === 'loading' ? (
+            <View
+              testID="set-result-loading"
+              accessible
+              accessibilityLabel={t('result.loading')}
+              style={styles.gap}
+            >
+              <SkeletonBlock height={190} />
+              <SkeletonBlock height={120} />
+            </View>
+          ) : result.status === 'error' ? (
+            <ErrorMessage
+              testID="set-result-error"
+              message={t(`result.errors.${result.error}`)}
+              actionLabel={result.error === 'session_expired' ? undefined : t('states.retry')}
+              onAction={result.error === 'session_expired' ? undefined : () => void loadResult()}
+            />
+          ) : (
+            <SetResult
+              result={result.result}
+              items={items}
+              unitName={name}
+              unitPosition={position}
+            />
+          )}
           {similarTo ? null : (
             <PrimaryButton
               testID="practice-again"

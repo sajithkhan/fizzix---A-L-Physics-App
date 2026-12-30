@@ -2,11 +2,13 @@ import {
   GetPracticeSetResponse,
   NOTE_MAX,
   ReportErrorResponse,
+  SetResult,
   SubmitAnswerResponse,
   toErrorCode,
   type Difficulty,
   type GetPracticeSetResponse as PracticeSet,
   type SubmitAnswerResponse as AnswerResult,
+  type SetResult as FinishedSet,
 } from '@fizzix/shared';
 import { getSupabase } from '@/lib/supabase';
 import { isNetworkError, toLoadError, type LoadError } from '@/lib/errors';
@@ -170,6 +172,34 @@ export async function reportError(
     return parsed.success
       ? { ok: true, alreadyReported: parsed.data.already_reported }
       : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+export type FinishError = 'set_not_finished' | 'rate_limited' | 'session_expired' | LoadError;
+
+/**
+ * ST-35 · ends a practice set (public.finish_practice_set). The server works out the score,
+ * the time (its own clock), stars, XP and level, and stores the result once; asking again
+ * returns the same result. Wrong answers come with their explanations (already recorded).
+ */
+export async function finishSet(
+  setId: string,
+): Promise<{ ok: true; result: FinishedSet } | { ok: false; error: FinishError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('finish_practice_set', { p_set_id: setId });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      const code = toErrorCode(error);
+      if (code === 'set_not_finished' || code === 'rate_limited') return { ok: false, error: code };
+      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+      return { ok: false, error: 'internal' };
+    }
+    const parsed = SetResult.safeParse(data);
+    return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

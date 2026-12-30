@@ -173,3 +173,58 @@ export const ReportErrorResponse = z
   .strict();
 export type ReportErrorResponse = z.infer<typeof ReportErrorResponse>;
 export const NOTE_MAX = 500;
+
+// finish_practice_set (ST-35) -----------------------------------------------------
+
+/** ST-35: the level a student's XP gives. level_xp is the XP inside the current level. */
+export const PlayerLevel = z
+  .object({
+    level: z.number().int().min(1),
+    level_xp: z.number().int().min(0),
+    total_xp: z.number().int().min(0),
+    xp_per_level: z.number().int().min(1),
+  })
+  .strict();
+export type PlayerLevel = z.infer<typeof PlayerLevel>;
+
+/** ST-35: a wrong answer of a finished set, with what opens its explanation. */
+export const WrongAnswer = z
+  .object({
+    item_id: uuid,
+    position: z.number().int().min(1).max(MAX_SET_SIZE),
+    selected_option: optionNumber,
+    correct_option: optionNumber,
+    explanation: Explanation,
+  })
+  .strict();
+export type WrongAnswer = z.infer<typeof WrongAnswer>;
+
+/**
+ * ST-35: a finished set's result, worked out and stored by the server (score, server time,
+ * stars, XP and level). Asking again returns the same result and no more XP.
+ */
+export const SetResult = z
+  .object({
+    set_id: uuid,
+    correct: z.number().int().min(0),
+    total: z.number().int().min(1).max(MAX_SET_SIZE),
+    seconds: z.number().int().min(0),
+    stars: z.number().int().min(0).max(3),
+    xp: z
+      .object({
+        correct: z.number().int().min(0),
+        speed: z.number().int().min(0),
+        total: z.number().int().min(0),
+      })
+      .strict(),
+    level: PlayerLevel,
+    wrong: z.array(WrongAnswer).max(MAX_SET_SIZE),
+  })
+  .strict()
+  .refine((r) => r.correct <= r.total, { message: 'correct cannot exceed total' });
+export type SetResult = z.infer<typeof SetResult>;
+
+/** ST-35: XP needed to reach the next level. */
+export function xpToNextLevel(level: PlayerLevel): number {
+  return Math.max(level.xp_per_level - level.level_xp, 0);
+}

@@ -56,6 +56,8 @@ export const ERROR_CODES = [
   'paper_not_started',
   'paper_finished',
   'time_up',
+  'unknown_set',
+  'set_not_finished',
   'internal',
 ] as const;
 
@@ -116,6 +118,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   paper_not_started: 409,
   paper_finished: 409,
   time_up: 409,
+  unknown_set: 404,
+  set_not_finished: 409,
   internal: 500,
 };
 

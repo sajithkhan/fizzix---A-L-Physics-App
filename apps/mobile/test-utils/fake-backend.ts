@@ -82,6 +82,14 @@ export interface FakeBackendOptions {
   /** ST-21: report_error fails, or says the question was already reported. */
   reportError?: FakeError;
   alreadyReported?: boolean;
+  /** ST-35 · finish_practice_set fails with this, or returns these time/XP/level values. */
+  setResultError?: FakeError;
+  /** ST-35 · finish_practice_set never answers (to see the loading state). */
+  setResultPending?: boolean;
+  setResultSeconds?: number;
+  setResultSpeedXp?: number;
+  /** ST-35 · XP the student had before this set (default 0); levels are 200 XP. */
+  xpBefore?: number;
   /** ST-20: get_similar_question fails (e.g. no_similar). */
   similarError?: FakeError;
   /** ST-17: the explanation submit_answer returns. */
@@ -181,6 +189,8 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
   let signedIn = !opts.signedOut;
   const units = opts.units ?? UNITS;
   // ST-32 · a paper being sat: its questions and the choices saved so far.
+  // ST-35: practice answers sent with submit_answer, by item.
+  const practiceAnswers = new Map<string, number>();
   const paperSaved = new Map<string, number>(
     (opts.paperAnswers ?? []).map((a) => [a.item_id, a.selected]),
   );
@@ -478,6 +488,7 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           source: opts.source ?? 'ai_variant',
           ...(i === 0 ? opts.firstItem : {}),
         }));
+        practiceAnswers.clear();
         return Promise.resolve({
           data: { set_id: '30000000-0000-4000-8000-000000000001', premium: false, items },
           error: null,
@@ -554,9 +565,54 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         if (opts.audioError) return Promise.resolve({ data: null, error: opts.audioError });
         return Promise.resolve({ data: { parts: opts.audioParts ?? AUDIO_PARTS }, error: null });
       }
+      if (name === 'finish_practice_set') {
+        if (opts.setResultPending) return new Promise(() => undefined);
+        if (opts.setResultError) {
+          return Promise.resolve({ data: null, error: opts.setResultError });
+        }
+        const key = opts.correctOption ?? 3;
+        const answers = [...practiceAnswers.entries()].map(([item_id, selected]) => ({
+          item_id,
+          position: Number(item_id.slice(-12)),
+          selected,
+        }));
+        const right = answers.filter((a) => a.selected === key).length;
+        const pct = answers.length ? right / answers.length : 0;
+        const speed = opts.setResultSpeedXp ?? 0;
+        const total = right * 10 + speed;
+        const xp = (opts.xpBefore ?? 0) + total;
+        return Promise.resolve({
+          data: {
+            set_id: String(args?.p_set_id),
+            correct: right,
+            total: answers.length,
+            seconds: opts.setResultSeconds ?? 134,
+            stars: pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.5 ? 1 : 0,
+            xp: { correct: right * 10, speed, total },
+            level: {
+              level: 1 + Math.floor(xp / 200),
+              level_xp: xp % 200,
+              total_xp: xp,
+              xp_per_level: 200,
+            },
+            wrong: answers
+              .filter((a) => a.selected !== key)
+              .sort((a, b) => a.position - b.position)
+              .map((a) => ({
+                item_id: a.item_id,
+                position: a.position,
+                selected_option: a.selected,
+                correct_option: key,
+                explanation: { theory: `காரணம் ${a.position}`, steps: ['படி 1'] },
+              })),
+          },
+          error: null,
+        });
+      }
       if (name === 'submit_answer') {
         if (opts.answerError) return Promise.resolve({ data: null, error: opts.answerError });
         const correct = opts.correctOption ?? 3;
+        practiceAnswers.set(String(args?.p_item_id), Number(args?.p_selected));
         return Promise.resolve({
           data: {
             is_correct: Number(args?.p_selected) === correct,

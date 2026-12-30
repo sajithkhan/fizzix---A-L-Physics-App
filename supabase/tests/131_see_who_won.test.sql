@@ -51,7 +51,7 @@ select is((select outcome from res where nick = 'Sena'), 'draw', 'equal score an
 
 -- AC2 ----------------------------------------------------------------------------------------
 select is((select jsonb_array_length(j -> 'challenges') from m1), 1, 'only my own challenges');
-select is((select c - 'results' - 'id' - 'created_at' - 'expires_at' from c1),
+select is((select c - 'results' - 'id' - 'created_at' - 'expires_at' - 'unit_id' - 'unit_position' from c1),
           '{"unit":{"en":"Mechanics","ta":"பொறிமுறை"},"score":7,"total":10,"seconds":200,"xp":78,"expired":false}'::jsonb,
           'my score, time, unit and the XP my set earned');
 select is((select r - 'finished_at' from res where nick = 'Kavi'),

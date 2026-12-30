@@ -184,9 +184,14 @@ describe('ST-04 AC4: create the account', () => {
     expect(
       calls.rpc.filter(
         ([n]) =>
-          !['username_available', 'session_status', 'my_targets', 'my_streak', 'my_plan'].includes(
-            n,
-          ),
+          ![
+            'username_available',
+            'session_status',
+            'my_targets',
+            'my_streak',
+            'my_plan',
+            'get_my_challenges', // ST-38: Home's challenge notice
+          ].includes(n),
       ),
     ).toEqual([
       [

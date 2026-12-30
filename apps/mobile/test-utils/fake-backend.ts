@@ -93,6 +93,9 @@ export interface FakeBackendOptions {
   /** GU-01 · what get_challenge returns (default: Arjun's open challenge), or its error. */
   invite?: Record<string, unknown>;
   inviteError?: FakeError;
+  /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
+  myChallenges?: Record<string, unknown>;
+  myChallengesError?: FakeError;
   /** ST-36 · create_challenge fails with this. */
   challengeError?: FakeError;
   /** ST-20: get_similar_question fails (e.g. no_similar). */
@@ -587,6 +590,18 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           },
           error: null,
         });
+      }
+      if (name === 'get_my_challenges') {
+        if (opts.myChallengesError) {
+          return Promise.resolve({ data: null, error: opts.myChallengesError });
+        }
+        return Promise.resolve({
+          data: opts.myChallenges ?? { new_results: 0, challenges: [] },
+          error: null,
+        });
+      }
+      if (name === 'mark_challenge_results_seen') {
+        return Promise.resolve({ data: { seen: true }, error: null });
       }
       if (name === 'create_challenge') {
         if (opts.challengeError) return Promise.resolve({ data: null, error: opts.challengeError });

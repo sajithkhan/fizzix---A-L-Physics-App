@@ -1,46 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { createClient } from '@supabase/supabase-js';
-import { admin, createUser } from './helpers';
+import { admin, challengeToken } from './helpers';
 
 // GU-01 · Open a challenge link: the page a friend without the app opens.
 // AC1 It shows the sender's first name, "VS", the score and time to beat, the unit and 3 rules.
 // AC2 An expired or invalid link shows a friendly message and a download button.
-
-/** A student plays a set of the sample questions, finishes it and sends a challenge. */
-async function challengeToken(): Promise<string> {
-  const student = await createUser('student');
-  const sb = admin();
-  const named = await sb
-    .from('profiles')
-    .update({ display_name: 'Arjun Kumar' })
-    .eq('id', student.id);
-  if (named.error) throw named.error;
-  const { data: unit } = await sb.from('units').select('id').order('position').limit(1).single();
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!anonKey) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is needed for this test');
-  const me = createClient(url, anonKey, { auth: { persistSession: false } });
-  const signIn = await me.auth.signInWithPassword({
-    email: student.email,
-    password: student.password,
-  });
-  if (signIn.error) throw signIn.error;
-  const set = await me.rpc('get_practice_set', {
-    p_unit_id: (unit as { id: string }).id,
-    p_size: 3,
-  });
-  if (set.error) throw set.error;
-  for (const item of set.data.items as Array<{ item_id: string }>) {
-    const answered = await me.rpc('submit_answer', { p_item_id: item.item_id, p_selected: 1 });
-    if (answered.error) throw answered.error;
-  }
-  const finished = await me.rpc('finish_practice_set', { p_set_id: set.data.set_id });
-  if (finished.error) throw finished.error;
-  const challenge = await me.rpc('create_challenge', { p_set_id: set.data.set_id });
-  if (challenge.error) throw challenge.error;
-  return (challenge.data.url as string).split('/c/')[1]!;
-}
 
 test('a friend opens a challenge: who, the score and time to beat, the unit and the rules', async ({
   page,

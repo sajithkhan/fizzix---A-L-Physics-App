@@ -21,6 +21,7 @@ const button =
  * them (first name only), "VS", the score and time to beat, the unit and three short rules.
  * An expired or wrong link says so kindly, with the download button. With the app installed,
  * the link opens the app instead (Android App Links), or "Open in the app" does.
+ * GU-02: "Accept the challenge" plays it here in the browser with a nickname only.
  */
 export default async function ChallengePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -110,22 +111,23 @@ export default async function ChallengePage({ params }: { params: Promise<{ toke
       </section>
 
       <div className="flex flex-col gap-3">
+        <a
+          data-testid="challenge-accept"
+          href={`/c/${token}/play`}
+          className={`${button} bg-brand text-white hover:opacity-90 focus-visible:ring-brand`}
+        >
+          {en.challenge.accept}
+        </a>
         {intent ? (
           <a
             data-testid="challenge-open-app"
             href={intent}
-            className={`${button} bg-brand text-white hover:opacity-90 focus-visible:ring-brand`}
+            className={`${button} border-2 border-brand text-brand hover:bg-slate-100 focus-visible:ring-brand system-dark:border-white system-dark:text-white system-dark:hover:bg-slate-900`}
           >
             {en.challenge.openApp}
           </a>
         ) : null}
         <GetApp invite={invite} />
-        <p
-          data-testid="challenge-play-soon"
-          className="text-center text-sm text-slate-600 system-dark:text-slate-300"
-        >
-          {en.challenge.playSoon}
-        </p>
       </div>
     </Shell>
   );

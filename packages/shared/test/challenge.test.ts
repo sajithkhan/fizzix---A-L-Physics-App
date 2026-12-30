@@ -1,4 +1,12 @@
-import { ChallengeInvite, challengeToken, clockTime } from '../src/index.ts';
+import {
+  ChallengeInvite,
+  ChallengePlay,
+  ChallengePlayResult,
+  SaveChallengeAnswerResponse,
+  challengeToken,
+  clockTime,
+  nickname,
+} from '../src/index.ts';
 
 const open = {
   status: 'open',
@@ -41,5 +49,56 @@ describe('GU-01 ChallengeInvite', () => {
     expect(challengeToken.safeParse('short').success).toBe(false);
     expect(clockTime(134)).toBe('2:14');
     expect(clockTime(45)).toBe('0:45');
+  });
+});
+
+describe('GU-02 play contracts', () => {
+  const item = {
+    position: 1,
+    stem: 'வினா',
+    options: ['1', '2', '3', '4', '5'],
+    diagram_path: null,
+  };
+  const play = {
+    play_token: 'a'.repeat(11) + 'B'.repeat(11),
+    nickname: 'கவி',
+    time_limit_seconds: 1200,
+    seconds_left: 1199,
+    finished: false,
+    medium: 'ta',
+    items: [item],
+    answers: [{ position: 1, selected: 2 }],
+  };
+
+  it('a play: questions only', () => {
+    expect(ChallengePlay.safeParse(play).success).toBe(true);
+    expect(
+      ChallengePlay.safeParse({ ...play, items: [{ ...item, correct_option: 2 }] }).success,
+    ).toBe(false);
+    expect(ChallengePlay.safeParse({ ...play, score: 1 }).success).toBe(false);
+  });
+
+  it('a saved answer never says whether it was right', () => {
+    expect(SaveChallengeAnswerResponse.safeParse({ saved: true, seconds_left: 5 }).success).toBe(
+      true,
+    );
+    expect(
+      SaveChallengeAnswerResponse.safeParse({ saved: true, seconds_left: 5, is_correct: true })
+        .success,
+    ).toBe(false);
+  });
+
+  it('the result: my score and time', () => {
+    expect(
+      ChallengePlayResult.safeParse({ nickname: 'Kavi', score: 7, total: 10, seconds: 300 })
+        .success,
+    ).toBe(true);
+  });
+
+  it('nicknames: trimmed, 1-20 characters, no links, not a phone number', () => {
+    expect(nickname.parse('  கவி   நிலா ')).toBe('கவி நிலா');
+    for (const bad of ['', '   ', 'x'.repeat(21), 'http://x.y', '<b>', '077 123 4567', 'a@b'])
+      expect(nickname.safeParse(bad).success).toBe(false);
+    expect(nickname.safeParse('Kavi 2').success).toBe(true);
   });
 });

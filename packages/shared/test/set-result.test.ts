@@ -1,4 +1,4 @@
-import { SetResult, xpToNextLevel } from '../src/index.ts';
+import { CreateChallengeResponse, SetResult, xpToNextLevel } from '../src/index.ts';
 
 const result = {
   set_id: '11111111-1111-4111-8111-111111111111',
@@ -33,5 +33,25 @@ describe('ST-35 SetResult', () => {
   it('XP to the next level', () => {
     expect(xpToNextLevel(result.level)).toBe(106);
     expect(xpToNextLevel({ ...result.level, level_xp: 0 })).toBe(200);
+  });
+});
+
+describe('ST-36 CreateChallengeResponse', () => {
+  const ok = {
+    url: 'https://example.app/c/AbCdEfGhIjKlMnOpQr_-12',
+    expires_at: '2027-01-06T09:24:00.123+00:00',
+  };
+  it('accepts a link with a challenge ID only', () => {
+    expect(CreateChallengeResponse.safeParse(ok).success).toBe(true);
+  });
+  it('refuses anything else in the link or the response', () => {
+    for (const url of [
+      'http://example.app/c/AbCdEfGhIjKlMnOpQr_-12',
+      'https://example.app/c/AbCdEfGhIjKlMnOpQr_-12?phone=0770000001',
+      'https://example.app/p/AbCdEfGhIjKlMnOpQr_-12',
+    ]) {
+      expect(CreateChallengeResponse.safeParse({ ...ok, url }).success).toBe(false);
+    }
+    expect(CreateChallengeResponse.safeParse({ ...ok, score: 8 }).success).toBe(false);
   });
 });

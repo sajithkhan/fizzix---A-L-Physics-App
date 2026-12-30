@@ -90,6 +90,8 @@ export interface FakeBackendOptions {
   setResultSpeedXp?: number;
   /** ST-35 · XP the student had before this set (default 0); levels are 200 XP. */
   xpBefore?: number;
+  /** ST-36 · create_challenge fails with this. */
+  challengeError?: FakeError;
   /** ST-20: get_similar_question fails (e.g. no_similar). */
   similarError?: FakeError;
   /** ST-17: the explanation submit_answer returns. */
@@ -564,6 +566,16 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       if (name === 'get_explanation_audio') {
         if (opts.audioError) return Promise.resolve({ data: null, error: opts.audioError });
         return Promise.resolve({ data: { parts: opts.audioParts ?? AUDIO_PARTS }, error: null });
+      }
+      if (name === 'create_challenge') {
+        if (opts.challengeError) return Promise.resolve({ data: null, error: opts.challengeError });
+        return Promise.resolve({
+          data: {
+            url: 'https://share.example.test/c/AbCdEfGhIjKlMnOpQr_-12',
+            expires_at: '2027-01-06T09:24:00+00:00',
+          },
+          error: null,
+        });
       }
       if (name === 'finish_practice_set') {
         if (opts.setResultPending) return new Promise(() => undefined);

@@ -26,6 +26,7 @@ tags:
   - ST-20
   - ST-21
   - ST-35
+  - ST-36
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -373,6 +374,16 @@ tags:
     text: 'Level [0-9]+'
 - assertVisible:
     id: set-level-bar
+
+# ST-36: the result offers a WhatsApp challenge (the server makes the link; opening WhatsApp
+# itself is covered by the component tests).
+- scrollUntilVisible:
+    element:
+      id: challenge-send
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: challenge-note
 
 # The answers are saved on the server: back on Units, the unit shows 3 of 3 done.
 - scrollUntilVisible:

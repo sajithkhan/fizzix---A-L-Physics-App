@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(45);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -31,6 +31,10 @@ select table_privs_are('public', 'set_results', 'authenticated', array['SELECT']
                        'set_results: read own, written only by finish_practice_set');
 select table_privs_are('public', 'set_results', 'anon', array[]::text[],
                        'set_results: nothing for anon');
+select table_privs_are('public', 'challenges', 'authenticated', array['SELECT'],
+                       'challenges: read own, made only by create_challenge');
+select table_privs_are('public', 'challenges', 'anon', array[]::text[],
+                       'challenges: nothing for anon');
 select table_privs_are('public', 'daily_history', 'authenticated', array['SELECT'],
                        'daily_history: read own, written only by the nightly job');
 select table_privs_are('public', 'daily_history', 'anon', array[]::text[],

@@ -228,3 +228,17 @@ export type SetResult = z.infer<typeof SetResult>;
 export function xpToNextLevel(level: PlayerLevel): number {
   return Math.max(level.xp_per_level - level.level_xp, 0);
 }
+
+// create_challenge (ST-36) ---------------------------------------------------------
+
+/** ST-36: a challenge link (a random ID only, never answers or a phone number) and its expiry. */
+export const CreateChallengeResponse = z
+  .object({
+    url: z
+      .string()
+      .url()
+      .regex(/^https:\/\/[^/]+\/c\/[A-Za-z0-9_-]{22}$/),
+    expires_at: z.string().datetime({ offset: true }),
+  })
+  .strict();
+export type CreateChallengeResponse = z.infer<typeof CreateChallengeResponse>;

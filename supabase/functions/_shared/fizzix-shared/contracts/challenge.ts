@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { UnitNames } from './targets.ts';
 import { LOCALES } from '../locale.ts';
-import { shareToken } from './paper.ts';
+import { SharedPaperItem, shareToken } from './paper.ts';
+import { optionNumber } from './practice.ts';
 
 /** GU-01: a challenge link's token, the same shape as a paper share (22 base64url characters). */
 export const challengeToken = shareToken;
@@ -40,3 +41,54 @@ export function clockTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   return `${m}:${String(seconds % 60).padStart(2, '0')}`;
 }
+
+// GU-02 · play in the browser ------------------------------------------------------------------
+
+/** GU-02: a friend's nickname: 1-20 characters, no links or markup, not a phone number. */
+export const nickname = z
+  .string()
+  .transform((s) => s.replace(/\s+/g, ' ').trim())
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .max(20)
+      .refine((s) => !/[<>/\\:@{}[\]]/.test(s), 'no links or markup')
+      .refine((s) => !/^[0-9]{7,}$/.test(s.replace(/[^0-9]/g, '')), 'not a phone number'),
+  );
+
+/**
+ * GU-02 · start_challenge_play: the questions (no answers), my saved choices and the server's
+ * clock. Strict, so an answer arriving by mistake fails the page instead of showing.
+ */
+export const ChallengePlay = z
+  .object({
+    play_token: challengeToken,
+    nickname: z.string().min(1).max(20),
+    time_limit_seconds: z.number().int().min(1),
+    seconds_left: z.number().int().min(0),
+    finished: z.boolean(),
+    medium: z.enum(LOCALES),
+    items: z.array(SharedPaperItem).min(1).max(50),
+    answers: z.array(
+      z.object({ position: z.number().int().min(1), selected: optionNumber }).strict(),
+    ),
+  })
+  .strict();
+export type ChallengePlay = z.infer<typeof ChallengePlay>;
+
+/** GU-02 · save_challenge_answer: saved, and the time left. Never whether it was right. */
+export const SaveChallengeAnswerResponse = z
+  .object({ saved: z.literal(true), seconds_left: z.number().int().min(0) })
+  .strict();
+
+/** GU-02 · finish_challenge_play: my score and time (who won is GU-03). */
+export const ChallengePlayResult = z
+  .object({
+    nickname: z.string().min(1).max(20),
+    score: z.number().int().min(0),
+    total: z.number().int().min(1).max(50),
+    seconds: z.number().int().min(0),
+  })
+  .strict();
+export type ChallengePlayResult = z.infer<typeof ChallengePlayResult>;

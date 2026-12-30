@@ -58,6 +58,11 @@ export const ERROR_CODES = [
   'time_up',
   'unknown_set',
   'set_not_finished',
+  'unknown_challenge',
+  'challenge_expired',
+  'invalid_nickname',
+  'unknown_play',
+  'play_finished',
   'internal',
 ] as const;
 
@@ -120,6 +125,11 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   time_up: 409,
   unknown_set: 404,
   set_not_finished: 409,
+  unknown_challenge: 404,
+  challenge_expired: 410,
+  invalid_nickname: 400,
+  unknown_play: 404,
+  play_finished: 409,
   internal: 500,
 };
 

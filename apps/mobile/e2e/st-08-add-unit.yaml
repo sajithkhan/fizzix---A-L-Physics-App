@@ -3,7 +3,8 @@
 # streak chip (a new student has none yet; the day rules are tested on the server), and
 # ST-14 browse units: the tab bar, the units list, search, difficulty and starting a set, and
 # ST-15 to ST-21: answering a set of sample questions with instant feedback, an explanation,
-# Next and the score, and ST-35 the game-score result (score, time, stars, XP, level).
+# Next and the score, ST-35 the game-score result (score, time, stars, XP, level) and ST-38
+# "My challenges".
 # Signs up test number 0770000013 (OTP 123456), adds Mechanics with 15 MCQs a day, checks
 # the dashboard for the unit and the total, raises the target to 20 (still 20 after a
 # restart, so it is saved on the server), then removes the unit after a confirm. Then opens
@@ -27,6 +28,7 @@ tags:
   - ST-21
   - ST-35
   - ST-36
+  - ST-38
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -402,6 +404,28 @@ tags:
 # Back to Home with the tab bar.
 - tapOn:
     id: nav-home
+- extendedWaitUntil:
+    visible:
+      id: home-empty
+    timeout: 20000
+
+# ST-38: "My challenges" on Home lists the challenges I sent and who won. This student has not
+# sent one (opening WhatsApp is not driven here), so the screen says so; both sides, the
+# winner and the "a friend finished" notice are covered by the component and database tests.
+- scrollUntilVisible:
+    element:
+      id: home-challenges
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: home-challenges
+- extendedWaitUntil:
+    visible:
+      id: results-empty
+    timeout: 20000
+- assertVisible: 'No challenges yet'
+- tapOn:
+    id: results-back
 - extendedWaitUntil:
     visible:
       id: home-empty

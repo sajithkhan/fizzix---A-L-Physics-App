@@ -259,7 +259,11 @@
       "infoOk": "Got it"
     },
     "paper": "My model paper",
-    "paperHint": "Build a paper from the units you pick"
+    "paperHint": "Build a paper from the units you pick",
+    "challenges": "My challenges",
+    "challengesHint": "See who won the challenges you sent",
+    "challengeNew_one": "{{name}} finished your challenge. See who won",
+    "challengeNew_other": "{{count}} friends finished your challenges. See who won"
   },
   "settings": {
     "title": "Settings",
@@ -865,6 +869,32 @@
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't open the challenge. Try again."
+    }
+  },
+  "results": {
+    "title": "My challenges",
+    "back": "← Back",
+    "rule": "Higher score wins. Equal scores: the faster time wins.",
+    "sent": "Sent {{date}}",
+    "sentExpired": "Sent {{date}} · expired",
+    "anyUnit": "Mixed units",
+    "mine": "You: {{score}} / {{total}} in {{clock}} · +{{xp}} XP",
+    "waiting": "No friend has finished yet.",
+    "nobodyExpired": "No friend finished before it expired.",
+    "you": "You",
+    "youWon": "You won",
+    "theyWon": "{{name}} won",
+    "draw": "It's a draw",
+    "new": "New",
+    "score": "{{score}} / {{total}}",
+    "time": "in {{clock}}",
+    "rowA11y": "{{verdict}}. You {{you}} out of {{total}} in {{youClock}}. {{name}} {{them}} out of {{total}} in {{themClock}}.",
+    "emptyTitle": "No challenges yet",
+    "emptyBody": "Finish a set, then send a challenge to a friend on WhatsApp.",
+    "emptyAction": "Practise now",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Something went wrong. Try again."
     }
   }
 }

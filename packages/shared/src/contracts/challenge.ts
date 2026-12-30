@@ -97,3 +97,45 @@ export const ChallengePlayResult = z
   })
   .strict();
 export type ChallengePlayResult = z.infer<typeof ChallengePlayResult>;
+
+/** ST-38 · who won, from the side of the student who sent the challenge. */
+export const ChallengeOutcome = z.enum(['won', 'lost', 'draw']);
+export type ChallengeOutcome = z.infer<typeof ChallengeOutcome>;
+
+/** ST-38 · one friend's finished play of my challenge (nickname only, no tokens). */
+export const ChallengeFriendResult = z
+  .object({
+    nickname: z.string().min(1).max(20),
+    score: z.number().int().min(0),
+    seconds: z.number().int().min(0),
+    outcome: ChallengeOutcome,
+    finished_at: z.string(),
+    new: z.boolean(),
+  })
+  .strict();
+export type ChallengeFriendResult = z.infer<typeof ChallengeFriendResult>;
+
+/** ST-38 · get_my_challenges: my last challenges, each with the friends who finished it. */
+export const MyChallenge = z
+  .object({
+    id: z.string().uuid(),
+    created_at: z.string(),
+    expires_at: z.string(),
+    expired: z.boolean(),
+    unit: UnitNames.nullable(),
+    score: z.number().int().min(0),
+    total: z.number().int().min(1).max(50),
+    seconds: z.number().int().min(0),
+    xp: z.number().int().min(0),
+    results: z.array(ChallengeFriendResult).max(50),
+  })
+  .strict();
+export type MyChallenge = z.infer<typeof MyChallenge>;
+
+export const GetMyChallengesResponse = z
+  .object({
+    new_results: z.number().int().min(0),
+    challenges: z.array(MyChallenge).max(20),
+  })
+  .strict();
+export type GetMyChallengesResponse = z.infer<typeof GetMyChallengesResponse>;

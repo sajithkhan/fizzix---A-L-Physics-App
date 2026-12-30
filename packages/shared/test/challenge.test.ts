@@ -2,6 +2,8 @@ import {
   ChallengeInvite,
   ChallengePlay,
   ChallengePlayResult,
+  GetMyChallengesResponse,
+  MyChallenge,
   SaveChallengeAnswerResponse,
   challengeToken,
   clockTime,
@@ -109,5 +111,45 @@ describe('GU-02 play contracts', () => {
     for (const bad of ['', '   ', 'x'.repeat(21), 'http://x.y', '<b>', '077 123 4567', 'a@b'])
       expect(nickname.safeParse(bad).success).toBe(false);
     expect(nickname.safeParse('Kavi 2').success).toBe(true);
+  });
+});
+
+describe('ST-38 my challenges', () => {
+  const challenge = {
+    id: '11111111-1111-4111-8111-111111111111',
+    created_at: '2026-12-30T10:00:00+00:00',
+    expires_at: '2027-01-06T10:00:00+00:00',
+    expired: false,
+    unit: { en: 'Mechanics', ta: 'பொறிமுறை' },
+    score: 7,
+    total: 10,
+    seconds: 200,
+    xp: 78,
+    results: [
+      {
+        nickname: 'Kavi',
+        score: 8,
+        seconds: 300,
+        outcome: 'lost',
+        finished_at: '2026-12-30T11:00:00+00:00',
+        new: true,
+      },
+    ],
+  };
+
+  it('my challenges with each friend’s result', () => {
+    expect(
+      GetMyChallengesResponse.safeParse({ new_results: 1, challenges: [challenge] }).success,
+    ).toBe(true);
+  });
+
+  it('no tokens or answers ride along', () => {
+    expect(MyChallenge.safeParse({ ...challenge, token: 'x' }).success).toBe(false);
+    expect(
+      MyChallenge.safeParse({
+        ...challenge,
+        results: [{ ...challenge.results[0], play_token: 'y' }],
+      }).success,
+    ).toBe(false);
   });
 });

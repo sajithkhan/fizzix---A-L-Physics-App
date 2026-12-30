@@ -18,6 +18,7 @@ import type { LoadError } from '@/lib/errors';
 import { radius, space, useTheme, type Palette } from '@/theme';
 import { AddUnitSheet } from './add-unit-sheet';
 import { TodayCard } from './today-card';
+import { latestNewFriend, loadMyChallenges } from '@/features/challenge/my-challenges';
 import { RenewalBanner } from '@/features/premium/renewal-banner';
 import {
   addTarget,
@@ -63,6 +64,17 @@ export function HomeScreen() {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [streak, setStreak] = useState<number | null>(null);
   const [streakInfo, setStreakInfo] = useState(false);
+  // ST-38: friends who finished my challenges since I last looked (null until known).
+  const [newResults, setNewResults] = useState<{ count: number; name: string | null } | null>(null);
+  const refreshChallenges = useCallback(() => {
+    void loadMyChallenges().then((res) => {
+      if (res.ok)
+        setNewResults({
+          count: res.value.new_results,
+          name: latestNewFriend(res.value.challenges),
+        });
+    });
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -80,7 +92,8 @@ export function HomeScreen() {
     void refresh();
     void loadMyProfile().then((p) => setName(p.name));
     void loadStreak().then(setStreak);
-  }, [refresh]);
+    refreshChallenges();
+  }, [refresh, refreshChallenges]);
 
   // ST-13: at midnight Sri Lanka time every unit's count starts again at 0 (the server
   // counts from 00:00). If Home is open then, or opened again on a later day, reload.
@@ -109,7 +122,9 @@ export function HomeScreen() {
       void loadStreak().then((value) => {
         if (value !== null) setStreak(value);
       });
-    }, []),
+      // ST-38: a friend may have finished my challenge meanwhile (or I just looked).
+      refreshChallenges();
+    }, [refreshChallenges]),
   );
 
   const available = useMemo(() => {
@@ -357,6 +372,30 @@ export function HomeScreen() {
         />
       ) : null}
 
+      {/* ST-38: a friend finished my challenge (in-app notice until I look). */}
+      {newResults && newResults.count > 0 ? (
+        <Pressable
+          testID="home-challenge-new"
+          accessibilityRole="button"
+          onPress={() => {
+            analytics.track('challenge_notice_opened', { count: newResults.count });
+            router.push('/challenges');
+          }}
+          style={({ pressed }) => [
+            styles.notice,
+            { backgroundColor: colors.primary },
+            pressed && styles.dim,
+          ]}
+        >
+          <Text style={[styles.noticeText, { color: colors.onPrimary }]}>
+            {'🏆 '}
+            {newResults.count === 1 && newResults.name
+              ? t('home.challengeNew_one', { name: newResults.name })
+              : t('home.challengeNew_other', { count: newResults.count })}
+          </Text>
+        </Pressable>
+      ) : null}
+
       {/* ST-29: Screen 8, build a model paper from the units I pick. */}
       <Pressable
         testID="home-paper"
@@ -371,6 +410,24 @@ export function HomeScreen() {
       >
         <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.paper')}</Text>
         <Text style={[styles.tileHint, { color: colors.textMuted }]}>{t('home.paperHint')}</Text>
+      </Pressable>
+
+      {/* ST-38: the challenges I sent and who won. */}
+      <Pressable
+        testID="home-challenges"
+        accessibilityRole="button"
+        accessibilityHint={t('home.challengesHint')}
+        onPress={() => router.push('/challenges')}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.challenges')}</Text>
+        <Text style={[styles.tileHint, { color: colors.textMuted }]}>
+          {t('home.challengesHint')}
+        </Text>
       </Pressable>
 
       {editError ? (
@@ -494,6 +551,8 @@ const styles = StyleSheet.create({
   },
   addText: { fontSize: 14, fontWeight: '700' },
   dim: { opacity: 0.5 },
+  notice: { borderRadius: radius.card, padding: space.md },
+  noticeText: { fontSize: 15, fontWeight: '700', lineHeight: 21 },
   tile: { borderWidth: 1, borderRadius: radius.md, padding: 14, gap: 4, minHeight: 64 },
   tileTitle: { fontSize: 15, fontWeight: '700' },
   tileHint: { fontSize: 13 },

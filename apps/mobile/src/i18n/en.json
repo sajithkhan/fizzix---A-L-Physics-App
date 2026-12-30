@@ -828,5 +828,20 @@
       "session_expired": "Your session timed out. Log in again.",
       "set_not_finished": "Answer every question to see your result."
     }
+  },
+  "challenge": {
+    "title": "Challenge a friend!",
+    "body": "Same {{total}} questions, same order. Can they beat {{correct}} / {{total}}?",
+    "button": "Send challenge on WhatsApp",
+    "message": "I got {{correct}}/{{total}} in {{unit}} MCQs ({{time}}). Can you beat me? Same {{total}} questions. {{url}}",
+    "note": "The link has no answers and no phone number. It works for 7 days.",
+    "errors": {
+      "network": "Couldn't send: no internet connection. Try again.",
+      "no_whatsapp": "Couldn't open WhatsApp. Check it is installed and try again.",
+      "set_not_finished": "Finish the set to send a challenge.",
+      "rate_limited": "Too many challenges in a short time. Try again later.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Couldn't make the challenge. Try again."
+    }
   }
 }

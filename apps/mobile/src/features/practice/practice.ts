@@ -1,4 +1,5 @@
 import {
+  CreateChallengeResponse,
   GetPracticeSetResponse,
   NOTE_MAX,
   ReportErrorResponse,
@@ -200,6 +201,34 @@ export async function finishSet(
     }
     const parsed = SetResult.safeParse(data);
     return parsed.success ? { ok: true, result: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: toLoadError(err) };
+  }
+}
+
+export type ChallengeError = 'set_not_finished' | 'rate_limited' | 'session_expired' | LoadError;
+
+/**
+ * ST-36 · a challenge link for a finished set (public.create_challenge). The link holds a
+ * random challenge ID only; the friend gets the same questions in the same order, and the
+ * link expires after 7 days. Sending again returns the same link.
+ */
+export async function createChallenge(
+  setId: string,
+): Promise<{ ok: true; url: string } | { ok: false; error: ChallengeError }> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('create_challenge', { p_set_id: setId });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      const code = toErrorCode(error);
+      if (code === 'set_not_finished' || code === 'rate_limited') return { ok: false, error: code };
+      if (code === 'not_authenticated') return { ok: false, error: 'session_expired' };
+      return { ok: false, error: 'internal' };
+    }
+    const parsed = CreateChallengeResponse.safeParse(data);
+    return parsed.success ? { ok: true, url: parsed.data.url } : { ok: false, error: 'internal' };
   } catch (err) {
     return { ok: false, error: toLoadError(err) };
   }

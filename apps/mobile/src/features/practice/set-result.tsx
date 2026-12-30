@@ -11,6 +11,7 @@ import {
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme } from '@/theme';
 import { ExplanationSheet } from './explanation-sheet';
+import { ChallengeCard } from './challenge-card';
 
 const STARS = [1, 2, 3];
 
@@ -32,6 +33,7 @@ export function formatSeconds(seconds: number, t: TFunction): string {
  * ST-35 · See my set result as a game score (Screen 10). Everything here comes from the
  * server (finish_practice_set): score, time by its clock, 0-3 stars, XP earned (right answers
  * plus the speed bonus) and level progress. Each wrong answer opens its explanation.
+ * ST-36: "Send challenge on WhatsApp" dares a friend to beat this score.
  */
 export function SetResult(props: {
   result: SetResultData;
@@ -131,6 +133,15 @@ export function SetResult(props: {
           />
         </View>
       </View>
+
+      <ChallengeCard
+        setId={result.set_id}
+        correct={result.correct}
+        total={result.total}
+        time={formatSeconds(result.seconds, t)}
+        unitName={unitName}
+        unitPosition={unitPosition}
+      />
 
       {result.wrong.length > 0 ? (
         <View style={styles.gap}>

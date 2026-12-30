@@ -843,5 +843,28 @@
       "session_expired": "Your session timed out. Log in again.",
       "internal": "Couldn't make the challenge. Try again."
     }
+  },
+  "invite": {
+    "title": "{{sender}} challenged you!",
+    "titleNoName": "A friend challenged you!",
+    "friend": "Your friend",
+    "you": "You",
+    "vs": "VS",
+    "score": "{{score}} / {{total}}",
+    "scoreA11y": "Score to beat: {{score}} out of {{total}}",
+    "time": "in {{clock}}",
+    "rulesTitle": "Rules",
+    "rule1": "The same {{total}} questions, in the same order.",
+    "rule2": "Higher score wins. If scores are equal, the faster time wins.",
+    "rule3": "The timer starts when you begin and is kept by our server.",
+    "playSoon": "Playing challenges arrives in the next update.",
+    "home": "Go to Home",
+    "goneTitle": "This challenge is not available",
+    "expired": "This challenge has expired. Challenges last 7 days.",
+    "unknown": "The link is wrong or incomplete. Ask your friend to send it again.",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't open the challenge. Try again."
+    }
   }
 }

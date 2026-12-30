@@ -64,3 +64,19 @@ The staging release pushes `supabase/config.toml`, which turns on authenticator-
 - Unit: `pnpm --filter @fizzix/web test` (vitest).
 - End to end: see `apps/web/e2e/README.md` (Playwright, local Supabase stack). CI runs it in
   the "E2E (web)" workflow.
+
+## Challenge links (GU-01)
+
+The web app also serves the public challenge page `/c/<token>` and
+`/.well-known/assetlinks.json`, so a challenge link opens the installed app (Android App
+Links) and the page otherwise. Set these in Vercel (Project → Settings → Environment
+Variables), then redeploy:
+
+| Name                   | Value                                                                  |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `ANDROID_APP_PACKAGES` | `lk.fizzix.app.staging` (add `lk.fizzix.app` for the Play app)         |
+| `ANDROID_CERT_SHA256`  | the certificate shown in the "Release to staging" summary (comma list) |
+| `APP_SCHEME`           | `fizzix` (the "Open in the app" button; leave empty to hide it)        |
+
+None is a secret. Without them the page still works; the link just opens in the browser.
+The Play Store app's certificate (Play Console → App integrity) is added before launch.

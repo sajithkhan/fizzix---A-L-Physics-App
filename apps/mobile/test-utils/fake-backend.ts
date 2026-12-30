@@ -90,6 +90,9 @@ export interface FakeBackendOptions {
   setResultSpeedXp?: number;
   /** ST-35 · XP the student had before this set (default 0); levels are 200 XP. */
   xpBefore?: number;
+  /** GU-01 · what get_challenge returns (default: Arjun's open challenge), or its error. */
+  invite?: Record<string, unknown>;
+  inviteError?: FakeError;
   /** ST-36 · create_challenge fails with this. */
   challengeError?: FakeError;
   /** ST-20: get_similar_question fails (e.g. no_similar). */
@@ -566,6 +569,24 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       if (name === 'get_explanation_audio') {
         if (opts.audioError) return Promise.resolve({ data: null, error: opts.audioError });
         return Promise.resolve({ data: { parts: opts.audioParts ?? AUDIO_PARTS }, error: null });
+      }
+      if (name === 'get_challenge') {
+        if (opts.inviteError) return Promise.resolve({ data: null, error: opts.inviteError });
+        return Promise.resolve({
+          data: opts.invite ?? {
+            status: 'open',
+            app_name: 'Fizzix',
+            download_url: 'https://play.google.com/store/apps/details?id=lk.fizzix.app',
+            sender: 'Arjun',
+            score: 8,
+            total: 10,
+            seconds: 134,
+            unit: { en: 'Mechanics', ta: 'பொறிமுறை', si: 'යාන්ත්‍ර විද්‍යාව' },
+            medium: 'ta',
+            expires_at: '2027-01-06T09:24:00+00:00',
+          },
+          error: null,
+        });
       }
       if (name === 'create_challenge') {
         if (opts.challengeError) return Promise.resolve({ data: null, error: opts.challengeError });

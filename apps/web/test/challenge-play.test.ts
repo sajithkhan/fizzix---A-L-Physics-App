@@ -7,6 +7,7 @@ import {
   signPictures,
   startPlay,
   toPlayError,
+  whatsappShareUrl,
 } from '@/lib/challenge-play';
 import { en } from '@/i18n/en';
 
@@ -123,7 +124,16 @@ describe('saveAnswer and finishPlay', () => {
   });
 
   it('finishing returns my score and time from the server', async () => {
-    const result = { nickname: 'Kavi', score: 2, total: 3, seconds: 95 };
+    const result = {
+      nickname: 'Kavi',
+      score: 2,
+      total: 3,
+      seconds: 95,
+      sender: 'Arjun',
+      sender_score: 2,
+      sender_seconds: 60,
+      outcome: 'lost',
+    };
     const c = client({ data: result, error: null });
     expect(await finishPlay(c.fake, PLAY)).toEqual({ ok: true, value: result });
     expect(c.rpc).toHaveBeenCalledWith('finish_challenge_play', { p_play_token: PLAY });
@@ -164,5 +174,45 @@ describe('copy', () => {
       expect(en.play.errors[code]).toMatch(/^[A-Z]/);
       expect(toPlayError({ message: code })).toBe(code);
     }
+  });
+});
+
+describe('GU-03 sharing', () => {
+  it('a WhatsApp link with the text filled in', () => {
+    expect(whatsappShareUrl('I got 7/10! https://x.app/c/abc')).toBe(
+      'https://wa.me/?text=I%20got%207%2F10!%20https%3A%2F%2Fx.app%2Fc%2Fabc',
+    );
+  });
+
+  it('my result says who won and links the same challenge', () => {
+    const text = en.play.shareResultText({
+      score: 7,
+      total: 10,
+      clock: '4:05',
+      sender: 'Arjun',
+      app: 'Fizzix',
+      outcome: 'won',
+      url: 'https://x.app/c/abc',
+    });
+    expect(text).toBe(
+      "I got 7/10 (4:05) in Arjun's Fizzix challenge and won! Try the same questions: https://x.app/c/abc",
+    );
+  });
+
+  it('a new challenge gives my score to beat', () => {
+    expect(
+      en.play.shareChallengeText({
+        score: 7,
+        total: 10,
+        clock: '4:05',
+        url: 'https://x.app/c/abc',
+      }),
+    ).toBe('I got 7/10 in 4:05 on these 10 MCQs. Can you beat me? https://x.app/c/abc');
+  });
+
+  it('the title names the winner', () => {
+    expect(en.play.resultTitle.won('Kavi')).toBe('You won, Kavi!');
+    expect(en.play.resultTitle.lost('Arjun')).toBe('Arjun won this time');
+    expect(en.play.resultTitle.draw()).toBe("It's a draw!");
   });
 });

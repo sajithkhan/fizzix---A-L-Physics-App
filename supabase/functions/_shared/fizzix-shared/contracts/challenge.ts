@@ -89,6 +89,11 @@ export const ChallengePlayResult = z
     score: z.number().int().min(0),
     total: z.number().int().min(1).max(50),
     seconds: z.number().int().min(0),
+    /** GU-03 · the sender's first name, score and time, and who won (worked out by the server). */
+    sender: z.string().min(1).nullable(),
+    sender_score: z.number().int().min(0),
+    sender_seconds: z.number().int().min(0),
+    outcome: z.enum(['won', 'lost', 'draw']),
   })
   .strict();
 export type ChallengePlayResult = z.infer<typeof ChallengePlayResult>;

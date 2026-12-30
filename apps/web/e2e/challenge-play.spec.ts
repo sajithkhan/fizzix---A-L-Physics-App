@@ -5,6 +5,7 @@ import { admin, challengeToken } from './helpers';
 // AC1 "Accept the challenge" starts the same questions in the same order, with a timer.
 // AC2 Only a nickname is asked: no phone number or sign-in.
 // AC3 Timer and score come from the server: a reload keeps the same clock and answers.
+// GU-03 The result shows both scores and the winner; answers stay locked; sharing on WhatsApp.
 
 test.use({ ...devices['Pixel 7'], hasTouch: true });
 
@@ -73,10 +74,8 @@ test('a friend accepts with a nickname, answers on a phone and gets a score', as
   await expect(page.getByTestId('play-confirm')).toContainText('1 question has no answer');
   await page.getByTestId('play-confirm-ok').tap();
 
-  await expect(page.getByTestId('play-result')).toContainText('Well played, Kavi!');
-  await expect(page.getByTestId('play-score')).toHaveText(/^[0-2] \/ 3$/);
-  await expect(page.getByTestId('play-time')).toHaveText(/^in \d+:\d\d$/);
-  await expect(page.getByRole('link', { name: /Get Fizzix/ })).toBeVisible();
+  await expect(page.getByTestId('play-result')).toBeVisible();
+  await expect(page.getByTestId('play-score')).toContainText(/[0-2] \/ 3/);
 
   // The server kept the nickname and the score it counted.
   const { data: plays } = await admin()
@@ -102,7 +101,7 @@ test('time up: the server ends the play and shows the score', async ({ page }) =
 
   await page.getByTestId('play-option-3').tap();
   await expect(page.getByTestId('play-time-up')).toHaveText('Time is up.');
-  await expect(page.getByTestId('play-score')).toHaveText('0 / 3');
+  await expect(page.getByTestId('play-score')).toContainText('0 / 3');
 });
 
 test('an expired challenge cannot be played', async ({ page }) => {
@@ -113,4 +112,62 @@ test('an expired challenge cannot be played', async ({ page }) => {
     .eq('token', token);
   await page.goto(`/c/${token}/play`);
   await expect(page.getByTestId('play-gone')).toHaveText('This challenge is not available');
+});
+
+test('GU-03: both scores, the winner, locked answers and WhatsApp sharing', async ({ page }) => {
+  const token = await challengeToken();
+  // The sender's score to beat, as the server stored it.
+  const { data: c } = await admin()
+    .from('challenges')
+    .select('score, seconds')
+    .eq('token', token)
+    .single();
+  const sender = c as { score: number; seconds: number };
+
+  await page.goto(`/c/${token}/play`);
+  await page.getByTestId('play-nickname').fill('Kavi');
+  await page.getByTestId('play-start').tap();
+  await page.getByTestId('play-map-3').tap();
+  await page.getByTestId('play-finish').tap();
+  await page.getByTestId('play-confirm-ok').tap();
+
+  // No answers given: 0 / 3. The sender wins unless they also got 0 and were slower.
+  await expect(page.getByTestId('play-score')).toContainText('0 / 3');
+  await expect(page.getByTestId('play-sender-score')).toContainText(`${sender.score} / 3`);
+  await expect(page.getByTestId('play-sender-score')).toContainText('Arjun');
+  await expect(page.getByTestId('play-outcome')).toHaveText(
+    sender.score > 0 ? 'Arjun won this time' : /You won, Kavi!|Arjun won this time|draw/,
+  );
+
+  // Answers and explanations stay locked, with the app to unlock them.
+  await expect(page.getByTestId('play-locked')).toContainText(
+    'Answers and explanations are locked',
+  );
+  await expect(page.getByRole('link', { name: 'Download the app to unlock' })).toHaveAttribute(
+    'href',
+    'https://play.google.com/store/apps/details?id=lk.fizzix.app',
+  );
+  await expect(page.getByText(/correct answer|சரியான விடை/i)).toHaveCount(0);
+
+  // WhatsApp: my result, or a new challenge with the same link.
+  const link = `/c/${token}`;
+  const result = await page.getByTestId('play-share-result').getAttribute('href');
+  expect(result).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(decodeURIComponent(result!.split('text=')[1]!)).toMatch(
+    new RegExp(
+      `^I got 0/3 \\(\\d+:\\d\\d\\) in Arjun's Fizzix challenge and (won|lost|drew)! .*${link}$`,
+    ),
+  );
+  const counter = await page.getByTestId('play-share-challenge').getAttribute('href');
+  expect(decodeURIComponent(counter!.split('text=')[1]!)).toMatch(
+    new RegExp(`Can you beat me\\? .*${link}$`),
+  );
+
+  // A reload shows the same result (the play is over).
+  await page.reload();
+  await expect(page.getByTestId('play-sender-score')).toContainText(`${sender.score} / 3`);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });

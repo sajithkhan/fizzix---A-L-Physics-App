@@ -88,11 +88,20 @@ describe('GU-02 play contracts', () => {
     ).toBe(false);
   });
 
-  it('the result: my score and time', () => {
-    expect(
-      ChallengePlayResult.safeParse({ nickname: 'Kavi', score: 7, total: 10, seconds: 300 })
-        .success,
-    ).toBe(true);
+  it('the result: both scores and who won, never the answers (GU-03)', () => {
+    const result = {
+      nickname: 'Kavi',
+      score: 7,
+      total: 10,
+      seconds: 300,
+      sender: 'Arjun',
+      sender_score: 8,
+      sender_seconds: 134,
+      outcome: 'lost',
+    };
+    expect(ChallengePlayResult.safeParse(result).success).toBe(true);
+    expect(ChallengePlayResult.safeParse({ ...result, outcome: 'maybe' }).success).toBe(false);
+    expect(ChallengePlayResult.safeParse({ ...result, answers: [2, 1] }).success).toBe(false);
   });
 
   it('nicknames: trimmed, 1-20 characters, no links, not a phone number', () => {

@@ -184,12 +184,39 @@ export const en = {
     saving: 'Saving…',
     saveFailed: 'Your answer was not saved. Check your connection and tap it again.',
     timeUp: 'Time is up.',
-    resultTitle: (name: string) => `Well played, ${name}!`,
+    resultTitle: {
+      won: (name: string) => `You won, ${name}!`,
+      lost: (sender: string) => `${sender} won this time`,
+      draw: () => "It's a draw!",
+    },
+    resultYou: 'You',
+    resultFriend: 'A friend',
+    resultVs: 'vs',
     resultScore: (score: number, total: number) => `${score} / ${total}`,
-    resultScoreLabel: (score: number, total: number) => `Your score: ${score} out of ${total}`,
+    resultScoreLabel: (who: string, score: number, total: number, clock: string) =>
+      `${who}: ${score} out of ${total} in ${clock}`,
     resultTime: (clock: string) => `in ${clock}`,
-    resultNext: 'Who won, and the answers, arrive in the next update.',
-    getApp: (app: string) => `Get ${app} for answers and explanations`,
+    resultRule: 'Higher score wins. Equal scores: the faster time wins.',
+    lockedTitle: 'Answers and explanations are locked',
+    lockedBody: (total: number) =>
+      `See the right answer and a step-by-step explanation for all ${total} questions in the app.`,
+    unlock: 'Download the app to unlock',
+    shareResult: 'Share my result on WhatsApp',
+    shareChallenge: 'Challenge another friend',
+    shareResultText: (p: {
+      score: number;
+      total: number;
+      clock: string;
+      sender: string;
+      app: string;
+      outcome: 'won' | 'lost' | 'draw';
+      url: string;
+    }) =>
+      `I got ${p.score}/${p.total} (${p.clock}) in ${p.sender}'s ${p.app} challenge and ${
+        p.outcome === 'won' ? 'won' : p.outcome === 'lost' ? 'lost' : 'drew'
+      }! Try the same questions: ${p.url}`,
+    shareChallengeText: (p: { score: number; total: number; clock: string; url: string }) =>
+      `I got ${p.score}/${p.total} in ${p.clock} on these ${p.total} MCQs. Can you beat me? ${p.url}`,
     errors: {
       invalid_nickname: 'Use 1 to 20 letters or numbers. No links or phone numbers.',
       challenge_expired: 'This challenge has expired. Challenges last 7 days.',

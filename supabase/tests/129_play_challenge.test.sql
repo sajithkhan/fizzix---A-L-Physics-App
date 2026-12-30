@@ -103,7 +103,7 @@ reset role;
 update public.challenge_plays set started_at = now() - interval '95 seconds';
 set local role anon;
 create temp table r1 as select public.finish_challenge_play((select t from tok)) as r;
-select is((select r from r1) - 'seconds',
+select is((select jsonb_build_object('nickname', r -> 'nickname', 'score', r -> 'score', 'total', r -> 'total') from r1),
           '{"nickname":"கவி","score":2,"total":3}'::jsonb, 'my score, counted from the keys');
 select is((select (r ->> 'seconds')::int from r1), 95, 'my time, from the server''s clock');
 select is(public.finish_challenge_play((select t from tok)), (select r from r1),

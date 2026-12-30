@@ -123,6 +123,9 @@ export const MyChallenge = z
     expires_at: z.string(),
     expired: z.boolean(),
     unit: UnitNames.nullable(),
+    /** ST-39 · where a rematch starts (null when the unit was removed). */
+    unit_id: z.string().uuid().nullable(),
+    unit_position: z.number().int().min(1).nullable(),
     score: z.number().int().min(0),
     total: z.number().int().min(1).max(50),
     seconds: z.number().int().min(0),

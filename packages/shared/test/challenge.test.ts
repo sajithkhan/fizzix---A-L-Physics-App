@@ -121,6 +121,8 @@ describe('ST-38 my challenges', () => {
     expires_at: '2027-01-06T10:00:00+00:00',
     expired: false,
     unit: { en: 'Mechanics', ta: 'பொறிமுறை' },
+    unit_id: '22222222-2222-4222-8222-222222222222',
+    unit_position: 3,
     score: 7,
     total: 10,
     seconds: 200,

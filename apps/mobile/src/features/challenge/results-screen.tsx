@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { clockTime, unitName, type ChallengeFriendResult, type MyChallenge } from '@fizzix/shared';
+import {
+  clockTime,
+  unitName,
+  whatsAppShareUrl,
+  type ChallengeFriendResult,
+  type MyChallenge,
+} from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { EmptyState } from '@/components/empty-state';
 import { ErrorMessage } from '@/components/error-message';
@@ -140,6 +146,11 @@ function ChallengeCard(props: { index: number; challenge: MyChallenge; medium: '
             result={r}
             mine={{ score: c.score, seconds: c.seconds }}
             total={c.total}
+            rematch={
+              c.unit_id && c.unit_position
+                ? { unitId: c.unit_id, position: c.unit_position, name: unit }
+                : null
+            }
           />
         ))
       )}
@@ -152,10 +163,47 @@ function FriendRow(props: {
   result: ChallengeFriendResult;
   mine: { score: number; seconds: number };
   total: number;
+  /** ST-39 · the unit a rematch starts in (none when the unit is gone). */
+  rematch: { unitId: string; position: number; name: string } | null;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const router = useRouter();
+  const [noWhatsApp, setNoWhatsApp] = useState(false);
   const r = props.result;
+
+  // ST-39: a new set of new questions in the same unit; its result sends the new challenge.
+  const onRematch = () => {
+    if (!props.rematch) return;
+    analytics.track('challenge_rematch', { unit_position: props.rematch.position });
+    router.push({
+      pathname: '/practice',
+      params: {
+        unit: props.rematch.unitId,
+        name: props.rematch.name,
+        position: String(props.rematch.position),
+      },
+    });
+  };
+
+  // ST-39: tell the friend the result on WhatsApp (they pick the chat).
+  const onTell = async () => {
+    setNoWhatsApp(false);
+    const text = t(`results.tell.${r.outcome}`, {
+      name: r.nickname,
+      mine: props.mine.score,
+      myClock: clockTime(props.mine.seconds),
+      theirs: r.score,
+      theirClock: clockTime(r.seconds),
+      total: props.total,
+    });
+    try {
+      await Linking.openURL(whatsAppShareUrl(text));
+      analytics.track('challenge_result_told', { outcome: r.outcome });
+    } catch {
+      setNoWhatsApp(true);
+    }
+  };
   const verdict =
     r.outcome === 'won'
       ? t('results.youWon')
@@ -228,6 +276,47 @@ function FriendRow(props: {
           </View>
         ))}
       </View>
+      <View style={styles.actions}>
+        {props.rematch ? (
+          <Pressable
+            testID={`${props.testID}-rematch`}
+            accessibilityRole="button"
+            accessibilityHint={t('results.rematchHint')}
+            onPress={onRematch}
+            style={({ pressed }) => [
+              styles.action,
+              { backgroundColor: colors.primary },
+              pressed && styles.dim,
+            ]}
+          >
+            <Text style={[styles.actionText, { color: colors.onPrimary }]}>
+              {t('results.rematch')}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          testID={`${props.testID}-tell`}
+          accessibilityRole="button"
+          onPress={() => void onTell()}
+          style={({ pressed }) => [
+            styles.action,
+            { borderColor: colors.primary, borderWidth: 2 },
+            pressed && styles.dim,
+          ]}
+        >
+          <Text numberOfLines={1} style={[styles.actionText, { color: colors.primary }]}>
+            {t('results.tellButton', { name: r.nickname })}
+          </Text>
+        </Pressable>
+      </View>
+      {noWhatsApp ? (
+        <Text
+          testID={`${props.testID}-no-whatsapp`}
+          style={[styles.meta, { color: colors.danger }]}
+        >
+          {t('results.noWhatsApp')}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -257,4 +346,15 @@ const styles = StyleSheet.create({
   sideLabel: { fontSize: 13, fontWeight: '600', maxWidth: '90%' },
   sideScore: { fontSize: 24, fontWeight: '800' },
   sideTime: { fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 10 },
+  action: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  actionText: { fontSize: 15, fontWeight: '700' },
+  dim: { opacity: 0.7 },
 });

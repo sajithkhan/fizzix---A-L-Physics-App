@@ -895,6 +895,15 @@
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "internal": "Something went wrong. Try again."
-    }
+    },
+    "rematch": "Rematch",
+    "rematchHint": "Play 10 new questions in the same unit, then send a new challenge",
+    "tellButton": "Tell {{name}}",
+    "tell": {
+      "won": "Hi {{name}}! I got {{mine}}/{{total}} in {{myClock}} and you got {{theirs}}/{{total}} in {{theirClock}}. I won this time. Rematch?",
+      "lost": "Hi {{name}}! You got {{theirs}}/{{total}} in {{theirClock}} and I got {{mine}}/{{total}} in {{myClock}}. You won this time. Rematch?",
+      "draw": "Hi {{name}}! We both got {{mine}}/{{total}} in {{myClock}}. It's a draw. Rematch?"
+    },
+    "noWhatsApp": "WhatsApp didn't open. Is it installed?"
   }
 }

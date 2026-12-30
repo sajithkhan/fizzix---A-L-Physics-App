@@ -256,6 +256,10 @@ jobs:
           fi
           cp "$apk" "$RUNNER_TEMP/fizzix-staging-$VERSION_CODE.apk"
           rm -f "$RELEASE_KEYSTORE_PATH"
+          # GU-01: the signing certificate's public SHA-256, for the web's assetlinks.json
+          # (Vercel env ANDROID_CERT_SHA256) so challenge links open the app. Not a secret.
+          sha=$(grep -m1 -i "certificate SHA-256 digest" /tmp/certs.txt | awk '{print toupper($NF)}' | sed 's/../&:/g; s/:$//')
+          echo "APP_CERT_SHA256=$sha" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
@@ -273,4 +277,5 @@ jobs:
             echo "- Commit: \`${GITHUB_SHA::7}\`"
             echo "- APK: fizzix-staging-$VERSION_CODE.apk"
             echo "- Finished: $(TZ=Asia/Colombo date '+%-I:%M %p') Sri Lanka time"
+            echo "- App Links certificate (Vercel \`ANDROID_CERT_SHA256\`): \`$APP_CERT_SHA256\`"
           } >> "$GITHUB_STEP_SUMMARY"

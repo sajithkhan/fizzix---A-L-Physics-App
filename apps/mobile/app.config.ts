@@ -5,6 +5,10 @@ import brand from './src/brand/brand.json';
 // Store app: their own package and name, and a version code that rises with every release.
 const staging = process.env.APP_VARIANT === 'staging';
 const versionCode = Number(process.env.APP_VERSION_CODE ?? '1');
+// GU-01: challenge links (https://<host>/c/<token>) open the app when it is installed. The
+// host is the brand's web address (brand_config.share_base_url on the server); a build for
+// another domain sets APP_LINK_HOST.
+const linkHost = process.env.APP_LINK_HOST ?? brand.webHost;
 
 /**
  * App identity comes from src/brand/brand.json so a white-label build swaps one file.
@@ -26,6 +30,16 @@ const config: ExpoConfig = {
       backgroundColor: brand.colors.primary,
     },
     allowBackup: false,
+    // GU-01: Android App Links. The site's /.well-known/assetlinks.json names this package and
+    // its signing certificate, so Android opens challenge links here without asking.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [{ scheme: 'https', host: linkHost, pathPrefix: '/c/' }],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   ios: { bundleIdentifier: brand.iosBundleId, supportsTablet: false },
   plugins: [

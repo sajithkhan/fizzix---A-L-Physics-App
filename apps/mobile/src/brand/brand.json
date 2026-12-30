@@ -8,5 +8,6 @@
     "primary": "#1E3A8A",
     "primaryDark": "#2563EB",
     "accentDark": "#60A5FA"
-  }
+  },
+  "webHost": "fizzix-a-l-physics-app.vercel.app"
 }

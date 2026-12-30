@@ -15,6 +15,7 @@ import {
   saveAnswer,
   signPictures,
   startPlay,
+  whatsappShareUrl,
   type PlayError,
 } from '@/lib/challenge-play';
 
@@ -238,6 +239,15 @@ export function ChallengePlayer(props: {
 
   if (phase.name === 'done') {
     const { result } = phase;
+    const sender = result.sender ?? en.play.resultFriend;
+    const url = `${window.location.origin}/c/${token}`;
+    const myClock = clockTime(result.seconds);
+    const title =
+      result.outcome === 'won'
+        ? en.play.resultTitle.won(result.nickname)
+        : result.outcome === 'lost'
+          ? en.play.resultTitle.lost(sender)
+          : en.play.resultTitle.draw();
     return (
       <Main>
         <section data-testid="play-result" className="flex flex-col gap-4">
@@ -250,32 +260,98 @@ export function ChallengePlayer(props: {
               {en.play.timeUp}
             </p>
           ) : null}
-          <div className="rounded-xl bg-brand p-6 text-center text-white">
-            <h1 className="text-xl font-bold">{en.play.resultTitle(result.nickname)}</h1>
-            <p
-              data-testid="play-score"
-              aria-label={en.play.resultScoreLabel(result.score, result.total)}
-              className="mt-2 text-5xl font-extrabold"
-            >
-              {en.play.resultScore(result.score, result.total)}
-            </p>
-            <p data-testid="play-time" className="mt-1 opacity-90">
-              {en.play.resultTime(clockTime(result.seconds))}
-            </p>
+
+          {/* Both scores and who won, as the server worked it out. */}
+          <div className="rounded-xl bg-brand p-5 text-center text-white">
+            <h1 data-testid="play-outcome" className="text-xl font-bold">
+              {result.outcome === 'won' ? '🏆 ' : ''}
+              {title}
+            </h1>
+            <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <Side
+                testId="play-score"
+                who={en.play.resultYou}
+                name={result.nickname}
+                score={result.score}
+                total={result.total}
+                seconds={result.seconds}
+                winner={result.outcome === 'won'}
+              />
+              <span aria-hidden className="text-lg font-bold opacity-80">
+                {en.play.resultVs}
+              </span>
+              <Side
+                testId="play-sender-score"
+                who={sender}
+                name={sender}
+                score={result.sender_score}
+                total={result.total}
+                seconds={result.sender_seconds}
+                winner={result.outcome === 'lost'}
+              />
+            </div>
+            <p className="mt-3 text-xs opacity-90">{en.play.resultRule}</p>
           </div>
-          <p className="text-center text-sm text-slate-600 system-dark:text-slate-300">
-            {en.play.resultNext}
-          </p>
-          {props.downloadUrl ? (
-            <a
-              data-testid="play-get-app"
-              href={props.downloadUrl}
-              rel="noopener noreferrer"
-              className={`${bigButton} bg-brand text-white focus-visible:ring-brand`}
-            >
-              {en.play.getApp(props.appName)}
-            </a>
-          ) : null}
+
+          {/* Answers stay locked here; the app unlocks them. */}
+          <div
+            data-testid="play-locked"
+            className="rounded-xl border border-slate-200 bg-white p-4 system-dark:border-slate-800 system-dark:bg-slate-900"
+          >
+            <p className="flex items-center gap-2 font-bold">
+              <span aria-hidden>🔒</span>
+              {en.play.lockedTitle}
+            </p>
+            <p className="mt-1 text-sm text-slate-600 system-dark:text-slate-300">
+              {en.play.lockedBody(result.total)}
+            </p>
+            {props.downloadUrl ? (
+              <a
+                data-testid="play-get-app"
+                href={props.downloadUrl}
+                rel="noopener noreferrer"
+                className={`${bigButton} mt-3 bg-brand text-white focus-visible:ring-brand`}
+              >
+                {en.play.unlock}
+              </a>
+            ) : null}
+          </div>
+
+          <a
+            data-testid="play-share-result"
+            href={whatsappShareUrl(
+              en.play.shareResultText({
+                score: result.score,
+                total: result.total,
+                clock: myClock,
+                sender,
+                app: props.appName,
+                outcome: result.outcome,
+                url,
+              }),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${bigButton} bg-[#1f7a4d] text-white focus-visible:ring-[#1f7a4d]`}
+          >
+            {en.play.shareResult}
+          </a>
+          <a
+            data-testid="play-share-challenge"
+            href={whatsappShareUrl(
+              en.play.shareChallengeText({
+                score: result.score,
+                total: result.total,
+                clock: myClock,
+                url,
+              }),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${bigButton} border-2 border-[#1f7a4d] text-[#1f7a4d] focus-visible:ring-[#1f7a4d] system-dark:border-emerald-400 system-dark:text-emerald-300`}
+          >
+            {en.play.shareChallenge}
+          </a>
         </section>
       </Main>
     );
@@ -498,6 +574,34 @@ export function ChallengePlayer(props: {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function Side(props: {
+  testId: string;
+  who: string;
+  name: string;
+  score: number;
+  total: number;
+  seconds: number;
+  winner: boolean;
+}) {
+  const clock = clockTime(props.seconds);
+  return (
+    <div
+      data-testid={props.testId}
+      aria-label={en.play.resultScoreLabel(props.name, props.score, props.total, clock)}
+      className={`rounded-lg px-2 py-3 ${props.winner ? 'bg-white/20 ring-2 ring-white' : ''}`}
+    >
+      <p className="truncate text-sm opacity-90">
+        {props.winner ? '🏆 ' : ''}
+        {props.who}
+      </p>
+      <p className="text-3xl font-extrabold tabular-nums">
+        {en.play.resultScore(props.score, props.total)}
+      </p>
+      <p className="text-sm tabular-nums opacity-90">{en.play.resultTime(clock)}</p>
     </div>
   );
 }

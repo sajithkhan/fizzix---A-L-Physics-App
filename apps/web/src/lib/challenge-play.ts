@@ -131,3 +131,8 @@ export async function signPictures(
     return {};
   }
 }
+
+/** GU-03 · a WhatsApp share link with the text filled in (the friend picks who to send it to). */
+export function whatsappShareUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

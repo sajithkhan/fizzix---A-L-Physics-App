@@ -153,6 +153,27 @@ export const en = {
     errorTitle: 'Could not open the challenge',
     errorBody: 'Something went wrong. Refresh the page to try again.',
   },
+  /** ST-61 · a shared Fizzle result. */
+  fizzleShare: {
+    pageTitle: 'Fizzle',
+    title: (sender: string | null, day: number) =>
+      `${sender ?? 'Your friend'} played Fizzle Day ${day}`,
+    right: (seconds: number) => `✅ Right in ${seconds} s`,
+    wrong: (seconds: number) => `❌ Wrong, in ${seconds} s`,
+    timedOut: "❌ Time's up",
+    top: (percent: number) => `Top ${percent}% of today's players`,
+    todayBody: (app: string) =>
+      `One question a day, 60 seconds, the same for everyone. Play today's question in ${app} and try to beat them.`,
+    pastBody: (app: string) => `That Fizzle is over. A new one comes every morning in ${app}.`,
+    noAnswer: 'The question and the answer stay hidden, so you can play it fairly.',
+    openApp: 'Play in the app',
+    getApp: (app: string) => `Get ${app}`,
+    goneTitle: 'This result is not available',
+    unknownBody: 'The link is wrong or incomplete. Ask your friend to send it again.',
+    getAppBody: (app: string) => `Get ${app} and play a Fizzle every day.`,
+    errorTitle: 'Could not open the result',
+    errorBody: 'Something went wrong. Refresh the page to try again.',
+  },
   /** GU-02 · playing a challenge in the browser. */
   play: {
     pageTitle: 'Play the challenge',

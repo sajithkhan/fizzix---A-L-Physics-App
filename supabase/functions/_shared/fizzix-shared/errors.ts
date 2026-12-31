@@ -67,6 +67,8 @@ export const ERROR_CODES = [
   // ST-60 Fizzle
   'no_fizzle',
   'not_started',
+  // ST-61
+  'not_played',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -135,6 +137,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   play_finished: 409,
   no_fizzle: 404,
   not_started: 409,
+  not_played: 409,
   internal: 500,
 };
 

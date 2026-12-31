@@ -8,6 +8,7 @@ appId: lk.fizzix.app
 name: ST-60 Fizzle, one daily question
 tags:
   - ST-60
+  - ST-61
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -78,3 +79,14 @@ tags:
     timeout: 20000
 - assertNotVisible:
     id: fizzle-start
+# ST-61 · after playing, Share opens the phone's share sheet with the card (no question or
+# answer). The system sheet is not ours to test, so the flow checks the button and goes back.
+- scrollUntilVisible:
+    element:
+      id: fizzle-share
+    direction: DOWN
+- tapOn:
+    id: fizzle-share
+- back
+- assertNotVisible:
+    id: fizzle-share-error

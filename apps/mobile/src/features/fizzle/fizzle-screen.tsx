@@ -12,6 +12,7 @@ import { TextButton } from '@/components/text-button';
 import { McqQuestion } from '@/features/practice/mcq-question';
 import { analytics } from '@/lib/analytics';
 import { radius, space, useTheme, type Palette } from '@/theme';
+import { FizzleShare } from './fizzle-share';
 import { answerFizzle, loadFizzle, startFizzle, type FizzleError } from './fizzle';
 
 type State =
@@ -290,6 +291,7 @@ function Playing(props: {
             {t('fizzle.comeBack')}
           </Text>
           <Week week={fizzle.week} colors={colors} onPrimary />
+          <FizzleShare dayNumber={fizzle.day_number} result={result} />
         </View>
       ) : null}
     </View>

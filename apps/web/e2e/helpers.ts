@@ -290,3 +290,30 @@ export async function glossaryAudit(concept: string): Promise<string[]> {
     .filter((a) => a.details.concept === concept)
     .map((a) => a.action);
 }
+
+/** ST-61 · a student named "Kavi Raj" plays today's Fizzle and shares it: the link's token. */
+export async function fizzleShareToken(pick = 1): Promise<string> {
+  const student = await createUser('student');
+  const named = await admin()
+    .from('profiles')
+    .update({ display_name: 'Kavi Raj' })
+    .eq('id', student.id);
+  if (named.error) throw named.error;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!anonKey) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is needed for this test');
+  const me = createClient(url, anonKey, { auth: { persistSession: false } });
+  const signIn = await me.auth.signInWithPassword({
+    email: student.email,
+    password: student.password,
+  });
+  if (signIn.error) throw signIn.error;
+  const started = await me.rpc('start_fizzle');
+  if (started.error) throw started.error;
+  const answered = await me.rpc('answer_fizzle', { p_selected: pick });
+  if (answered.error) throw answered.error;
+  const shared = await me.rpc('share_fizzle');
+  if (shared.error) throw shared.error;
+  return (shared.data.url as string).split('/f/')[1]!;
+}

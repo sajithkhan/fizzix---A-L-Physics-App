@@ -941,6 +941,19 @@
       "session_expired": "Your session timed out. Log in again.",
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load today's Fizzle. Try again."
+    },
+    "share": {
+      "button": "Share with friends (no answer)",
+      "title": "{{app}} Fizzle · Day {{day}}",
+      "top": "Top {{percent}}%",
+      "beatMe": "Can you beat me? Try today's question:",
+      "errors": {
+        "not_played": "Play today's Fizzle first.",
+        "rate_limited": "Too many tries. Wait a few minutes.",
+        "session_expired": "Your session timed out. Log in again.",
+        "network": "No internet connection. Check it and try again.",
+        "internal": "Couldn't share right now. Try again."
+      }
     }
   }
 }

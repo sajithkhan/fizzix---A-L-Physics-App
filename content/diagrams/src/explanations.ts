@@ -193,7 +193,7 @@ export function writeSummary(results: WriteResult[]): string {
  */
 export function batchHeader(
   kind: string,
-  runId: string | undefined = process.env.GITHUB_RUN_ID,
+  runId: string | undefined,
   now: number = Date.now(),
 ): Record<string, string> {
   const run = runId && /^[A-Za-z0-9._-]{1,60}$/.test(runId) ? runId : `local-${now}`;

@@ -34,7 +34,7 @@ const items = readExplanations(join(content, 'explanations'), join(content, 'pap
 const supabase = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
   auth: { persistSession: false, autoRefreshToken: false },
   // One release run = one batch an admin can roll back (AD-15).
-  global: { headers: batchHeader('explanations') },
+  global: { headers: batchHeader('explanations', process.env.GITHUB_RUN_ID) },
 });
 
 const results = await writeAll(items, async (item) => {

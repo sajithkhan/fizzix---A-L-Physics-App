@@ -14,7 +14,9 @@ type Answer =
   | { status: 'sending'; picked: number }
   | { status: 'done'; picked: number; result: SubmitAnswerResponse }
   /** The server already has an answer for this question (e.g. a reply was lost). */
-  | { status: 'locked' };
+  | { status: 'locked' }
+  /** ST-60: the Fizzle's time ran out before a pick. */
+  | { status: 'timedOut'; result: SubmitAnswerResponse };
 
 /**
  * ST-15 · one MCQ with instant feedback (Screen 4). Five numbered options like the A/L paper.
@@ -34,11 +36,21 @@ export function McqQuestion(props: {
   onLimitReached?(): void;
   /** ST-24: the set's answered items, for "Offline" in the explanation. */
   setItemIds?: string[];
+  /** ST-60: sends the pick another way (the Fizzle's timed answer); default submit_answer. */
+  submit?(option: number): ReturnType<typeof submitAnswer>;
+  /** ST-60: open already answered (null pick = the time ran out). */
+  initial?: { picked: number | null; result: SubmitAnswerResponse };
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { item, unitName, unitPosition, onAnswered, onSimilar, onLimitReached } = props;
-  const [answer, setAnswer] = useState<Answer>({ status: 'open' });
+  const [answer, setAnswer] = useState<Answer>(() =>
+    props.initial
+      ? props.initial.picked === null
+        ? { status: 'timedOut', result: props.initial.result }
+        : { status: 'done', picked: props.initial.picked, result: props.initial.result }
+      : { status: 'open' },
+  );
   const [explaining, setExplaining] = useState(false);
   const sending = useRef(false);
   const pictures = useQuestionPictures(item);
@@ -46,10 +58,12 @@ export function McqQuestion(props: {
     pictures.state.status === 'ready' ? pictures.state.urls[path] : undefined;
 
   const pick = async (option: number) => {
-    if (sending.current || answer.status === 'done' || answer.status === 'locked') return;
+    if (sending.current || answer.status !== 'open') return;
     sending.current = true;
     setAnswer({ status: 'sending', picked: option });
-    const res = await submitAnswer(item.item_id, option);
+    const res = props.submit
+      ? await props.submit(option)
+      : await submitAnswer(item.item_id, option);
     sending.current = false;
     if (res.ok) {
       setAnswer({ status: 'done', picked: option, result: res.result });
@@ -72,8 +86,9 @@ export function McqQuestion(props: {
     }
   };
 
-  const locked = answer.status === 'done' || answer.status === 'locked';
-  const result = answer.status === 'done' ? answer.result : null;
+  const locked =
+    answer.status === 'done' || answer.status === 'locked' || answer.status === 'timedOut';
+  const result = answer.status === 'done' || answer.status === 'timedOut' ? answer.result : null;
 
   return (
     <View testID="practice-question" style={styles.gap}>

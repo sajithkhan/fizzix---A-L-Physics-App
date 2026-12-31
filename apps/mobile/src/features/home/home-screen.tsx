@@ -19,6 +19,7 @@ import { radius, space, useTheme, type Palette } from '@/theme';
 import { AddUnitSheet } from './add-unit-sheet';
 import { TodayCard } from './today-card';
 import { latestNewFriend, loadMyChallenges } from '@/features/challenge/my-challenges';
+import { loadFizzle } from '@/features/fizzle/fizzle';
 import { RenewalBanner } from '@/features/premium/renewal-banner';
 import {
   addTarget,
@@ -76,6 +77,14 @@ export function HomeScreen() {
     });
   }, []);
 
+  // ST-60: today's Fizzle on Home: my streak and whether I played today (null until known).
+  const [fizzle, setFizzle] = useState<{ streak: number; done: boolean } | null>(null);
+  const refreshFizzle = useCallback(() => {
+    void loadFizzle().then((res) => {
+      if (res.ok) setFizzle({ streak: res.value.streak, done: res.value.state === 'done' });
+    });
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
     const [mine, all] = await Promise.all([loadMyTargets(), loadUnits()]);
@@ -93,7 +102,8 @@ export function HomeScreen() {
     void loadMyProfile().then((p) => setName(p.name));
     void loadStreak().then(setStreak);
     refreshChallenges();
-  }, [refresh, refreshChallenges]);
+    refreshFizzle();
+  }, [refresh, refreshChallenges, refreshFizzle]);
 
   // ST-13: at midnight Sri Lanka time every unit's count starts again at 0 (the server
   // counts from 00:00). If Home is open then, or opened again on a later day, reload.
@@ -124,7 +134,8 @@ export function HomeScreen() {
       });
       // ST-38: a friend may have finished my challenge meanwhile (or I just looked).
       refreshChallenges();
-    }, [refreshChallenges]),
+      refreshFizzle();
+    }, [refreshChallenges, refreshFizzle]),
   );
 
   const available = useMemo(() => {
@@ -396,6 +407,37 @@ export function HomeScreen() {
         </Pressable>
       ) : null}
 
+      {/* ST-60: Screen 15, one question a day for everyone, and my Fizzle streak. */}
+      <Pressable
+        testID="home-fizzle"
+        accessibilityRole="button"
+        accessibilityHint={fizzle?.done ? t('home.fizzleDone') : t('home.fizzleHint')}
+        onPress={() => {
+          analytics.track('home_fizzle_opened', { done: fizzle?.done ?? false });
+          router.push('/fizzle');
+        }}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <View style={styles.fizzleHead}>
+          <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.fizzle')}</Text>
+          {fizzle && fizzle.streak > 0 ? (
+            <Text
+              testID="home-fizzle-streak"
+              style={[styles.fizzleStreak, { color: colors.label }]}
+            >
+              {t('home.fizzleStreak', { count: fizzle.streak })}
+            </Text>
+          ) : null}
+        </View>
+        <Text testID="home-fizzle-hint" style={[styles.tileHint, { color: colors.textMuted }]}>
+          {fizzle?.done ? t('home.fizzleDone') : t('home.fizzleHint')}
+        </Text>
+      </Pressable>
+
       {/* ST-29: Screen 8, build a model paper from the units I pick. */}
       <Pressable
         testID="home-paper"
@@ -522,6 +564,13 @@ function Chip(props: {
 }
 
 const styles = StyleSheet.create({
+  fizzleHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  fizzleStreak: { fontSize: 13, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

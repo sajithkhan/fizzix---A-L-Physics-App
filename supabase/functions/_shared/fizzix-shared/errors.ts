@@ -64,6 +64,9 @@ export const ERROR_CODES = [
   'unknown_play',
   'play_finished',
   'internal',
+  // ST-60 Fizzle
+  'no_fizzle',
+  'not_started',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -130,6 +133,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   invalid_nickname: 400,
   unknown_play: 404,
   play_finished: 409,
+  no_fizzle: 404,
+  not_started: 409,
   internal: 500,
 };
 

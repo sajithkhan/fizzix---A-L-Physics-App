@@ -263,7 +263,12 @@
     "challenges": "My challenges",
     "challengesHint": "See who won the challenges you sent",
     "challengeNew_one": "{{name}} finished your challenge. See who won",
-    "challengeNew_other": "{{count}} friends finished your challenges. See who won"
+    "challengeNew_other": "{{count}} friends finished your challenges. See who won",
+    "fizzle": "Today's Fizzle",
+    "fizzleHint": "One question for everyone. 60 seconds.",
+    "fizzleDone": "Done for today. Next one at 6:00 AM.",
+    "fizzleStreak_one": "{{count}} day streak",
+    "fizzleStreak_other": "{{count}} day streak"
   },
   "settings": {
     "title": "Settings",
@@ -905,5 +910,37 @@
       "draw": "Hi {{name}}! We both got {{mine}}/{{total}} in {{myClock}}. It's a draw. Rematch?"
     },
     "noWhatsApp": "WhatsApp didn't open. Is it installed?"
+  },
+  "fizzle": {
+    "title": "Today's Fizzle",
+    "close": "Close",
+    "day": "Day {{n}} · the same question for everyone",
+    "introTitle": "One question. One try.",
+    "introBody": "You get {{seconds}} seconds, timed by the server. Come back every day to keep your streak.",
+    "start": "Start the clock",
+    "timer": "{{elapsed}} / {{total}}",
+    "timerA11y": "{{left}} seconds left",
+    "right": "Right! {{seconds}} s",
+    "wrong": "Not this time. {{seconds}} s",
+    "timedOut": "Time's up",
+    "top": "Top {{percent}}% of today's players in your medium",
+    "comeBack": "A new Fizzle comes at 6:00 AM.",
+    "week": "This week",
+    "weekA11y": "This week: {{right}} right, {{wrong}} wrong",
+    "streak_one": "{{count}} day",
+    "streak_other": "{{count}} days",
+    "streakA11y_one": "Fizzle streak: {{count}} day in a row",
+    "streakA11y_other": "Fizzle streak: {{count}} days in a row",
+    "noneTitle": "No Fizzle yet",
+    "noneBody": "There are no questions in your medium yet. Check again tomorrow.",
+    "backHome": "Back to home",
+    "errors": {
+      "no_fizzle": "There's no Fizzle in your medium yet. Check again tomorrow.",
+      "already_answered": "You've already played today's Fizzle.",
+      "rate_limited": "Too many tries. Wait a few minutes.",
+      "session_expired": "Your session timed out. Log in again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load today's Fizzle. Try again."
+    }
   }
 }

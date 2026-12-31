@@ -93,6 +93,11 @@ export interface FakeBackendOptions {
   /** GU-01 · what get_challenge returns (default: Arjun's open challenge), or its error. */
   invite?: Record<string, unknown>;
   inviteError?: FakeError;
+  /**
+   * ST-60 · get_fizzle / start_fizzle / answer_fizzle: what each call returns (default: no
+   * Fizzle in my medium yet, a streak of 0).
+   */
+  fizzle?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
   myChallenges?: Record<string, unknown>;
   myChallengesError?: FakeError;
@@ -588,6 +593,17 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
             medium: 'ta',
             expires_at: '2027-01-06T09:24:00+00:00',
           },
+          error: null,
+        });
+      }
+      if (name === 'get_fizzle' || name === 'start_fizzle' || name === 'answer_fizzle') {
+        if (opts.fizzle) return Promise.resolve(opts.fizzle(name, args));
+        const week = Array.from({ length: 7 }, (_, i) => ({
+          day: `2026-12-2${i + 5}`,
+          correct: null,
+        }));
+        return Promise.resolve({
+          data: { state: 'none', day: '2026-12-31', seconds: 60, streak: 0, week },
           error: null,
         });
       }

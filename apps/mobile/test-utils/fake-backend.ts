@@ -596,7 +596,12 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           error: null,
         });
       }
-      if (name === 'get_fizzle' || name === 'start_fizzle' || name === 'answer_fizzle') {
+      if (
+        name === 'get_fizzle' ||
+        name === 'start_fizzle' ||
+        name === 'answer_fizzle' ||
+        name === 'share_fizzle'
+      ) {
         if (opts.fizzle) return Promise.resolve(opts.fizzle(name, args));
         const week = Array.from({ length: 7 }, (_, i) => ({
           day: `2026-12-2${i + 5}`,

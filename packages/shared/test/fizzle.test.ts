@@ -1,4 +1,4 @@
-import { FizzleResponse, fizzleSeconds } from '../src/index.ts';
+import { FizzleResponse, FizzleSharePage, fizzleSeconds, fizzleShareText } from '../src/index.ts';
 
 const week = Array.from({ length: 7 }, (_, i) => ({ day: `2026-12-2${i + 3}`, correct: null }));
 const base = {
@@ -67,5 +67,60 @@ describe('ST-60 Fizzle contract', () => {
   it('rounds a time to whole seconds', () => {
     expect(fizzleSeconds(12499)).toBe(12);
     expect(fizzleSeconds(-5)).toBe(0);
+  });
+});
+
+describe('ST-61 sharing a Fizzle result', () => {
+  const labels = {
+    title: (day: number) => `Fizzle Day ${day}`,
+    late: "Time's up",
+    top: (p: number) => `Top ${p}%`,
+    beatMe: 'Can you beat me?',
+  };
+  const url = 'https://share.example.test/f/AbCdEfGhIjKlMnOpQr_-12';
+
+  it('says the day, right or wrong, the time and the place, and nothing of the question', () => {
+    expect(
+      fizzleShareText(
+        { day_number: 47, is_correct: true, timed_out: false, seconds: 12, top_percent: 8 },
+        url,
+        labels,
+      ),
+    ).toBe(`Fizzle Day 47\n✅ 12 s · Top 8%\nCan you beat me?\n${url}`);
+    expect(
+      fizzleShareText(
+        { day_number: 3, is_correct: false, timed_out: false, seconds: 40, top_percent: null },
+        url,
+        labels,
+      ),
+    ).toBe(`Fizzle Day 3\n❌ 40 s\nCan you beat me?\n${url}`);
+    expect(
+      fizzleShareText(
+        { day_number: 3, is_correct: false, timed_out: true, seconds: 60, top_percent: null },
+        url,
+        labels,
+      ),
+    ).toBe(`Fizzle Day 3\n❌ Time's up\nCan you beat me?\n${url}`);
+  });
+
+  it('a shared page carries no question or answer', () => {
+    const open = {
+      status: 'open',
+      app_name: 'Fizzix',
+      download_url: null,
+      sender: 'Kavi',
+      day_number: 47,
+      medium: 'ta',
+      is_correct: true,
+      timed_out: false,
+      seconds: 12,
+      top_percent: 8,
+      today: true,
+    };
+    expect(FizzleSharePage.parse(open).status).toBe('open');
+    expect(FizzleSharePage.safeParse({ ...open, correct_option: 2 }).success).toBe(false);
+    expect(
+      FizzleSharePage.parse({ status: 'unknown', app_name: 'Fizzix', download_url: null }).status,
+    ).toBe('unknown');
   });
 });

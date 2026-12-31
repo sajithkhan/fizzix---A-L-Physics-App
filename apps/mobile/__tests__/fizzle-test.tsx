@@ -211,3 +211,81 @@ describe('ST-60 AC4: my streak on Home', () => {
     );
   });
 });
+
+/**
+ * ST-61 · Share my Fizzle result
+ * AC1 After playing, "Share" makes a card with the day number, ✅ or ❌, my time and my place.
+ *     It never shows the question or the answer.
+ * AC2 The card opens WhatsApp or Status (the share sheet); its link opens today's Fizzle.
+ */
+describe('ST-61 sharing my result', () => {
+  const URL = 'https://share.example.test/f/AbCdEfGhIjKlMnOpQr_-12';
+
+  it('Share opens the share sheet with day, ✅, time and place, and no question or answer', async () => {
+    const { Share } = jest.requireActual<typeof import('react-native')>('react-native');
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    await open('/fizzle', {
+      fizzle: server({
+        get_fizzle: { data: done(2, true), error: null },
+        share_fizzle: { data: { url: URL }, error: null },
+      }),
+    });
+    await fireEvent.press(await screen.findByTestId('fizzle-share'));
+    expect(share).toHaveBeenCalledTimes(1);
+    const message = share.mock.calls[0]![0].message!;
+    expect(message).toBe(
+      `Fizzix Fizzle · Day 47\n✅ 12 s · Top 8%\nCan you beat me? Try today's question:\n${URL}`,
+    );
+    for (const secret of [item.stem, ...item.options, 'v = u + at']) {
+      expect(message).not.toContain(secret);
+    }
+    expect(analytics.events()).toContainEqual({ name: 'fizzle_shared', props: { correct: true } });
+    share.mockRestore();
+  });
+
+  it('a wrong answer shares ❌ without a place', async () => {
+    const { Share } = jest.requireActual<typeof import('react-native')>('react-native');
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    await open('/fizzle', {
+      fizzle: server({
+        get_fizzle: { data: done(1, false), error: null },
+        share_fizzle: { data: { url: URL }, error: null },
+      }),
+    });
+    await fireEvent.press(await screen.findByTestId('fizzle-share'));
+    expect(share.mock.calls[0]![0].message).toContain('❌ 12 s\n');
+    expect(share.mock.calls[0]![0].message).not.toContain('Top');
+    share.mockRestore();
+  });
+
+  it('offline: says so and keeps the button', async () => {
+    await open('/fizzle', {
+      fizzle: server({
+        get_fizzle: { data: done(2, true), error: null },
+        share_fizzle: { data: null, error: { message: 'TypeError: Network request failed' } },
+      }),
+    });
+    await fireEvent.press(await screen.findByTestId('fizzle-share'));
+    expect(await screen.findByTestId('fizzle-share-error')).toHaveTextContent(
+      'No internet connection. Check it and try again.',
+    );
+    expect(screen.getByTestId('fizzle-share')).toBeEnabled();
+  });
+
+  it('there is no Share before I have played', async () => {
+    await open('/fizzle', { fizzle: server({ get_fizzle: { data: NEW, error: null } }) });
+    expect(await screen.findByTestId('fizzle-start')).toBeVisible();
+    expect(screen.queryByTestId('fizzle-share')).toBeNull();
+  });
+
+  it("a shared link opened in the app goes to today's Fizzle", async () => {
+    await open('/f/AbCdEfGhIjKlMnOpQr_-12', {
+      fizzle: server({ get_fizzle: { data: NEW, error: null } }),
+    });
+    expect(await screen.findByTestId('fizzle-start')).toBeVisible();
+  });
+});

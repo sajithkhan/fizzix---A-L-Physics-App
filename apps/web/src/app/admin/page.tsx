@@ -18,17 +18,19 @@ import { errorCodeOf } from '@/lib/review';
 import { filterArgs, loadFilters, saveFilters, type QueueFilters } from '@/lib/queue-filters';
 import { supabase } from '@/lib/supabase';
 import { useAccess } from '@/lib/use-access';
+import { useIsAdmin } from '@/lib/use-is-admin';
 
 type Filters = QueueFilters;
 
 export default function QueuePage() {
   const { ready } = useAccess('ok');
+  // Only shows admin buttons; the server checks the role again (review_approve_all, AD-14).
+  const isAdmin = useIsAdmin(ready);
   const [filters, setFilters] = useState<Filters>(loadFilters);
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<ReviewQueueRow[] | null>(null);
   const [years, setYears] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [approving, setApproving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -63,22 +65,6 @@ export default function QueuePage() {
         const all = (data ?? []).map((r: { year: number }) => r.year);
         setYears([...new Set(all)].sort((a, b) => b - a));
       });
-  }, [ready]);
-
-  useEffect(() => {
-    if (!ready) return;
-    void (async () => {
-      const sb = supabase();
-      const { data: userData } = await sb.auth.getUser();
-      if (!userData.user) return;
-      const { data } = await sb
-        .from('profiles')
-        .select('role')
-        .eq('id', userData.user.id)
-        .maybeSingle();
-      // Only shows the button; the server checks the role again (review_approve_all).
-      setIsAdmin((data as { role?: string } | null)?.role === 'admin');
-    })();
   }, [ready]);
 
   async function approveAll(expected: number) {
@@ -136,6 +122,15 @@ export default function QueuePage() {
             <span className="ml-2 text-sm font-normal text-slate-500">{en.queue.total(total)}</span>
           )}
         </h1>
+        {isAdmin && (
+          <Link
+            href="/admin/students"
+            className="text-sm text-brand hover:underline"
+            data-testid="nav-students"
+          >
+            {en.students.nav}
+          </Link>
+        )}
         {isAdmin && rows && total > 0 && (
           <Button variant="success" onClick={() => setConfirming(true)} disabled={confirming}>
             {en.queue.approveAll(total)}

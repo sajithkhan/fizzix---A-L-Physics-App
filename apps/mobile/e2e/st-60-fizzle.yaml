@@ -1,0 +1,80 @@
+# ST-60 · Fizzle: one daily question for everyone (Screen 15) — end to end against a local
+# Supabase. Test number 0770000022 (OTP 123456 at sign-up only). Opens today's Fizzle from
+# Home, starts the server's 60-second clock, answers once and sees right or wrong, the time and
+# the explanation. Coming back shows the same result, not a second try, and Home shows the
+# streak. The sample questions (supabase/seeds/sample_questions.sql) give the Tamil bank live
+# questions, so the server can pick today's Fizzle.
+appId: lk.fizzix.app
+name: ST-60 Fizzle, one daily question
+tags:
+  - ST-60
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000022'
+      NAME: 'Nila Fizz'
+      USERNAME: 'fizzle_e2e'
+
+- extendedWaitUntil:
+    visible:
+      id: home-fizzle
+    timeout: 20000
+- tapOn:
+    id: home-fizzle
+- extendedWaitUntil:
+    visible:
+      id: fizzle-start
+    timeout: 20000
+- assertVisible:
+    id: fizzle-day
+- assertNotVisible:
+    id: practice-stem
+
+# Start the clock: the question appears with the timer.
+- tapOn:
+    id: fizzle-start
+- extendedWaitUntil:
+    visible:
+      id: practice-stem
+    timeout: 20000
+- assertVisible:
+    id: fizzle-timer
+
+# One try: the result, the time and the explanation.
+- tapOn:
+    id: practice-option-1
+- extendedWaitUntil:
+    visible:
+      id: fizzle-result-title
+    timeout: 20000
+- assertVisible:
+    id: practice-explain
+- tapOn:
+    id: practice-explain
+- extendedWaitUntil:
+    visible:
+      id: explanation-answer
+    timeout: 10000
+- tapOn:
+    id: explanation-back
+
+# Back to Home: the streak shows; opening again shows the result, not a second try.
+- tapOn:
+    id: fizzle-close
+- extendedWaitUntil:
+    visible:
+      id: home-fizzle-streak
+      text: '1 day streak'
+    timeout: 20000
+- assertVisible:
+    id: home-fizzle-hint
+    text: 'Done for today. Next one at 6:00 AM.'
+- tapOn:
+    id: home-fizzle
+- extendedWaitUntil:
+    visible:
+      id: fizzle-result-title
+    timeout: 20000
+- assertNotVisible:
+    id: fizzle-start

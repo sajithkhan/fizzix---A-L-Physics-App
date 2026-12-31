@@ -14,3 +14,4 @@ export * from './contracts/challenge.ts';
 export * from './contracts/admin-payments.ts';
 export * from './contracts/content-batches.ts';
 export * from './contracts/glossary.ts';
+export * from './contracts/fizzle.ts';

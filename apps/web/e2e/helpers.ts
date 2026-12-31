@@ -207,3 +207,38 @@ export async function challengeToken(): Promise<string> {
   if (challenge.error) throw challenge.error;
   return (challenge.data.url as string).split('/c/')[1]!;
 }
+
+/** AD-14 · a named student with a Google Play subscription that is on hold. */
+export async function studentWithPlayHold() {
+  const sb = admin();
+  const student = await createUser('student');
+  const username = `e2e_${randomUUID().replace(/-/g, '').slice(0, 10)}`;
+  const named = await sb
+    .from('profiles')
+    .update({ display_name: 'Kavi', username, exam_year: 2027 })
+    .eq('id', student.id);
+  if (named.error) throw named.error;
+  const sub = await sb.from('subscriptions').insert({
+    user_id: student.id,
+    source: 'play',
+    plan: 'monthly',
+    status: 'on_hold',
+    current_period_end: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    external_ref: `e2e-${randomUUID()}`,
+  });
+  if (sub.error) throw sub.error;
+  return { ...student, username };
+}
+
+/** The audit actions written about a student's subscriptions, oldest first. */
+export async function subscriptionAudit(userId: string): Promise<string[]> {
+  const { data, error } = await admin()
+    .from('audit_log')
+    .select('action, details')
+    .eq('entity', 'subscription')
+    .order('id');
+  if (error) throw error;
+  return (data as { action: string; details: { user_id?: string } }[])
+    .filter((r) => r.details.user_id === userId)
+    .map((r) => r.action);
+}

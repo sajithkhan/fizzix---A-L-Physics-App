@@ -11,3 +11,4 @@ export * from './contracts/plan.ts';
 export * from './contracts/review.ts';
 export * from './contracts/paper.ts';
 export * from './contracts/challenge.ts';
+export * from './contracts/admin-payments.ts';

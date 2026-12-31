@@ -25,6 +25,7 @@ export const reviewReason = z.enum([
   'spot_check',
   'student_reports',
   'new_diagram',
+  'rolled_back',
 ]);
 export type ReviewReason = z.infer<typeof reviewReason>;
 

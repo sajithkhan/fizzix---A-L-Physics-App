@@ -12,7 +12,13 @@ import { createClient } from '@supabase/supabase-js';
 import { appendFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readExplanations, writeAll, writeSummary, type WriteStatus } from './explanations.ts';
+import {
+  batchHeader,
+  readExplanations,
+  writeAll,
+  writeSummary,
+  type WriteStatus,
+} from './explanations.ts';
 
 function env(name: string): string {
   const value = process.env[name];
@@ -27,6 +33,8 @@ const content = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const items = readExplanations(join(content, 'explanations'), join(content, 'papers'));
 const supabase = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
   auth: { persistSession: false, autoRefreshToken: false },
+  // One release run = one batch an admin can roll back (AD-15).
+  global: { headers: batchHeader('explanations', process.env.GITHUB_RUN_ID) },
 });
 
 const results = await writeAll(items, async (item) => {

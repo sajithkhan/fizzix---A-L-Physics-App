@@ -242,3 +242,29 @@ export async function subscriptionAudit(userId: string): Promise<string[]> {
     .filter((r) => r.details.user_id === userId)
     .map((r) => r.action);
 }
+
+/** AD-15 · puts drafts live in one named release batch, as a release step would. */
+export async function makeLiveInOneBatch(ids: string[]) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+  const run = `e2e-${randomUUID().slice(0, 8)}`;
+  const sb = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { 'x-fizzix-batch': `release/${run}` } },
+  });
+  for (const id of ids) {
+    const { data, error } = await sb
+      .from('question_versions')
+      .select('id')
+      .eq('question_id', id)
+      .order('version', { ascending: false })
+      .limit(1)
+      .single();
+    if (error) throw error;
+    const live = await sb
+      .from('questions')
+      .update({ status: 'live', live_version_id: (data as { id: string }).id })
+      .eq('id', id);
+    if (live.error) throw live.error;
+  }
+  return run;
+}

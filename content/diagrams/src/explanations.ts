@@ -186,3 +186,16 @@ export function writeSummary(results: WriteResult[]): string {
   ];
   return lines.join('\n') + '\n';
 }
+
+/**
+ * AD-15 · names this run's batch of content changes, so an admin can roll the whole run back
+ * in one action (ADR-0052). The server honours it only from the service role.
+ */
+export function batchHeader(
+  kind: string,
+  runId: string | undefined,
+  now: number = Date.now(),
+): Record<string, string> {
+  const run = runId && /^[A-Za-z0-9._-]{1,60}$/.test(runId) ? runId : `local-${now}`;
+  return { 'x-fizzix-batch': `${kind}/${run}` };
+}

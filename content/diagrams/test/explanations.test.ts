@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  batchHeader,
   parseExplanations,
   readExplanations,
   writeAll,
@@ -100,5 +101,20 @@ describe('AD-05 hand-written explanations', () => {
     const summary = writeSummary(results);
     expect(summary).toContain('Written: 1');
     expect(summary).toContain('2021 si Q1 (rate_limited)');
+  });
+});
+
+describe('AD-15 batch header', () => {
+  it('names the batch after the GitHub run', () => {
+    expect(batchHeader('explanations', '12345678')).toEqual({
+      'x-fizzix-batch': 'explanations/12345678',
+    });
+  });
+
+  it('falls back to a local name for a missing or odd run id', () => {
+    expect(batchHeader('explanations', undefined, 42)).toEqual({
+      'x-fizzix-batch': 'explanations/local-42',
+    });
+    expect(batchHeader('explanations', 'a b', 42)['x-fizzix-batch']).toBe('explanations/local-42');
   });
 });

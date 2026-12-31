@@ -64,6 +64,7 @@ export const en = {
     spot_check: 'Spot check',
     student_reports: 'Student reports',
     new_diagram: 'Redrawn diagram',
+    rolled_back: 'Rolled back',
   },
   reportReasons: {
     wrong_answer: 'Wrong answer',
@@ -278,6 +279,52 @@ export const en = {
     endYes: 'Yes, end it',
     ended: 'The grant has ended.',
     cancel: 'Cancel',
+  },
+  changes: {
+    nav: 'Content changes',
+    title: 'Content changes',
+    body: 'Each row is one action or one release run that changed what students see: approvals, corrections and explanations. Rolling back puts back the versions and explanations from before it. Anything changed again since is left as it is.',
+    empty: 'No content changes yet.',
+    kinds: {
+      review: 'Review',
+      explanations: 'Hand-written explanations',
+      release: 'Release',
+      rollback: 'Roll back',
+    },
+    run: (run: string) => `release run ${run}`,
+    counts: (questions: number, explanations: number) =>
+      [
+        `${questions} question${questions === 1 ? '' : 's'}`,
+        explanations > 0 ? `${explanations} explanation${explanations === 1 ? '' : 's'}` : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    rolledBack: (when: string) => `Rolled back ${when}`,
+    rollBack: 'Roll back',
+    reason: 'Why roll it back? (kept in the audit log)',
+    confirm: (n: number) => `Put back the ${n} change${n === 1 ? '' : 's'} from before this?`,
+    yes: 'Yes, roll back',
+    cancel: 'Cancel',
+    done: (restored: number, skipped: number) =>
+      skipped > 0
+        ? `Rolled back ${restored}. ${skipped} left as they are because they changed again since.`
+        : `Rolled back ${restored}.`,
+    newer: 'Newer',
+    older: 'Older',
+  },
+  changeErrors: {
+    not_authenticated: 'Your session ended. Sign in again.',
+    signed_in_elsewhere: 'You signed in somewhere else. Sign in again here.',
+    forbidden: 'Only admins can see and roll back content changes.',
+    mfa_required: 'Finish two-step sign-in first.',
+    rate_limited: 'Too many actions. Wait a few minutes.',
+    invalid_page: 'That page does not exist.',
+    invalid_reason: 'Write a reason of 5 to 200 characters.',
+    unknown_batch: 'This change no longer exists.',
+    already_rolled_back: 'This has already been rolled back.',
+    batch_changed: 'This changed while you were looking. The list has been reloaded.',
+    unknown: 'Something went wrong. Try again.',
+    offline: 'You are offline. Check the connection and try again.',
   },
   paymentErrors: {
     not_authenticated: 'Your session ended. Sign in again.',

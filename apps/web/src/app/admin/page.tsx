@@ -131,6 +131,15 @@ export default function QueuePage() {
             {en.students.nav}
           </Link>
         )}
+        {isAdmin && (
+          <Link
+            href="/admin/changes"
+            className="text-sm text-brand hover:underline"
+            data-testid="nav-changes"
+          >
+            {en.changes.nav}
+          </Link>
+        )}
         {isAdmin && rows && total > 0 && (
           <Button variant="success" onClick={() => setConfirming(true)} disabled={confirming}>
             {en.queue.approveAll(total)}

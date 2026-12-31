@@ -268,3 +268,25 @@ export async function makeLiveInOneBatch(ids: string[]) {
   }
   return run;
 }
+
+/** AD-10 · what the pipeline gets for a prompt, and the audit trail of one glossary term. */
+export async function promptGlossary(medium: string): Promise<{ concept: string; term: string }[]> {
+  const { data, error } = await admin().rpc('pipeline_glossary', {
+    p_subject: 'physics',
+    p_medium: medium,
+  });
+  if (error) throw new Error(error.message);
+  return data as { concept: string; term: string }[];
+}
+
+export async function glossaryAudit(concept: string): Promise<string[]> {
+  const { data, error } = await admin()
+    .from('audit_log')
+    .select('action, details')
+    .eq('entity', 'glossary_terms')
+    .order('id');
+  if (error) throw new Error(error.message);
+  return (data as { action: string; details: { concept?: string } }[])
+    .filter((a) => a.details.concept === concept)
+    .map((a) => a.action);
+}

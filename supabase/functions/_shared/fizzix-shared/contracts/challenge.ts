@@ -3,6 +3,7 @@ import { UnitNames } from './targets.ts';
 import { LOCALES } from '../locale.ts';
 import { SharedPaperItem, shareToken } from './paper.ts';
 import { optionNumber } from './practice.ts';
+import { RankBadge } from './rank.ts';
 
 /** GU-01: a challenge link's token, the same shape as a paper share (22 base64url characters). */
 export const challengeToken = shareToken;
@@ -23,6 +24,8 @@ export const ChallengeInvite = z.union([
       status: z.literal('open'),
       ...brand,
       sender: z.string().min(1).max(60).nullable(),
+      /** ST-63: the sender's rank this season. */
+      sender_rank: RankBadge.nullable().default(null),
       score: z.number().int().min(0),
       total: z.number().int().min(1).max(50),
       seconds: z.number().int().min(0),

@@ -9,6 +9,7 @@ name: ST-60 Fizzle, one daily question
 tags:
   - ST-60
   - ST-61
+  - ST-63
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -90,3 +91,27 @@ tags:
 - back
 - assertNotVisible:
     id: fizzle-share-error
+# ST-63 · my rank: after the Fizzle, Home shows my rank and opens Screen 16. Close sits at the
+# top, above the share button we scrolled to. If Back already left the share sheet and the
+# Fizzle screen, we are on Home and these two steps do nothing.
+- scrollUntilVisible:
+    element:
+      id: fizzle-close
+    direction: UP
+    optional: true
+- tapOn:
+    id: fizzle-close
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: home-rank
+    direction: DOWN
+- tapOn:
+    id: home-rank
+- extendedWaitUntil:
+    visible:
+      id: rank-name
+      text: 'Bronze'
+    timeout: 20000
+- assertVisible:
+    id: rank-tier-newton

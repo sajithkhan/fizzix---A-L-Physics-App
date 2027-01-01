@@ -7,12 +7,14 @@
 # Joining another student's squad needs a second account; pgTAP, component and Playwright
 # tests cover it.
 # ST-66: the captain opens the squad battles screen.
+# ST-67: the weekly league and a cheer.
 appId: lk.fizzix.app
-name: ST-64 to ST-66 Create, battle, leave and find a squad
+name: ST-64 to ST-67 Create, battle, league, leave and find a squad
 tags:
   - ST-64
   - ST-65
   - ST-66
+  - ST-67
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -101,6 +103,39 @@ tags:
     id: battles-empty
 - tapOn:
     id: battles-back
+- extendedWaitUntil:
+    visible:
+      id: squad-name-title
+    timeout: 20000
+
+# ST-67 · the weekly league: the table, and a cheer for my squad (no chat).
+- scrollUntilVisible:
+    element:
+      id: squad-league
+    direction: DOWN
+- tapOn:
+    id: squad-league
+- extendedWaitUntil:
+    visible:
+      id: league-table
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: league-cheer-fire
+    direction: DOWN
+- tapOn:
+    id: league-cheer-fire
+- extendedWaitUntil:
+    visible:
+      id: league-cheer-fire-count
+      text: '1'
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: league-back
+    direction: UP
+- tapOn:
+    id: league-back
 - extendedWaitUntil:
     visible:
       id: squad-name-title

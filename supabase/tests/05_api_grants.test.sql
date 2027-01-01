@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(75);
+select plan(81);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -91,6 +91,12 @@ select table_privs_are('public', 'squad_battle_items', 'authenticated', array[]:
 select table_privs_are('public', 'squad_battle_items', 'anon', array[]::text[], 'squad_battle_items: nothing for anon');
 select table_privs_are('public', 'squad_battle_plays', 'authenticated', array[]::text[], 'squad_battle_plays: only through the battle functions');
 select table_privs_are('public', 'squad_battle_plays', 'anon', array[]::text[], 'squad_battle_plays: nothing for anon');
+select table_privs_are('public', 'squad_league_weeks', 'authenticated', array[]::text[], 'squad_league_weeks: only through the league functions');
+select table_privs_are('public', 'squad_league_weeks', 'anon', array[]::text[], 'squad_league_weeks: nothing for anon');
+select table_privs_are('public', 'squad_league_badges', 'authenticated', array[]::text[], 'squad_league_badges: only through the league functions');
+select table_privs_are('public', 'squad_league_badges', 'anon', array[]::text[], 'squad_league_badges: nothing for anon');
+select table_privs_are('public', 'squad_cheers', 'authenticated', array[]::text[], 'squad_cheers: only through the league functions');
+select table_privs_are('public', 'squad_cheers', 'anon', array[]::text[], 'squad_cheers: nothing for anon');
 
 -- Nothing that ignores RLS, and nothing for anon beyond reference data.
 select is(

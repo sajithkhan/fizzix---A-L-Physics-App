@@ -1055,7 +1055,8 @@
       "not_in_squad": "You are not in a squad any more."
     },
     "battles": "Squad battles",
-    "battleCaptain": "Challenge another squad to a battle"
+    "battleCaptain": "Challenge another squad to a battle",
+    "league": "Weekly squad league"
   },
   "squadInvite": {
     "title": "Join a squad",
@@ -1125,6 +1126,39 @@
       "already_played": "You already played this battle.",
       "rate_limited": "Your squad started 3 battles today. Try again tomorrow.",
       "no_share": "Couldn't open WhatsApp or the share menu. Try again."
+    }
+  },
+  "league": {
+    "title": "Weekly squad league",
+    "rule": "Squads earn points from practice, the Fizzle and battles. A squad's score is its best {{best}} members' points divided by {{best}}. New week every Monday.",
+    "mediumLabel": "Medium",
+    "thisWeek": "This week",
+    "endsIn": "Ends in {{days}}d {{hours}}h",
+    "empty": "No squad has points yet this week. Be the first!",
+    "mine": "{{name}} (your squad)",
+    "minePlace": "{{name}}: place {{place}}, score {{score}}",
+    "mineNone": "{{name}} has no points yet this week.",
+    "rowA11y": "Place {{place}}: {{name}}, {{score}}",
+    "rowMineA11y": "Place {{place}}: {{name}}, your squad, {{score}}",
+    "lastWeek": "Last week's top 3",
+    "badgesTitle": "Badges of {{name}}",
+    "badgeWeek": "Week of {{week}}",
+    "badgeA11y": "Place {{place}}, week of {{week}}",
+    "cheerTitle": "Cheer {{name}} on",
+    "cheer": {
+      "fire": "Fire",
+      "clap": "Clap",
+      "trophy": "Trophy"
+    },
+    "cheerA11y": "{{name}}, {{count}} this week",
+    "noChat": "Squads have no chat. Cheers only, to keep everyone safe.",
+    "noSquad": "Join or create a squad to climb the league.",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Couldn't load the league. Try again.",
+      "not_in_squad": "You are no longer in this squad.",
+      "rate_limited": "Too many cheers in a short time. Try again later."
     }
   }
 }

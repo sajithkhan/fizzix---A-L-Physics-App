@@ -175,9 +175,10 @@ describe('ST-66 AC1: the captain sends a battle', () => {
     await fireEvent.changeText(screen.getByTestId('battle-code'), 'QTMK23');
     await fireEvent.press(screen.getByText(U1.names.ta!));
     await fireEvent.press(screen.getByTestId('battle-send'));
-    expect(await screen.findByTestId('battle-new-error')).toHaveTextContent(
-      new RegExp(text.replace(/[.?]/g, '\\$&')),
-    );
+    // The error shows the message's opening sentence(s) in full.
+    expect(await screen.findByTestId('battle-new-error')).toHaveTextContent(text, {
+      exact: false,
+    });
   });
 
   it('members see the battles but only the captain can start one', async () => {

@@ -12,6 +12,7 @@ const open = {
   app_name: 'Fizzix',
   download_url: 'https://play.google.com/store/apps/details?id=lk.fizzix.app',
   sender: 'Arjun',
+  sender_rank: { slug: 'gold', name: 'Gold', colour: '#FBBF24' },
   score: 8,
   total: 10,
   seconds: 134,

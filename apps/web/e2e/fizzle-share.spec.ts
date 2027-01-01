@@ -12,6 +12,10 @@ test('a friend opens a shared Fizzle: who, the day, the result, and no question 
   await page.goto(`/f/${token}`);
 
   await expect(page.getByTestId('fizzle-share-title')).toHaveText(/^Kavi played Fizzle Day \d+$/);
+  // ST-63: the sender's rank this season.
+  await expect(page.getByTestId('fizzle-share-rank')).toHaveText(
+    /^(Bronze|Silver|Gold|Diamond|Newton)$/,
+  );
   await expect(page.getByTestId('fizzle-share-result')).toHaveText(
     /^(✅ Right in \d+ s|❌ Wrong, in \d+ s)$/,
   );

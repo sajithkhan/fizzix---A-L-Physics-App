@@ -20,6 +20,9 @@ import { AddUnitSheet } from './add-unit-sheet';
 import { TodayCard } from './today-card';
 import { latestNewFriend, loadMyChallenges } from '@/features/challenge/my-challenges';
 import { loadFizzle } from '@/features/fizzle/fizzle';
+import { loadMyRank } from '@/features/rank/rank';
+import { RankBadge } from '@/features/rank/rank-badge';
+import type { MyRank } from '@fizzix/shared';
 import { RenewalBanner } from '@/features/premium/renewal-banner';
 import {
   addTarget,
@@ -85,6 +88,14 @@ export function HomeScreen() {
     });
   }, []);
 
+  // ST-63: my rank this season (null until known; a failed load keeps the tile without it).
+  const [rank, setRank] = useState<MyRank | null>(null);
+  const refreshRank = useCallback(() => {
+    void loadMyRank().then((res) => {
+      if (res.ok) setRank(res.value);
+    });
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
     const [mine, all] = await Promise.all([loadMyTargets(), loadUnits()]);
@@ -103,7 +114,8 @@ export function HomeScreen() {
     void loadStreak().then(setStreak);
     refreshChallenges();
     refreshFizzle();
-  }, [refresh, refreshChallenges, refreshFizzle]);
+    refreshRank();
+  }, [refresh, refreshChallenges, refreshFizzle, refreshRank]);
 
   // ST-13: at midnight Sri Lanka time every unit's count starts again at 0 (the server
   // counts from 00:00). If Home is open then, or opened again on a later day, reload.
@@ -135,7 +147,9 @@ export function HomeScreen() {
       // ST-38: a friend may have finished my challenge meanwhile (or I just looked).
       refreshChallenges();
       refreshFizzle();
-    }, [refreshChallenges, refreshFizzle]),
+      // ST-63: answers, the Fizzle and challenge wins add points.
+      refreshRank();
+    }, [refreshChallenges, refreshFizzle, refreshRank]),
   );
 
   const available = useMemo(() => {
@@ -436,6 +450,29 @@ export function HomeScreen() {
         <Text testID="home-fizzle-hint" style={[styles.tileHint, { color: colors.textMuted }]}>
           {fizzle?.done ? t('home.fizzleDone') : t('home.fizzleHint')}
         </Text>
+      </Pressable>
+
+      {/* ST-63: Screen 16, my rank this season. */}
+      <Pressable
+        testID="home-rank"
+        accessibilityRole="button"
+        accessibilityHint={t('home.rankHint')}
+        onPress={() => router.push('/rank')}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <View style={styles.fizzleHead}>
+          <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.rank')}</Text>
+          {rank ? <RankBadge rank={rank.tier} testID="home-rank-badge" /> : null}
+        </View>
+        {rank ? (
+          <Text testID="home-rank-points" style={[styles.tileHint, { color: colors.textMuted }]}>
+            {t('home.rankPoints', { points: rank.points.toLocaleString('en-US') })}
+          </Text>
+        ) : null}
       </Pressable>
 
       {/* ST-29: Screen 8, build a model paper from the units I pick. */}

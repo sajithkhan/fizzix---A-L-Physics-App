@@ -269,6 +269,9 @@
     "fizzleDone": "Done for today. Next one at 6:00 AM.",
     "fizzleStreak_one": "{{count}} day streak",
     "fizzleStreak_other": "{{count}} day streak",
+    "rank": "My rank",
+    "rankHint": "Open my rank and how to earn points",
+    "rankPoints": "{{points}} pts this season",
     "squad": "My squad",
     "squadHint": "Make a team with your friends and compete together"
   },
@@ -290,7 +293,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Phone setting"
-    }
+    },
+    "rankA11y": "My rank: {{name}}. Open my rank"
   },
   "changePassword": {
     "title": "Change password",
@@ -956,6 +960,36 @@
         "network": "No internet connection. Check it and try again.",
         "internal": "Couldn't share right now. Try again."
       }
+    }
+  },
+  "rank": {
+    "title": "My rank",
+    "back": "Back",
+    "season_one": "{{month}} season · {{count}} day left",
+    "season_other": "{{month}} season · {{count}} days left",
+    "points": "{{points}} pts",
+    "toNext": "{{points}} to {{name}}",
+    "top": "Top rank",
+    "progressA11y": "{{points}} points. Next rank: {{next}}",
+    "topA11y": "{{points}} points. You are at the top rank",
+    "tiersTitle": "Ranks",
+    "youAreHere": "{{name}} · you are here",
+    "from": "{{points}}+",
+    "tierA11y": "{{name}}, from {{points}} points",
+    "tierMineA11y": "{{name}}, from {{points}} points. You are here",
+    "rulesTitle": "How to earn points",
+    "rules": {
+      "correct": "Right answer",
+      "hard": "Hard question (level 3), extra",
+      "fizzle": "Today's Fizzle right",
+      "challengeWin": "Challenge win"
+    },
+    "dropNote": "When a new season starts each month, everyone drops one rank. Keep practising to keep your rank!",
+    "badgeA11y": "Rank: {{name}}",
+    "errors": {
+      "session_expired": "Your session timed out. Log in again.",
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load your rank. Try again."
     }
   },
   "squad": {

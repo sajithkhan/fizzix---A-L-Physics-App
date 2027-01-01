@@ -16,4 +16,5 @@ export * from './contracts/content-batches.ts';
 export * from './contracts/glossary.ts';
 export * from './contracts/fizzle.ts';
 export * from './contracts/question-settings.ts';
+export * from './contracts/rank.ts';
 export * from './contracts/squad.ts';

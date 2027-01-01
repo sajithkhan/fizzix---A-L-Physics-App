@@ -16,6 +16,9 @@ import { ChoiceChips } from '@/components/choice-chips';
 import { loadMyProfile, type MyProfile } from './profile';
 import { PlanCard } from '@/features/premium/plan-card';
 import { useLocaleState } from '@/features/language/locale-context';
+import { loadMyRank } from '@/features/rank/rank';
+import { RankBadge } from '@/features/rank/rank-badge';
+import type { RankBadge as Badge } from '@fizzix/shared';
 
 /**
  * Screen 9 · Settings. ST-07: profile card and logout (with a confirm step). ST-56: change
@@ -35,10 +38,16 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // ST-63: my rank badge on my profile (left out if it cannot load).
+  const [rank, setRank] = useState<Badge | null>(null);
+
   useEffect(() => {
     let active = true;
     void loadMyProfile().then((p) => {
       if (active) setProfile(p);
+    });
+    void loadMyRank().then((res) => {
+      if (active && res.ok) setRank(res.value.tier);
     });
     return () => {
       active = false;
@@ -96,6 +105,17 @@ export function SettingsScreen() {
               <Text style={[styles.meta, { color: colors.textMuted }]}>
                 {`+94 ${formatSlMobileLocal(profile.phone)}`}
               </Text>
+            ) : null}
+            {rank ? (
+              <Pressable
+                testID="settings-rank"
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.rankA11y', { name: rank.name })}
+                onPress={() => router.push('/rank')}
+                style={styles.rankLink}
+              >
+                <RankBadge rank={rank} testID="settings-rank-badge" />
+              </Pressable>
             ) : null}
             {profile?.examYear && profile.stream ? (
               <Text style={[styles.meta, { color: colors.textMuted }]}>
@@ -213,6 +233,7 @@ export function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  rankLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
   title: { fontSize: 24, fontWeight: '700' },
   card: { borderWidth: 1, borderRadius: radius.lg },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: space.lg },

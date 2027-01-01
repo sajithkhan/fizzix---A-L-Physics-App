@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+select plan(69);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -81,6 +81,10 @@ select table_privs_are('public', 'rank_seasons', 'authenticated', array[]::text[
 select table_privs_are('public', 'rank_seasons', 'anon', array[]::text[], 'rank_seasons: nothing for anon');
 select table_privs_are('public', 'rank_points', 'authenticated', array[]::text[], 'rank_points: only through get_my_rank');
 select table_privs_are('public', 'rank_points', 'anon', array[]::text[], 'rank_points: nothing for anon');
+select table_privs_are('public', 'squads', 'authenticated', array[]::text[], 'squads: only through the squad functions');
+select table_privs_are('public', 'squads', 'anon', array[]::text[], 'squads: nothing for anon');
+select table_privs_are('public', 'squad_members', 'authenticated', array[]::text[], 'squad_members: only through the squad functions');
+select table_privs_are('public', 'squad_members', 'anon', array[]::text[], 'squad_members: nothing for anon');
 
 -- Nothing that ignores RLS, and nothing for anon beyond reference data.
 select is(

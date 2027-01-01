@@ -119,6 +119,11 @@ export interface FakeBackendOptions {
   /** ST-63 · what get_my_rank returns (default: Bronze, 0 points), or its error. */
   rank?: Record<string, unknown>;
   rankError?: FakeError;
+  /**
+   * ST-64 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain: what
+   * each call returns (default: no squad; Premium students may create one).
+   */
+  squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
   myChallenges?: Record<string, unknown>;
   myChallengesError?: FakeError;
@@ -636,6 +641,15 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
       if (name === 'get_my_rank') {
         if (opts.rankError) return Promise.resolve({ data: null, error: opts.rankError });
         return Promise.resolve({ data: opts.rank ?? DEFAULT_RANK, error: null });
+      }
+      if (
+        name === 'get_my_squad' ||
+        name === 'create_squad' ||
+        name === 'remove_squad_member' ||
+        name === 'transfer_squad_captain'
+      ) {
+        if (opts.squad) return Promise.resolve(opts.squad(name, args));
+        return Promise.resolve({ data: { squad: null, can_create: premiumNow }, error: null });
       }
       if (name === 'get_my_challenges') {
         if (opts.myChallengesError) {

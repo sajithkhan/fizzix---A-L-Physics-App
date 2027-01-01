@@ -271,7 +271,9 @@
     "fizzleStreak_other": "{{count}} day streak",
     "rank": "My rank",
     "rankHint": "Open my rank and how to earn points",
-    "rankPoints": "{{points}} pts this season"
+    "rankPoints": "{{points}} pts this season",
+    "squad": "My squad",
+    "squadHint": "Make a team with your friends and compete together"
   },
   "settings": {
     "title": "Settings",
@@ -988,6 +990,56 @@
       "session_expired": "Your session timed out. Log in again.",
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't load your rank. Try again."
+    }
+  },
+  "squad": {
+    "back": "Back",
+    "title": "My squad",
+    "intro": "Make a squad, invite your friends and compete as a team. You will be the captain.",
+    "premiumNote": "Creating or joining a squad needs Premium.",
+    "nameLabel": "Squad name",
+    "nameHint": "{{min}} to {{max}} characters. Keep it friendly.",
+    "schoolLabel": "School (optional)",
+    "schoolHint": "For example: Jaffna Hindu. {{min}} to {{max}} characters.",
+    "create": "Create squad",
+    "captainNote": "You can remove members and hand the captain role to someone else at any time.",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "captainIs": "Captain: {{name}}",
+    "inviteTitle": "Invite friends",
+    "codeA11y": "Invite code {{code}}",
+    "invite": "Send invite link on WhatsApp",
+    "inviteNote": "Friends join with the link or the code. Squads have no size limit.",
+    "inviteMessage": "Join my squad \"{{name}}\" on {{app}}! Code: {{code}}",
+    "membersTitle_one": "Members ({{count}})",
+    "membersTitle_other": "Members ({{count}})",
+    "alone": "Only you so far. Send the invite to your friends.",
+    "you": "{{name}} (you)",
+    "captain": "Captain",
+    "someone": "A member",
+    "makeCaptainShort": "Make captain",
+    "makeCaptainA11y": "Make {{name}} captain",
+    "makeCaptain": "Make captain",
+    "remove": "Remove",
+    "removeA11y": "Remove {{name}} from the squad",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "They leave the squad. They can join again later with the code.",
+    "captainTitle": "Make {{name}} captain?",
+    "captainBody": "You stay in the squad as a member. Only the new captain can change members.",
+    "cancel": "Cancel",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Something went wrong. Try again.",
+      "invalid_name": "Use 3 to 30 letters, numbers or spaces. No links.",
+      "invalid_school": "Use 2 to 60 letters, numbers or spaces, or leave it empty.",
+      "name_not_allowed": "That name is not allowed. Choose a friendly name.",
+      "already_in_squad": "You are already in a squad.",
+      "premium_required": "Squads need Premium.",
+      "not_captain": "Only the captain can do that.",
+      "unknown_member": "That member is no longer in the squad.",
+      "rate_limited": "Too many changes in a short time. Try again later.",
+      "no_whatsapp": "Couldn't open WhatsApp or the share menu. Try again."
     }
   }
 }

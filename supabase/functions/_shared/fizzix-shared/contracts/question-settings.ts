@@ -6,7 +6,8 @@ import { z } from 'zod';
  * "transport"; "textbook" = no setting). Questions never name real people, brands or schools:
  * admins keep a list of blocked names, and a question that uses one cannot go live.
  */
-export const BLOCKED_NAME_KINDS = ['person', 'brand', 'school'] as const;
+/** 'word': a rude word (ST-64). It blocks squad names, and questions, like a name does. */
+export const BLOCKED_NAME_KINDS = ['person', 'brand', 'school', 'word'] as const;
 export type BlockedNameKind = (typeof BLOCKED_NAME_KINDS)[number];
 export const BLOCKED_NAME_MAX = 80;
 export const BLOCKED_NAME_NOTE_MAX = 200;

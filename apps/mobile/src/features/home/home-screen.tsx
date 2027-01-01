@@ -509,6 +509,22 @@ export function HomeScreen() {
         </Text>
       </Pressable>
 
+      {/* ST-64: Screen 17, my squad. */}
+      <Pressable
+        testID="home-squad"
+        accessibilityRole="button"
+        accessibilityHint={t('home.squadHint')}
+        onPress={() => router.push('/squad')}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.squad')}</Text>
+        <Text style={[styles.tileHint, { color: colors.textMuted }]}>{t('home.squadHint')}</Text>
+      </Pressable>
+
       {editError ? (
         <ErrorMessage testID="edit-error" message={t(`home.edit.errors.${editError}`)} />
       ) : null}

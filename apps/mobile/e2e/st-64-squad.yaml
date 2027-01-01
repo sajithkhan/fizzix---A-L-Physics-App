@@ -1,0 +1,80 @@
+# ST-64 · Create a squad (Screen 17) — end to end against a local Supabase. Test number
+# 0770000023 (OTP 123456 at sign-up only) is a Premium test account (supabase/seeds/
+# test_premium.sql). From Home, name a squad with a school tag, become its captain and see the
+# invite code. Removing members and handing over the captain role need a second phone; the
+# database and component tests cover them.
+appId: lk.fizzix.app
+name: ST-64 Create a squad
+tags:
+  - ST-64
+---
+- runFlow:
+    file: subflows/sign-up.yaml
+    env:
+      PHONE: '0770000023'
+      NAME: 'Arjun Squad'
+      USERNAME: 'squad_e2e'
+
+- scrollUntilVisible:
+    element:
+      id: home-squad
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: home-squad
+- extendedWaitUntil:
+    visible:
+      id: squad-name
+    timeout: 20000
+
+# A rude word is refused by the server.
+- tapOn:
+    id: squad-name
+- inputText: 'Shit Squad'
+- hideKeyboard
+- tapOn:
+    id: squad-create
+- extendedWaitUntil:
+    visible: 'That name is not allowed. Choose a friendly name.'
+    timeout: 20000
+
+# A friendly name and a school tag: I am the captain, with an invite code.
+- tapOn:
+    id: squad-name
+- eraseText: 20
+- inputText: 'Physics Pandas'
+- tapOn:
+    id: squad-school
+- inputText: 'Jaffna Hindu'
+- hideKeyboard
+- tapOn:
+    id: squad-create
+- extendedWaitUntil:
+    visible:
+      id: squad-name-title
+      text: 'Physics Pandas'
+    timeout: 20000
+- assertVisible:
+    id: squad-meta
+    text: 'Jaffna Hindu · 1 member · Captain: squad_e2e'
+- assertVisible:
+    id: squad-code
+- assertVisible:
+    id: squad-invite
+- assertVisible:
+    id: squad-alone
+
+# Coming back shows the same squad.
+- tapOn:
+    id: squad-back
+- scrollUntilVisible:
+    element:
+      id: home-squad
+    direction: DOWN
+- tapOn:
+    id: home-squad
+- extendedWaitUntil:
+    visible:
+      id: squad-name-title
+      text: 'Physics Pandas'
+    timeout: 20000

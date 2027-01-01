@@ -6,6 +6,24 @@ import { getSupabase } from '@/lib/supabase';
 
 const mockedGetSupabase = getSupabase as jest.MockedFunction<typeof getSupabase>;
 
+/** ST-63 · a new student's rank (Bronze, 0 points) in January 2027. */
+export const DEFAULT_RANK = {
+  season: '2027-01-01',
+  season_ends_at: '2027-01-31T18:30:00+00:00',
+  days_left: 31,
+  points: 0,
+  tier: { slug: 'bronze', name: 'Bronze', colour: '#C2410C', min_points: 0 },
+  next: { slug: 'silver', name: 'Silver', colour: '#94A3B8', min_points: 300 },
+  tiers: [
+    { slug: 'newton', name: 'Newton', colour: '#7C3AED', min_points: 2500 },
+    { slug: 'diamond', name: 'Diamond', colour: '#60A5FA', min_points: 1500 },
+    { slug: 'gold', name: 'Gold', colour: '#FBBF24', min_points: 800 },
+    { slug: 'silver', name: 'Silver', colour: '#94A3B8', min_points: 300 },
+    { slug: 'bronze', name: 'Bronze', colour: '#C2410C', min_points: 0 },
+  ],
+  rules: { correct: 10, hard: 5, fizzle: 20, challenge_win: 30 },
+};
+
 export type FakeError = { message: string; code?: string; status?: number } | null;
 
 export const NOTICE = { version: '2026-11', url: 'https://example.lk/privacy' };
@@ -98,6 +116,9 @@ export interface FakeBackendOptions {
    * Fizzle in my medium yet, a streak of 0).
    */
   fizzle?(name: string, args: unknown): { data: unknown; error: FakeError | null };
+  /** ST-63 · what get_my_rank returns (default: Bronze, 0 points), or its error. */
+  rank?: Record<string, unknown>;
+  rankError?: FakeError;
   /**
    * ST-64/65 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain /
    * get_squad_invite / join_squad / leave_squad / get_squad_battles / create_squad_battle /
@@ -618,6 +639,10 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           data: { state: 'none', day: '2026-12-31', seconds: 60, streak: 0, week },
           error: null,
         });
+      }
+      if (name === 'get_my_rank') {
+        if (opts.rankError) return Promise.resolve({ data: null, error: opts.rankError });
+        return Promise.resolve({ data: opts.rank ?? DEFAULT_RANK, error: null });
       }
       if (
         name === 'get_my_squad' ||

@@ -10,6 +10,7 @@ const open = {
   app_name: 'Fizzix',
   download_url: 'https://play.google.com/store/apps/details?id=lk.fizzix.app',
   sender: 'Kavi',
+  sender_rank: { slug: 'gold', name: 'Gold', colour: '#FBBF24' },
   day_number: 47,
   medium: 'ta',
   is_correct: true,

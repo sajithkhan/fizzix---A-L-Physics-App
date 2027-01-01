@@ -3,6 +3,7 @@ import { clockTime, unitName, type ChallengeInvite } from '@fizzix/shared';
 import { en } from '@/i18n/en';
 import { anonClient } from '@/lib/shared-paper';
 import { appIntentUrl, loadChallenge } from '@/lib/challenge';
+import { RankBadge } from '@/components/rank/rank-badge';
 
 // A challenge can expire at any moment: never cache the page.
 export const dynamic = 'force-dynamic';
@@ -67,6 +68,9 @@ export default async function ChallengePage({ params }: { params: Promise<{ toke
         <h1 id="challenge-title" data-testid="challenge-title" className="text-xl font-bold">
           {en.challenge.invited(invite.sender)}
         </h1>
+        <div className="mt-2">
+          <RankBadge rank={invite.sender_rank} testId="challenge-rank" />
+        </div>
         <div className="mt-4 flex items-center justify-center gap-4">
           <div className="min-w-24">
             <p className="text-sm opacity-90">{invite.sender ?? en.challenge.friend}</p>

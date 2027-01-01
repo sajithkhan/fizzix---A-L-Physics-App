@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LOCALES } from '../locale.ts';
 import { Explanation, ServedItem, optionNumber, uuid } from './practice.ts';
 import { shareToken } from './paper.ts';
+import { RankBadge } from './rank.ts';
 
 /** ST-61: the random token in a shared Fizzle link (/f/<token>). */
 export const fizzleToken = shareToken;
@@ -84,6 +85,8 @@ export const FizzleSharePage = z.union([
       status: z.literal('open'),
       ...shareBrand,
       sender: z.string().min(1).max(60).nullable(),
+      /** ST-63: the sender's rank this season. */
+      sender_rank: RankBadge.nullable().default(null),
       day_number: z.number().int().positive(),
       medium: z.enum(LOCALES),
       is_correct: z.boolean(),

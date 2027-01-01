@@ -55,7 +55,7 @@ select is((select c ->> 'medium' from c), 'ta', 'the questions'' medium');
 -- AC2 ----------------------------------------------------------------------------------------
 select is(
   (select array_agg(k order by k) from c, jsonb_object_keys(c) k),
-  array['app_name', 'download_url', 'expires_at', 'medium', 'score', 'seconds', 'sender', 'status', 'total', 'unit'],
+  array['app_name', 'download_url', 'expires_at', 'medium', 'score', 'seconds', 'sender', 'sender_rank', 'status', 'total', 'unit'],
   'nothing else: no ids, questions or answers'
 );
 select ok(

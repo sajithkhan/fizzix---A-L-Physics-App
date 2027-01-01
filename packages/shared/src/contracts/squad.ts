@@ -53,13 +53,20 @@ export function tidySquadText(text: string): string {
 }
 
 // Characters the server refuses in a squad name or school tag (markup, links, handles).
-// eslint-disable-next-line no-control-regex
-const NOT_ALLOWED = /[\u0000-\u001f\u007f<>{}[\]\\|^`"@#$%*=+/]|www\.|https?:/i;
+const NOT_ALLOWED = /[<>{}[\]\\|^`"@#$%*=+/]|www\.|https?:/i;
+
+/** Control characters (tabs, new lines and the rest) are refused too. */
+function hasControl(text: string): boolean {
+  return Array.from(text).some((c) => {
+    const code = c.codePointAt(0) ?? 0;
+    return code < 0x20 || code === 0x7f;
+  });
+}
 
 /** The same shape checks the server makes before it looks for rude words. */
 export function squadTextOk(text: string, min: number, max: number): boolean {
   const t = tidySquadText(text);
-  return t.length >= min && t.length <= max && !NOT_ALLOWED.test(t);
+  return t.length >= min && t.length <= max && !NOT_ALLOWED.test(t) && !hasControl(t);
 }
 
 export const createSquadRequest = z.object({

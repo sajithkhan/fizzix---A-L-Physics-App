@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(59);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -71,6 +71,10 @@ select table_privs_are('public', 'fizzles', 'authenticated', array[]::text[], 'f
 select table_privs_are('public', 'fizzles', 'anon', array[]::text[], 'fizzles: nothing for anon');
 select table_privs_are('public', 'fizzle_plays', 'authenticated', array[]::text[], 'fizzle_plays: only through the Fizzle functions');
 select table_privs_are('public', 'fizzle_plays', 'anon', array[]::text[], 'fizzle_plays: nothing for anon');
+select table_privs_are('public', 'question_contexts', 'authenticated', array['SELECT'], 'question_contexts: staff read through RLS');
+select table_privs_are('public', 'question_contexts', 'anon', array[]::text[], 'question_contexts: nothing for anon');
+select table_privs_are('public', 'blocked_names', 'authenticated', array['SELECT'], 'blocked_names: staff read through RLS, admins write through functions');
+select table_privs_are('public', 'blocked_names', 'anon', array[]::text[], 'blocked_names: nothing for anon');
 
 -- Nothing that ignores RLS, and nothing for anon beyond reference data.
 select is(

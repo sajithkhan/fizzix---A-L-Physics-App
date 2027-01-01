@@ -113,3 +113,35 @@ export function squadInviteText(
   const line = labels.invite(squad.name, formatSquadCode(squad.code));
   return squad.link ? `${line}\n${squad.link}` : line;
 }
+
+/**
+ * ST-65 · what an invite link or code shows (public.get_squad_invite, signed in or not): the
+ * squad's name and school tag, its captain's username and how many members it has. `me` is
+ * there only when signed in.
+ */
+export const SquadInvite = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('unknown'),
+    app_name: z.string().min(1),
+    download_url: z.string().url().nullable(),
+  }),
+  z.object({
+    status: z.literal('open'),
+    app_name: z.string().min(1),
+    download_url: z.string().url().nullable(),
+    code: z.string().regex(SQUAD_CODE),
+    name: z.string().min(1),
+    school: z.string().nullable(),
+    captain: z.string().nullable(),
+    member_count: z.number().int().min(1),
+    me: z
+      .object({
+        in_this_squad: z.boolean(),
+        in_other_squad: z.boolean(),
+        /** Whether my plan lets me join (the server decides again on join). */
+        can_join: z.boolean(),
+      })
+      .nullable(),
+  }),
+]);
+export type SquadInvite = z.infer<typeof SquadInvite>;

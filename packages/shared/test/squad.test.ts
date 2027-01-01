@@ -1,4 +1,5 @@
 import {
+  SquadInvite,
   SquadResponse,
   createSquadRequest,
   formatSquadCode,
@@ -87,5 +88,36 @@ describe('ST-64 squad contract', () => {
   it('knows the squad error codes', () => {
     for (const code of ['name_not_allowed', 'already_in_squad', 'not_captain', 'unknown_member'])
       expect(isErrorCode(code)).toBe(true);
+  });
+});
+
+describe('ST-65 squad invite contract', () => {
+  const open = {
+    status: 'open',
+    app_name: 'Fizzix',
+    download_url: 'https://play.google.com/store/apps/details?id=lk.fizzix.app',
+    code: 'PNDA27',
+    name: 'Physics Pandas',
+    school: null,
+    captain: 'arjun_27',
+    member_count: 14,
+    me: null,
+  };
+  it('reads an open invite, signed out and signed in', () => {
+    expect(SquadInvite.parse(open).status).toBe('open');
+    const mine = SquadInvite.parse({
+      ...open,
+      me: { in_this_squad: false, in_other_squad: true, can_join: true },
+    });
+    expect(mine.status === 'open' && mine.me?.in_other_squad).toBe(true);
+  });
+  it('reads an unknown code', () => {
+    expect(
+      SquadInvite.parse({ status: 'unknown', app_name: 'Fizzix', download_url: null }).status,
+    ).toBe('unknown');
+  });
+  it('knows the join error codes', () => {
+    expect(isErrorCode('unknown_squad')).toBe(true);
+    expect(isErrorCode('not_in_squad')).toBe(true);
   });
 });

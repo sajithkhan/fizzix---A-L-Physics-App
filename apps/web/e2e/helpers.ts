@@ -351,3 +351,36 @@ export async function blockedNameAudit(term: string): Promise<string[]> {
     .filter((a) => a.details.term === term)
     .map((a) => a.action);
 }
+
+/** ST-65 · a Premium student (username `username`) creates a squad; its invite code. */
+export async function squadCode(name: string, username: string): Promise<string> {
+  const student = await createUser('student');
+  const sb = admin();
+  const named = await sb
+    .from('profiles')
+    .update({ username, display_name: 'Arjun Secretname' })
+    .eq('id', student.id);
+  if (named.error) throw named.error;
+  const premium = await sb.from('subscriptions').insert({
+    user_id: student.id,
+    source: 'play',
+    plan: 'monthly',
+    status: 'active',
+    current_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    external_ref: `e2e-${randomUUID()}`,
+  });
+  if (premium.error) throw premium.error;
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!anonKey) throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is needed for this test');
+  const me = createClient(url, anonKey, { auth: { persistSession: false } });
+  const signIn = await me.auth.signInWithPassword({
+    email: student.email,
+    password: student.password,
+  });
+  if (signIn.error) throw signIn.error;
+  const created = await me.rpc('create_squad', { p_name: name, p_school: 'Jaffna Hindu' });
+  if (created.error) throw created.error;
+  return created.data.squad.code as string;
+}

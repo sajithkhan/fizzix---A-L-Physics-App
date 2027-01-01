@@ -3,10 +3,14 @@
 # test_premium.sql). From Home, name a squad with a school tag, become its captain and see the
 # invite code. Removing members and handing over the captain role need a second phone; the
 # database and component tests cover them.
+# ST-65: leaving (the only member, so the squad closes) and a typed code that finds no squad.
+# Joining another student's squad needs a second account; pgTAP, component and Playwright
+# tests cover it.
 appId: lk.fizzix.app
-name: ST-64 Create a squad
+name: ST-64 and ST-65 Create, leave and find a squad
 tags:
   - ST-64
+  - ST-65
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -77,4 +81,31 @@ tags:
     visible:
       id: squad-name-title
       text: 'Physics Pandas'
+    timeout: 20000
+
+# ST-65 · leave at any time. I am the only member, so the squad closes.
+- scrollUntilVisible:
+    element:
+      id: squad-leave
+    direction: DOWN
+- tapOn:
+    id: squad-leave
+- assertVisible: 'You are the only member, so the squad closes.'
+- tapOn:
+    id: squad-confirm-ok
+- extendedWaitUntil:
+    visible:
+      id: squad-code-input
+    timeout: 20000
+
+# A typed code that finds no squad says so.
+- tapOn:
+    id: squad-code-input
+- inputText: 'ZZZ-ZZZ'
+- hideKeyboard
+- tapOn:
+    id: squad-code-open
+- extendedWaitUntil:
+    visible:
+      id: squad-invite-unknown
     timeout: 20000

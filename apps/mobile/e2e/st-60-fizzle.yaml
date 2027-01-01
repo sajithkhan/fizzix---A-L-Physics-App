@@ -9,6 +9,7 @@ name: ST-60 Fizzle, one daily question
 tags:
   - ST-60
   - ST-61
+  - ST-63
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -90,3 +91,19 @@ tags:
 - back
 - assertNotVisible:
     id: fizzle-share-error
+# ST-63 · my rank: after the Fizzle, Home shows my rank and opens Screen 16.
+- tapOn:
+    id: fizzle-close
+- scrollUntilVisible:
+    element:
+      id: home-rank
+    direction: DOWN
+- tapOn:
+    id: home-rank
+- extendedWaitUntil:
+    visible:
+      id: rank-name
+      text: 'Bronze'
+    timeout: 20000
+- assertVisible:
+    id: rank-tier-newton

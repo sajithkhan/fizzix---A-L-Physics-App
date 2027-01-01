@@ -3,7 +3,7 @@
 -- missing here breaks the app in staging and production.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(65);
 
 -- Public reference data: read-only for everyone.
 select table_privs_are('public', t, 'anon', array['SELECT'], t || ': anon may only read')
@@ -75,6 +75,12 @@ select table_privs_are('public', 'question_contexts', 'authenticated', array['SE
 select table_privs_are('public', 'question_contexts', 'anon', array[]::text[], 'question_contexts: nothing for anon');
 select table_privs_are('public', 'blocked_names', 'authenticated', array['SELECT'], 'blocked_names: staff read through RLS, admins write through functions');
 select table_privs_are('public', 'blocked_names', 'anon', array[]::text[], 'blocked_names: nothing for anon');
+select table_privs_are('public', 'rank_tiers', 'authenticated', array['SELECT'], 'rank_tiers: reference data');
+select table_privs_are('public', 'rank_tiers', 'anon', array['SELECT'], 'rank_tiers: reference data for the web cards');
+select table_privs_are('public', 'rank_seasons', 'authenticated', array[]::text[], 'rank_seasons: only through get_my_rank');
+select table_privs_are('public', 'rank_seasons', 'anon', array[]::text[], 'rank_seasons: nothing for anon');
+select table_privs_are('public', 'rank_points', 'authenticated', array[]::text[], 'rank_points: only through get_my_rank');
+select table_privs_are('public', 'rank_points', 'anon', array[]::text[], 'rank_points: nothing for anon');
 
 -- Nothing that ignores RLS, and nothing for anon beyond reference data.
 select is(

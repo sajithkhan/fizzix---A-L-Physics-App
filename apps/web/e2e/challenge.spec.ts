@@ -12,6 +12,10 @@ test('a friend opens a challenge: who, the score and time to beat, the unit and 
   await page.goto(`/c/${token}`);
 
   await expect(page.getByTestId('challenge-title')).toHaveText('Arjun challenged you!');
+  // ST-63: the sender's rank this season.
+  await expect(page.getByTestId('challenge-rank')).toHaveText(
+    /^(Bronze|Silver|Gold|Diamond|Newton)$/,
+  );
   await expect(page.getByTestId('challenge')).toContainText('VS');
   await expect(page.getByTestId('challenge-score')).toHaveText(/^[0-3] \/ 3$/);
   await expect(page.getByTestId('challenge-time')).toHaveText(/^in \d+:\d\d$/);

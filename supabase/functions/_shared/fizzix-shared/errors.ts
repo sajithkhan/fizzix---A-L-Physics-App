@@ -77,6 +77,13 @@ export const ERROR_CODES = [
   // ST-65
   'unknown_squad',
   'not_in_squad',
+  // ST-66
+  'own_squad',
+  'other_medium',
+  'battle_open',
+  'unknown_battle',
+  'battle_closed',
+  'already_played',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -152,6 +159,12 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   unknown_member: 404,
   unknown_squad: 404,
   not_in_squad: 409,
+  own_squad: 400,
+  other_medium: 400,
+  battle_open: 409,
+  unknown_battle: 404,
+  battle_closed: 410,
+  already_played: 409,
   internal: 500,
 };
 

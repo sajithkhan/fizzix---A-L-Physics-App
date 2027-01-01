@@ -1,5 +1,9 @@
 import {
+  SquadBattles,
   SquadInvite,
+  battleScore,
+  battleShareText,
+  battleTimeLeft,
   SquadResponse,
   createSquadRequest,
   formatSquadCode,
@@ -119,5 +123,54 @@ describe('ST-65 squad invite contract', () => {
   it('knows the join error codes', () => {
     expect(isErrorCode('unknown_squad')).toBe(true);
     expect(isErrorCode('not_in_squad')).toBe(true);
+  });
+});
+
+describe('ST-66 squad battle contract', () => {
+  const side = (name: string, score: number | null) => ({
+    squad_id: '11111111-1111-4111-8111-111111111111',
+    name,
+    members: 14,
+    played: 11,
+    score,
+  });
+  const battle = {
+    id: '22222222-2222-4222-8222-222222222222',
+    unit: { ta: 'பொறிமுறை', si: 'යාන්ත්‍ර විද්‍යාව', en: 'Mechanics' },
+    total: 10,
+    challenged_by_us: true,
+    created_at: '2027-01-01T10:00:00Z',
+    closes_at: '2027-01-02T10:00:00Z',
+    open: true,
+    final: false,
+    outcome: null,
+    us: side('Physics Pandas', 7.8),
+    them: side('Newton Ninjas', 7.2),
+    me: { set_id: null, started: false, finished: false, score: null, can_play: true },
+  };
+  it('reads a battle', () => {
+    expect(SquadBattles.parse({ battles: [battle] }).battles[0]?.us.score).toBe(7.8);
+  });
+  it('formats scores and the time left', () => {
+    expect(battleScore(7)).toBe('7.0');
+    expect(battleScore(null)).toBeNull();
+    expect(battleTimeLeft('2027-01-02T10:00:00Z', new Date('2027-01-02T03:47:15Z'))).toBe(
+      '06:12:45',
+    );
+    expect(battleTimeLeft('2027-01-02T10:00:00Z', new Date('2027-01-03T00:00:00Z'))).toBe(
+      '00:00:00',
+    );
+  });
+  it('makes the share text', () => {
+    expect(
+      battleShareText(
+        { ...battle, outcome: 'won' },
+        { line: (a, x, b, y) => `${a} ${x} - ${y} ${b}`, verdict: 'We won!' },
+      ),
+    ).toBe('We won!\nPhysics Pandas 7.8 - 7.2 Newton Ninjas');
+  });
+  it('knows the battle error codes', () => {
+    for (const c of ['own_squad', 'other_medium', 'battle_open', 'unknown_battle', 'battle_closed'])
+      expect(isErrorCode(c)).toBe(true);
   });
 });

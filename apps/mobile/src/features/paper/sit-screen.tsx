@@ -51,8 +51,11 @@ export function SitScreen() {
   const router = useRouter();
   const { saved } = useLocaleState();
   const medium = saved ?? 'ta';
-  const params = useLocalSearchParams<{ set?: string }>();
+  const params = useLocalSearchParams<{ set?: string; battle?: string }>();
   const setId = typeof params.set === 'string' ? params.set : '';
+  // ST-66: a squad battle play is sat the same way; it ends back on the battles.
+  const battle = params.battle === '1';
+  const doneRoute = battle ? '/battles' : '/home';
 
   const [state, setState] = useState<State>({ status: 'loading' });
   const [index, setIndex] = useState(0);
@@ -185,7 +188,7 @@ export function SitScreen() {
         <Text style={[styles.backText, { color: colors.text }]}>‹</Text>
       </Pressable>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        {t('sit.title')}
+        {battle ? t('battle.sitTitle') : t('sit.title')}
       </Text>
       {sitting ? (
         <Text
@@ -394,8 +397,8 @@ export function SitScreen() {
 
           <PrimaryButton
             testID="sit-done"
-            label={t('sit.done')}
-            onPress={() => router.replace('/home')}
+            label={battle ? t('battle.backToBattles') : t('sit.done')}
+            onPress={() => router.replace(doneRoute)}
           />
         </View>
 

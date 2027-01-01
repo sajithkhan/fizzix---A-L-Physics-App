@@ -145,3 +145,80 @@ export const SquadInvite = z.discriminatedUnion('status', [
   }),
 ]);
 export type SquadInvite = z.infer<typeof SquadInvite>;
+
+/**
+ * ST-66 · Squad vs squad battle (public.get_squad_battles, create_squad_battle,
+ * play_squad_battle; ADR-0060). Both squads get the same questions for 24 hours; each member
+ * plays once on the server's clock. A side's score is the average of its best 10 members
+ * (one decimal), counted only from plays that are over.
+ */
+export const BattleSide = z.object({
+  squad_id: z.string().uuid(),
+  name: z.string().min(1),
+  members: z.number().int().min(0),
+  played: z.number().int().min(0),
+  score: z.number().nullable(),
+});
+export type BattleSide = z.infer<typeof BattleSide>;
+
+export const SquadBattle = z.object({
+  id: z.string().uuid(),
+  /** The unit's names by medium (learning content); null when the unit is gone. */
+  unit: z.record(z.string(), z.string()).nullable(),
+  total: z.number().int().min(1),
+  challenged_by_us: z.boolean(),
+  created_at: z.string(),
+  closes_at: z.string(),
+  open: z.boolean(),
+  /** True once every play that could still run is over: the outcome is settled. */
+  final: z.boolean(),
+  outcome: z.enum(['won', 'lost', 'draw']).nullable(),
+  us: BattleSide,
+  them: BattleSide,
+  me: z.object({
+    set_id: z.string().uuid().nullable(),
+    started: z.boolean(),
+    finished: z.boolean(),
+    /** Only once my play is over. */
+    score: z.number().int().nullable(),
+    can_play: z.boolean(),
+  }),
+});
+export type SquadBattle = z.infer<typeof SquadBattle>;
+
+export const SquadBattles = z.object({ battles: z.array(SquadBattle) });
+export type SquadBattles = z.infer<typeof SquadBattles>;
+
+export const BattlePlay = z.object({ set_id: z.string().uuid() });
+export type BattlePlay = z.infer<typeof BattlePlay>;
+
+/** "7.8" for a side's score, or null when nobody on that side has finished. */
+export function battleScore(score: number | null): string | null {
+  return score === null ? null : score.toFixed(1);
+}
+
+/** Time left until a battle closes, as "06:12:45" (hours may pass 24 never: battles last 24 h). */
+export function battleTimeLeft(closesAt: string, now: Date = new Date()): string {
+  const left = Math.max(0, Math.floor((new Date(closesAt).getTime() - now.getTime()) / 1000));
+  const h = Math.floor(left / 3600);
+  const m = Math.floor((left % 3600) / 60);
+  const s = left % 60;
+  return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
+/** The result card text to share (the app's words come from the caller). */
+export function battleShareText(
+  battle: Pick<SquadBattle, 'us' | 'them' | 'outcome'>,
+  labels: {
+    line(us: string, usScore: string, them: string, themScore: string): string;
+    verdict: string;
+  },
+): string {
+  const line = labels.line(
+    battle.us.name,
+    battleScore(battle.us.score) ?? '-',
+    battle.them.name,
+    battleScore(battle.them.score) ?? '-',
+  );
+  return `${labels.verdict}\n${line}`;
+}

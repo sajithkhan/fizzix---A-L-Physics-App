@@ -6,11 +6,13 @@
 # ST-65: leaving (the only member, so the squad closes) and a typed code that finds no squad.
 # Joining another student's squad needs a second account; pgTAP, component and Playwright
 # tests cover it.
+# ST-66: the captain opens the squad battles screen.
 appId: lk.fizzix.app
-name: ST-64 and ST-65 Create, leave and find a squad
+name: ST-64 to ST-66 Create, battle, leave and find a squad
 tags:
   - ST-64
   - ST-65
+  - ST-66
 ---
 - runFlow:
     file: subflows/sign-up.yaml
@@ -81,6 +83,27 @@ tags:
     visible:
       id: squad-name-title
       text: 'Physics Pandas'
+    timeout: 20000
+
+# ST-66 · the captain can start a squad battle (playing one needs a second squad; pgTAP and
+# component tests cover it).
+- scrollUntilVisible:
+    element:
+      id: squad-battles
+    direction: DOWN
+- tapOn:
+    id: squad-battles
+- extendedWaitUntil:
+    visible:
+      id: battle-new
+    timeout: 20000
+- assertVisible:
+    id: battles-empty
+- tapOn:
+    id: battles-back
+- extendedWaitUntil:
+    visible:
+      id: squad-name-title
     timeout: 20000
 
 # ST-65 · leave at any time. I am the only member, so the squad closes.

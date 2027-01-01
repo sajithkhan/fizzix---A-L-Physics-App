@@ -18,6 +18,7 @@ export const SET_SIZE = 10;
 
 export type StartError =
   | 'no_questions'
+  | 'no_due'
   | 'no_similar'
   | 'free_limit_reached'
   | 'rate_limited'

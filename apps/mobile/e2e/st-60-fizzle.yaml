@@ -91,9 +91,17 @@ tags:
 - back
 - assertNotVisible:
     id: fizzle-share-error
-# ST-63 · my rank: after the Fizzle, Home shows my rank and opens Screen 16.
+# ST-63 · my rank: after the Fizzle, Home shows my rank and opens Screen 16. Close sits at the
+# top, above the share button we scrolled to. If Back already left the share sheet and the
+# Fizzle screen, we are on Home and these two steps do nothing.
+- scrollUntilVisible:
+    element:
+      id: fizzle-close
+    direction: UP
+    optional: true
 - tapOn:
     id: fizzle-close
+    optional: true
 - scrollUntilVisible:
     element:
       id: home-rank

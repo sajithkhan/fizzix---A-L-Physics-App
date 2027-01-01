@@ -1,0 +1,91 @@
+import {
+  SquadResponse,
+  createSquadRequest,
+  formatSquadCode,
+  isErrorCode,
+  parseSquadCode,
+  squadInitials,
+  squadInviteText,
+  squadTextOk,
+} from '../src/index.ts';
+
+const squad = {
+  id: '11111111-1111-4111-8111-111111111111',
+  name: 'Physics Pandas',
+  school: 'Jaffna Hindu',
+  code: 'PNDA27',
+  link: 'https://fizzix.example/s/PNDA27',
+  created_at: '2027-01-01T10:00:00Z',
+  my_role: 'captain',
+  member_count: 2,
+  members: [
+    {
+      member_id: '22222222-2222-4222-8222-222222222222',
+      username: 'arjun_27',
+      role: 'captain',
+      joined_at: '2027-01-01T10:00:00Z',
+      is_me: true,
+    },
+    {
+      member_id: '33333333-3333-4333-8333-333333333333',
+      username: 'kavi_s',
+      role: 'member',
+      joined_at: '2027-01-01T11:00:00Z',
+      is_me: false,
+    },
+  ],
+};
+
+describe('ST-64 squad contract', () => {
+  it('reads no squad and a squad', () => {
+    expect(SquadResponse.parse({ squad: null, can_create: false }).squad).toBeNull();
+    expect(SquadResponse.parse({ squad, can_create: true }).squad?.members).toHaveLength(2);
+  });
+
+  it('refuses a code with look-alike characters', () => {
+    expect(
+      SquadResponse.safeParse({ squad: { ...squad, code: 'PND0I1' }, can_create: true }).success,
+    ).toBe(false);
+  });
+
+  it('checks a name the way the server does', () => {
+    expect(squadTextOk('  Physics   Pandas ', 3, 30)).toBe(true);
+    expect(squadTextOk('இயற்பியல் புலிகள்', 3, 30)).toBe(true);
+    expect(squadTextOk('ab', 3, 30)).toBe(false);
+    expect(squadTextOk('a'.repeat(31), 3, 30)).toBe(false);
+    expect(squadTextOk('Join www.spam.lk', 3, 30)).toBe(false);
+    expect(squadTextOk('<b>Pandas</b>', 3, 30)).toBe(false);
+  });
+
+  it('tidies the create request', () => {
+    expect(createSquadRequest.parse({ p_name: ' Physics  Pandas ', p_school: '  ' })).toEqual({
+      p_name: 'Physics Pandas',
+      p_school: null,
+    });
+    expect(createSquadRequest.safeParse({ p_name: 'PP', p_school: null }).success).toBe(false);
+    expect(createSquadRequest.safeParse({ p_name: 'Pandas', p_school: 'x' }).success).toBe(false);
+  });
+
+  it('shows and reads the invite code', () => {
+    expect(formatSquadCode('PNDA27')).toBe('PND-A27');
+    expect(parseSquadCode(' pnd-a27 ')).toBe('PNDA27');
+    expect(parseSquadCode('pnd a27')).toBe('PNDA27');
+    expect(parseSquadCode('PND-A2')).toBeNull();
+    expect(parseSquadCode('PNO-A27')).toBeNull();
+  });
+
+  it('makes initials and the invite text', () => {
+    expect(squadInitials('Physics Pandas')).toBe('PP');
+    expect(squadInitials('newton')).toBe('N');
+    const text = squadInviteText(squad, { invite: (n, c) => `Join ${n}: ${c}` });
+    expect(text).toBe('Join Physics Pandas: PND-A27\nhttps://fizzix.example/s/PNDA27');
+    expect(squadInviteText({ ...squad, link: null }, { invite: (n, c) => `${n} ${c}` })).toBe(
+      'Physics Pandas PND-A27',
+    );
+  });
+
+  it('knows the squad error codes', () => {
+    for (const code of ['name_not_allowed', 'already_in_squad', 'not_captain', 'unknown_member'])
+      expect(isErrorCode(code)).toBe(true);
+  });
+});

@@ -98,6 +98,11 @@ export interface FakeBackendOptions {
    * Fizzle in my medium yet, a streak of 0).
    */
   fizzle?(name: string, args: unknown): { data: unknown; error: FakeError | null };
+  /**
+   * ST-64 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain: what
+   * each call returns (default: no squad; Premium students may create one).
+   */
+  squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
   myChallenges?: Record<string, unknown>;
   myChallengesError?: FakeError;
@@ -611,6 +616,15 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
           data: { state: 'none', day: '2026-12-31', seconds: 60, streak: 0, week },
           error: null,
         });
+      }
+      if (
+        name === 'get_my_squad' ||
+        name === 'create_squad' ||
+        name === 'remove_squad_member' ||
+        name === 'transfer_squad_captain'
+      ) {
+        if (opts.squad) return Promise.resolve(opts.squad(name, args));
+        return Promise.resolve({ data: { squad: null, can_create: premiumNow }, error: null });
       }
       if (name === 'get_my_challenges') {
         if (opts.myChallengesError) {

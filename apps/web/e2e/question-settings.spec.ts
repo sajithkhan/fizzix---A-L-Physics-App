@@ -68,3 +68,26 @@ test('a reviewer reads the list but cannot change it', async ({ page }) => {
   await expect(page.getByTestId('names-read-only')).toHaveText('Only admins can change this list.');
   await expect(page.getByTestId('names-add')).toHaveCount(0);
 });
+
+// ST-64 · squad names are checked for rude words: admins keep them on the same list.
+test('an admin adds a rude word to the list', async ({ page }) => {
+  const word = `zonkword${Date.now().toString(36)}`;
+  const adminUser = await createUser('admin');
+  await signInWithCode(page, adminUser.email, adminUser.password);
+  await page.getByTestId('nav-names').click();
+  // A starting list of rude words is already there.
+  await expect(page.getByTestId('names-row').filter({ hasText: 'bastard' })).toContainText(
+    'Rude word',
+  );
+
+  await page.getByTestId('names-add').click();
+  await page.getByTestId('names-term').fill(word);
+  await page.getByTestId('names-kind').selectOption('word');
+  await page.getByTestId('names-save').click();
+  await expect(page.getByTestId('names-notice')).toHaveText('Saved.');
+  const row = page.getByTestId('names-row').filter({ hasText: word });
+  await expect(row).toContainText('Rude word');
+  await row.getByTestId('names-remove').click();
+  await row.getByTestId('names-remove-yes').click();
+  await expect(page.getByTestId('names-notice')).toHaveText('Removed.');
+});

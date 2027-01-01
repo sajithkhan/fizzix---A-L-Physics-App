@@ -69,6 +69,11 @@ export const ERROR_CODES = [
   'not_started',
   // ST-61
   'not_played',
+  // ST-64 squads
+  'name_not_allowed',
+  'already_in_squad',
+  'not_captain',
+  'unknown_member',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -138,6 +143,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   no_fizzle: 404,
   not_started: 409,
   not_played: 409,
+  name_not_allowed: 400,
+  already_in_squad: 409,
+  not_captain: 403,
+  unknown_member: 404,
   internal: 500,
 };
 

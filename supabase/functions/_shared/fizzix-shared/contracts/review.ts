@@ -132,6 +132,10 @@ export const ReviewDetail = z.object({
   explanation: Explanation,
   items: z.array(ReviewItemFlag),
   reports: z.array(StudentReport).default([]),
+  /** ST-62: the setting the question is told in ("textbook" = none). */
+  context: z.object({ slug: z.string(), name: z.string() }).nullable().default(null),
+  /** ST-62: blocked real names (people, brands, schools) the question uses; none may go live. */
+  blocked_names: z.array(z.string()).default([]),
   /** The scan the question came from and that year's marking scheme (past-papers bucket). */
   scan_path: z.string().nullable(),
   scheme_path: z.string().nullable(),
@@ -226,6 +230,7 @@ export const REVIEW_ERROR_CODES = [
   'invalid_note',
   'invalid_page',
   'no_answer',
+  'names_blocked',
   'rate_limited',
   'invalid_count',
   'queue_changed',

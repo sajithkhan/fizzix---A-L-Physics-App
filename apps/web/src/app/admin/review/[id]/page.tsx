@@ -236,6 +236,28 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
             </ul>
           </Card>
 
+          {detail.context && detail.context.slug !== 'textbook' && (
+            <Card className="space-y-1" data-testid="review-setting">
+              <h2 className="text-sm font-semibold">{en.review.setting(detail.context.name)}</h2>
+              <p className="text-sm text-slate-700 dark:text-slate-300">{en.review.settingCheck}</p>
+            </Card>
+          )}
+
+          {detail.blocked_names.length > 0 && (
+            <Card
+              className="space-y-1 border-red-300 dark:border-red-800"
+              data-testid="review-blocked-names"
+              role="alert"
+            >
+              <h2 className="text-sm font-semibold text-red-800 dark:text-red-300">
+                {en.review.blockedNames(detail.blocked_names)}
+              </h2>
+              <p className="text-sm text-slate-700 dark:text-slate-300">
+                {en.review.blockedNamesFix}
+              </p>
+            </Card>
+          )}
+
           {detail.reports.length > 0 && (
             <Card className="space-y-2" data-testid="student-reports">
               <h2 className="text-sm font-semibold">{en.review.reports(detail.reports.length)}</h2>
@@ -409,7 +431,9 @@ export default function ReviewPage({ params }: { params: Promise<{ id: string }>
               ) : (
                 <Button
                   variant="success"
-                  disabled={busy || detail.correct_option === null}
+                  disabled={
+                    busy || detail.correct_option === null || detail.blocked_names.length > 0
+                  }
                   onClick={approve}
                 >
                   <Check className="size-4" aria-hidden /> {en.review.approve}

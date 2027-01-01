@@ -317,3 +317,37 @@ export async function fizzleShareToken(pick = 1): Promise<string> {
   if (shared.error) throw shared.error;
   return (shared.data.url as string).split('/f/')[1]!;
 }
+
+/** ST-62 · a new version of a draft, told in a setting and naming `name` in its stem. */
+export async function draftNaming(questionId: string, name: string, context = 'sport') {
+  const sb = admin();
+  const { data: last, error } = await sb
+    .from('question_versions')
+    .select('version')
+    .eq('question_id', questionId)
+    .order('version', { ascending: false })
+    .limit(1)
+    .single();
+  if (error) throw error;
+  const inserted = await sb.from('question_versions').insert({
+    question_id: questionId,
+    version: (last as { version: number }).version + 1,
+    stem: `${name} அணியின் மாணவன் ஒருவன் பந்தை மேலே எறிகிறான்.`,
+    options: ['அ', 'ஆ', 'இ', 'ஈ', 'உ'],
+    context_tag: context,
+  });
+  if (inserted.error) throw inserted.error;
+}
+
+/** ST-62 · the audit actions for one blocked name, oldest first. */
+export async function blockedNameAudit(term: string): Promise<string[]> {
+  const { data, error } = await admin()
+    .from('audit_log')
+    .select('action, details, created_at')
+    .eq('entity', 'blocked_names')
+    .order('created_at');
+  if (error) throw error;
+  return (data as { action: string; details: { term?: string } }[])
+    .filter((a) => a.details.term === term)
+    .map((a) => a.action);
+}

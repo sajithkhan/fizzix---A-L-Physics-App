@@ -26,6 +26,8 @@ const detail: ReviewDetail = {
   explanation: {},
   items: [],
   reports: [],
+  context: null,
+  blocked_names: [],
   scan_path: null,
   scheme_path: null,
 };

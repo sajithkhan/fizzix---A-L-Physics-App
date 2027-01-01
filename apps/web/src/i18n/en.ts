@@ -181,6 +181,8 @@ export const en = {
     errorTitle: 'Could not open the result',
     errorBody: 'Something went wrong. Refresh the page to try again.',
   },
+  /** ST-63 · a rank badge on the web cards. */
+  rank: { label: (name: string) => `Rank: ${name}` },
   /** GU-02 · playing a challenge in the browser. */
   play: {
     pageTitle: 'Play the challenge',

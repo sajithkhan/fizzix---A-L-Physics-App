@@ -3,6 +3,7 @@ import type { FizzleSharePage } from '@fizzix/shared';
 import { en } from '@/i18n/en';
 import { anonClient } from '@/lib/shared-paper';
 import { fizzleIntentUrl, loadFizzleShare } from '@/lib/fizzle-share';
+import { RankBadge } from '@/components/rank/rank-badge';
 
 // "Today's" changes at the day boundary: never cache the page.
 export const dynamic = 'force-dynamic';
@@ -64,6 +65,9 @@ export default async function SharedFizzlePage({ params }: { params: Promise<{ t
         <h1 id="fizzle-share-title" data-testid="fizzle-share-title" className="text-xl font-bold">
           {en.fizzleShare.title(page.sender, page.day_number)}
         </h1>
+        <div className="mt-2">
+          <RankBadge rank={page.sender_rank} testId="fizzle-share-rank" />
+        </div>
         <p data-testid="fizzle-share-result" className="mt-4 text-3xl font-extrabold">
           {page.timed_out
             ? en.fizzleShare.timedOut

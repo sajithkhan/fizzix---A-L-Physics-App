@@ -1053,7 +1053,9 @@
       "bad_code": "A code has 6 letters and numbers, like PND-A27.",
       "unknown_squad": "No squad has this code. Check it with your friend.",
       "not_in_squad": "You are not in a squad any more."
-    }
+    },
+    "battles": "Squad battles",
+    "battleCaptain": "Challenge another squad to a battle"
   },
   "squadInvite": {
     "title": "Join a squad",
@@ -1067,6 +1069,62 @@
       "network": "No internet connection. Check it and try again.",
       "rate_limited": "Too many tries in a short time. Try again later.",
       "internal": "Couldn't open the squad. Try again."
+    }
+  },
+  "battle": {
+    "title": "Squad battles",
+    "rule": "Both squads get the same questions for 24 hours. Each member plays once. The best 10 players' average is the squad's score.",
+    "noSquadTitle": "You are not in a squad",
+    "noSquadBody": "Join or create a squad to battle other squads.",
+    "noSquadAction": "Go to My squad",
+    "captainOnly": "Only the captain can start a battle.",
+    "empty": "No battles yet.",
+    "newTitle": "Challenge another squad",
+    "codeLabel": "Their squad code",
+    "unitLabel": "Unit",
+    "noUnits": "No unit has enough questions for a battle yet.",
+    "send": "Start battle",
+    "unitLine": "{{unit}} · {{total}} questions",
+    "closesIn": "Closes in {{time}}",
+    "counting": "Closed. Counting the last plays.",
+    "played": "{{played}} / {{members}} played",
+    "noScore": "no score yet",
+    "sideA11y": "{{name}}: {{score}}. {{played}} of {{members}} played.",
+    "mine": "You played: {{score}} / {{total}}. You helped your squad!",
+    "play": "Play now ({{total}} questions)",
+    "continue": "Continue my play",
+    "sitTitle": "Squad battle",
+    "backToBattles": "Back to squad battles",
+    "shareButton": "Share the result on WhatsApp",
+    "outcome": {
+      "won": "🏆 Your squad won!",
+      "lost": "Your squad lost this time",
+      "draw": "🤝 It's a draw"
+    },
+    "share": {
+      "won": "🏆 We won the squad battle!",
+      "lost": "Good battle! Rematch soon.",
+      "draw": "🤝 The squad battle ended in a draw.",
+      "line": "{{us}} {{usScore}} vs {{themScore}} {{them}}"
+    },
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "internal": "Something went wrong. Try again.",
+      "pick_unit": "Pick a unit.",
+      "not_captain": "Only the captain can start a battle.",
+      "premium_required": "Squad battles need Premium.",
+      "unknown_squad": "No squad has this code. Check it with the other captain.",
+      "own_squad": "That is your own squad. Enter the other squad's code.",
+      "other_medium": "That squad studies in another medium. Battles are between squads of the same medium.",
+      "unknown_unit": "Pick a unit.",
+      "no_questions": "This unit does not have enough questions yet. Pick another unit.",
+      "battle_open": "You already have an open battle with this squad.",
+      "unknown_battle": "This battle is no longer available.",
+      "battle_closed": "This battle has closed.",
+      "already_played": "You already played this battle.",
+      "rate_limited": "Your squad started 3 battles today. Try again tomorrow.",
+      "no_share": "Couldn't open WhatsApp or the share menu. Try again."
     }
   }
 }

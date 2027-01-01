@@ -291,6 +291,7 @@ function CreateSquad(props: { onCreated(res: SquadCall): boolean }) {
 function SquadView(props: { squad: MySquad; onChanged(res: SquadCall): boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const router = useRouter();
   const s = props.squad;
   const captain = s.members.find((m) => m.role === 'captain');
   const iAmCaptain = s.my_role === 'captain';
@@ -430,6 +431,13 @@ function SquadView(props: { squad: MySquad; onChanged(res: SquadCall): boolean }
       {error ? (
         <ErrorMessage testID="squad-change-error" message={t(`squad.errors.${error}`)} />
       ) : null}
+
+      {/* ST-66: Screen 18, squad vs squad battles. */}
+      <PrimaryButton
+        testID="squad-battles"
+        label={iAmCaptain ? t('squad.battleCaptain') : t('squad.battles')}
+        onPress={() => router.push('/battles')}
+      />
 
       {/* ST-65: anyone can leave at any time. */}
       <TextButton

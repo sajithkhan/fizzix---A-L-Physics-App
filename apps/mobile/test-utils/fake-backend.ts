@@ -121,8 +121,9 @@ export interface FakeBackendOptions {
   rankError?: FakeError;
   /**
    * ST-64/65 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain /
-   * get_squad_invite / join_squad / leave_squad: what each call returns (default: no squad;
-   * Premium students may create one; every code is unknown).
+   * get_squad_invite / join_squad / leave_squad / get_squad_battles / create_squad_battle /
+   * play_squad_battle: what each call returns (default: no squad; Premium students may create
+   * one; every code is unknown; no battles).
    */
   squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
@@ -650,9 +651,14 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         name === 'transfer_squad_captain' ||
         name === 'get_squad_invite' ||
         name === 'join_squad' ||
-        name === 'leave_squad'
+        name === 'leave_squad' ||
+        name === 'get_squad_battles' ||
+        name === 'create_squad_battle' ||
+        name === 'play_squad_battle'
       ) {
         if (opts.squad) return Promise.resolve(opts.squad(name, args));
+        if (name === 'get_squad_battles')
+          return Promise.resolve({ data: { battles: [] }, error: null });
         if (name === 'get_squad_invite')
           return Promise.resolve({
             data: { status: 'unknown', app_name: 'Fizzix', download_url: null },

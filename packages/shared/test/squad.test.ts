@@ -1,4 +1,7 @@
 import {
+  SquadLeague,
+  leagueScore,
+  leagueTimeLeft,
   SquadBattles,
   SquadInvite,
   battleScore,
@@ -172,5 +175,48 @@ describe('ST-66 squad battle contract', () => {
   it('knows the battle error codes', () => {
     for (const c of ['own_squad', 'other_medium', 'battle_open', 'unknown_battle', 'battle_closed'])
       expect(isErrorCode(c)).toBe(true);
+  });
+});
+
+describe('ST-67 weekly squad league', () => {
+  const league = {
+    locale: 'ta',
+    week_start: '2026-12-28',
+    ends_at: '2027-01-03T18:30:00+00:00',
+    best_of: 10,
+    rows: [{ place: 1, name: 'Batti Brainiacs', score: 8.4, is_mine: false }],
+    squad: {
+      name: 'Physics Pandas',
+      in_this_medium: true,
+      place: null,
+      score: 0,
+      badges: [{ week: '2026-12-21', place: 3, score: 7.8 }],
+      cheers: { counts: { fire: 2, clap: 0, trophy: 1 }, mine: ['fire'] },
+    },
+    last_week: [],
+  };
+
+  it('parses the league', () => {
+    expect(SquadLeague.parse(league).rows[0]!.name).toBe('Batti Brainiacs');
+    expect(SquadLeague.parse({ ...league, squad: null }).squad).toBeNull();
+  });
+
+  it('refuses an unknown cheer or a badge outside the top 3', () => {
+    const bad = { ...league.squad, cheers: { counts: league.squad.cheers.counts, mine: ['love'] } };
+    expect(SquadLeague.safeParse({ ...league, squad: bad }).success).toBe(false);
+    const badge = { ...league.squad, badges: [{ week: '2026-12-21', place: 4, score: 1 }] };
+    expect(SquadLeague.safeParse({ ...league, squad: badge }).success).toBe(false);
+  });
+
+  it('formats scores and the time left', () => {
+    expect(leagueScore(15)).toBe('15.0');
+    expect(leagueTimeLeft('2027-01-03T18:30:00Z', new Date('2027-01-01T15:00:00Z'))).toEqual({
+      days: 2,
+      hours: 3,
+    });
+    expect(leagueTimeLeft('2027-01-01T00:00:00Z', new Date('2027-01-01T15:00:00Z'))).toEqual({
+      days: 0,
+      hours: 0,
+    });
   });
 });

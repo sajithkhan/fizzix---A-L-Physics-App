@@ -439,6 +439,13 @@ function SquadView(props: { squad: MySquad; onChanged(res: SquadCall): boolean }
         onPress={() => router.push('/battles')}
       />
 
+      {/* ST-67: the weekly league and cheers. */}
+      <PrimaryButton
+        testID="squad-league"
+        label={t('squad.league')}
+        onPress={() => router.push('/league')}
+      />
+
       {/* ST-65: anyone can leave at any time. */}
       <TextButton
         testID="squad-leave"

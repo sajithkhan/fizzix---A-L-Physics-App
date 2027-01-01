@@ -222,3 +222,60 @@ export function battleShareText(
   );
   return `${labels.verdict}\n${line}`;
 }
+
+// ---------------------------------------------------------------------------
+// ST-67 · Weekly squad league
+// ---------------------------------------------------------------------------
+
+export const CHEER_KINDS = ['fire', 'clap', 'trophy'] as const;
+export type CheerKind = (typeof CHEER_KINDS)[number];
+
+export const SquadCheers = z.object({
+  counts: z.object({ fire: z.number().int(), clap: z.number().int(), trophy: z.number().int() }),
+  mine: z.array(z.enum(CHEER_KINDS)),
+});
+export type SquadCheers = z.infer<typeof SquadCheers>;
+
+export const LeagueRow = z.object({
+  place: z.number().int().positive(),
+  name: z.string().min(1),
+  score: z.number(),
+  is_mine: z.boolean(),
+});
+export type LeagueRow = z.infer<typeof LeagueRow>;
+
+export const SquadLeague = z.object({
+  locale: z.string(),
+  week_start: z.string(),
+  ends_at: z.string(),
+  best_of: z.number().int().positive(),
+  rows: z.array(LeagueRow),
+  squad: z
+    .object({
+      name: z.string().min(1),
+      in_this_medium: z.boolean(),
+      place: z.number().int().positive().nullable(),
+      score: z.number(),
+      badges: z.array(
+        z.object({ week: z.string(), place: z.number().int().min(1).max(3), score: z.number() }),
+      ),
+      cheers: SquadCheers,
+    })
+    .nullable(),
+  last_week: z.array(LeagueRow),
+});
+export type SquadLeague = z.infer<typeof SquadLeague>;
+
+/** "8.4" for a league score. */
+export function leagueScore(score: number): string {
+  return score.toFixed(1);
+}
+
+/** Time left in the league week, as days and hours: { days: 2, hours: 5 }. */
+export function leagueTimeLeft(
+  endsAt: string,
+  now: Date = new Date(),
+): { days: number; hours: number } {
+  const left = Math.max(0, Math.floor((new Date(endsAt).getTime() - now.getTime()) / 3_600_000));
+  return { days: Math.floor(left / 24), hours: left % 24 };
+}

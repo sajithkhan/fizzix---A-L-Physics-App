@@ -122,7 +122,7 @@ export interface FakeBackendOptions {
   /**
    * ST-64/65 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain /
    * get_squad_invite / join_squad / leave_squad / get_squad_battles / create_squad_battle /
-   * play_squad_battle: what each call returns (default: no squad; Premium students may create
+   * play_squad_battle / get_squad_league / cheer_squad: what each call returns (default: no squad; Premium students may create
    * one; every code is unknown; no battles).
    */
   squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
@@ -654,11 +654,26 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         name === 'leave_squad' ||
         name === 'get_squad_battles' ||
         name === 'create_squad_battle' ||
-        name === 'play_squad_battle'
+        name === 'play_squad_battle' ||
+        name === 'get_squad_league' ||
+        name === 'cheer_squad'
       ) {
         if (opts.squad) return Promise.resolve(opts.squad(name, args));
         if (name === 'get_squad_battles')
           return Promise.resolve({ data: { battles: [] }, error: null });
+        if (name === 'get_squad_league')
+          return Promise.resolve({
+            data: {
+              locale: 'ta',
+              week_start: '2026-12-28',
+              ends_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+              best_of: 10,
+              rows: [],
+              squad: null,
+              last_week: [],
+            },
+            error: null,
+          });
         if (name === 'get_squad_invite')
           return Promise.resolve({
             data: { status: 'unknown', app_name: 'Fizzix', download_url: null },

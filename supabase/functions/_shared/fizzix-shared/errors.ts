@@ -74,6 +74,9 @@ export const ERROR_CODES = [
   'already_in_squad',
   'not_captain',
   'unknown_member',
+  // ST-65
+  'unknown_squad',
+  'not_in_squad',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -147,6 +150,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   already_in_squad: 409,
   not_captain: 403,
   unknown_member: 404,
+  unknown_squad: 404,
+  not_in_squad: 409,
   internal: 500,
 };
 

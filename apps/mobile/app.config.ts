@@ -31,7 +31,8 @@ const config: ExpoConfig = {
     },
     allowBackup: false,
     // GU-01: Android App Links. The site's /.well-known/assetlinks.json names this package and
-    // its signing certificate, so Android opens challenge (GU-01) and Fizzle (ST-61) links here.
+    // its signing certificate, so Android opens challenge (GU-01), Fizzle (ST-61) and squad
+    // invite (ST-65) links here.
     intentFilters: [
       {
         action: 'VIEW',
@@ -39,6 +40,7 @@ const config: ExpoConfig = {
         data: [
           { scheme: 'https', host: linkHost, pathPrefix: '/c/' },
           { scheme: 'https', host: linkHost, pathPrefix: '/f/' },
+          { scheme: 'https', host: linkHost, pathPrefix: '/s/' },
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },

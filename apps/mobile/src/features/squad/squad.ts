@@ -1,4 +1,4 @@
-import { SquadResponse, toErrorCode } from '@fizzix/shared';
+import { SquadInvite, SquadResponse, toErrorCode } from '@fizzix/shared';
 import { getSupabase } from '@/lib/supabase';
 import { isNetworkError, type LoadError } from '@/lib/errors';
 
@@ -15,6 +15,8 @@ export type SquadError =
   | 'already_in_squad'
   | 'not_captain'
   | 'unknown_member'
+  | 'unknown_squad'
+  | 'not_in_squad'
   | 'rate_limited'
   | 'session_expired'
   | LoadError;
@@ -28,6 +30,8 @@ const KNOWN = [
   'already_in_squad',
   'not_captain',
   'unknown_member',
+  'unknown_squad',
+  'not_in_squad',
   'rate_limited',
 ] as const;
 
@@ -58,3 +62,29 @@ export const removeSquadMember = (memberId: string) =>
   call('remove_squad_member', { p_member_id: memberId });
 export const makeSquadCaptain = (memberId: string) =>
   call('transfer_squad_captain', { p_member_id: memberId });
+
+/** ST-65 · what an invite link or code shows (public.get_squad_invite). */
+export type SquadInviteCall =
+  { ok: true; invite: SquadInvite } | { ok: false; error: 'rate_limited' | LoadError };
+
+export async function loadSquadInvite(code: string): Promise<SquadInviteCall> {
+  const supabase = getSupabase();
+  if (!supabase) return { ok: false, error: 'network' };
+  try {
+    const { data, error } = await supabase.rpc('get_squad_invite', { p_code: code });
+    if (error) {
+      if (isNetworkError(error)) return { ok: false, error: 'network' };
+      return {
+        ok: false,
+        error: toErrorCode(error) === 'rate_limited' ? 'rate_limited' : 'internal',
+      };
+    }
+    const parsed = SquadInvite.safeParse(data);
+    return parsed.success ? { ok: true, invite: parsed.data } : { ok: false, error: 'internal' };
+  } catch (err) {
+    return { ok: false, error: isNetworkError(err) ? 'network' : 'internal' };
+  }
+}
+
+export const joinSquad = (code: string) => call('join_squad', { p_code: code });
+export const leaveSquad = () => call('leave_squad');

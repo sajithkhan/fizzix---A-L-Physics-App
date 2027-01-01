@@ -99,8 +99,9 @@ export interface FakeBackendOptions {
    */
   fizzle?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /**
-   * ST-64 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain: what
-   * each call returns (default: no squad; Premium students may create one).
+   * ST-64/65 · get_my_squad / create_squad / remove_squad_member / transfer_squad_captain /
+   * get_squad_invite / join_squad / leave_squad: what each call returns (default: no squad;
+   * Premium students may create one; every code is unknown).
    */
   squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
@@ -621,9 +622,17 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
         name === 'get_my_squad' ||
         name === 'create_squad' ||
         name === 'remove_squad_member' ||
-        name === 'transfer_squad_captain'
+        name === 'transfer_squad_captain' ||
+        name === 'get_squad_invite' ||
+        name === 'join_squad' ||
+        name === 'leave_squad'
       ) {
         if (opts.squad) return Promise.resolve(opts.squad(name, args));
+        if (name === 'get_squad_invite')
+          return Promise.resolve({
+            data: { status: 'unknown', app_name: 'Fizzix', download_url: null },
+            error: null,
+          });
         return Promise.resolve({ data: { squad: null, can_create: premiumNow }, error: null });
       }
       if (name === 'get_my_challenges') {

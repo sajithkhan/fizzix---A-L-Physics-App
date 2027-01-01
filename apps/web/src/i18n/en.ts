@@ -181,6 +181,24 @@ export const en = {
     errorTitle: 'Could not open the result',
     errorBody: 'Something went wrong. Refresh the page to try again.',
   },
+  /** ST-65 · a squad invite link. */
+  squadInvite: {
+    pageTitle: 'Join a squad',
+    title: (name: string) => `Join ${name}`,
+    captain: (name: string) => `Captain: ${name}`,
+    members: (n: number) => `${n} member${n === 1 ? '' : 's'}`,
+    code: (code: string) => `Squad code ${code}`,
+    body: (app: string) =>
+      `Squads practise and compete as a team in ${app}. Open the app to join. Squads are part of Premium.`,
+    openApp: 'Join in the app',
+    getApp: (app: string) => `Get ${app}`,
+    codeHint: 'No app yet? Install it, then type this code in My squad.',
+    goneTitle: 'This squad is not available',
+    unknownBody:
+      'The code may be wrong, or the squad has closed. Ask your friend to send it again.',
+    errorTitle: 'Could not open the squad',
+    errorBody: 'Something went wrong. Refresh the page to try again.',
+  },
   /** GU-02 · playing a challenge in the browser. */
   play: {
     pageTitle: 'Play the challenge',

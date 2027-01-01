@@ -9,6 +9,7 @@ import {
   SQUAD_SCHOOL_MIN,
   createSquadRequest,
   formatSquadCode,
+  parseSquadCode,
   squadInitials,
   squadInviteText,
   whatsAppShareUrl,
@@ -30,6 +31,7 @@ import { radius, space, useTheme } from '@/theme';
 import {
   createSquad,
   loadMySquad,
+  leaveSquad,
   makeSquadCaptain,
   removeSquadMember,
   type SquadCall,
@@ -42,7 +44,7 @@ type State =
   | { status: 'none'; canCreate: boolean }
   | { status: 'ready'; squad: MySquad };
 
-type Pending = { kind: 'remove' | 'captain'; member: SquadMember } | null;
+type Pending = { kind: 'remove' | 'captain'; member: SquadMember } | { kind: 'leave' } | null;
 
 /**
  * ST-64 · My squad (Screen 17). No squad yet: a Premium student names one (and may add a
@@ -112,11 +114,10 @@ export function SquadScreen() {
           onAction={() => void load()}
         />
       ) : state.status === 'none' ? (
-        state.canCreate ? (
-          <CreateSquad onCreated={show} />
-        ) : (
-          <NoPremium />
-        )
+        <View style={styles.gap}>
+          {state.canCreate ? <CreateSquad onCreated={show} /> : <NoPremium />}
+          <JoinByCode />
+        </View>
       ) : (
         <SquadView squad={state.squad} onChanged={show} />
       )}
@@ -140,6 +141,48 @@ function NoPremium() {
         }}
       />
       <Text style={[styles.body, { color: colors.textMuted }]}>{t('squad.premiumNote')}</Text>
+    </View>
+  );
+}
+
+/** ST-65 · a friend read out or typed their code: open its invite. */
+function JoinByCode() {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const [code, setCode] = useState('');
+  const [bad, setBad] = useState(false);
+  const open = () => {
+    const parsed = parseSquadCode(code);
+    setBad(!parsed);
+    if (!parsed) return;
+    analytics.track('squad_code_entered');
+    router.push(`/s/${parsed}`);
+  };
+  return (
+    <View
+      testID="squad-join-code"
+      style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.surfaceBorder }]}
+    >
+      <Text style={[styles.panelTitle, { color: colors.text }]}>{t('squad.joinTitle')}</Text>
+      <TextField
+        testID="squad-code-input"
+        label={t('squad.codeLabel')}
+        value={code}
+        onChangeText={(v) => {
+          setCode(v);
+          if (bad) setBad(false);
+        }}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={10}
+        status={
+          bad
+            ? { kind: 'error', text: t('squad.errors.bad_code') }
+            : { kind: 'hint', text: t('squad.codeHint') }
+        }
+      />
+      <PrimaryButton testID="squad-code-open" label={t('squad.codeOpen')} onPress={open} />
     </View>
   );
 }
@@ -277,21 +320,31 @@ function SquadView(props: { squad: MySquad; onChanged(res: SquadCall): boolean }
 
   const confirm = async () => {
     if (!pending) return;
-    const { kind, member } = pending;
+    const p = pending;
+    const kind = p.kind;
     setPending(null);
     setBusy(true);
     setError(null);
     const res =
-      kind === 'remove'
-        ? await removeSquadMember(member.member_id)
-        : await makeSquadCaptain(member.member_id);
+      p.kind === 'leave'
+        ? await leaveSquad()
+        : p.kind === 'remove'
+          ? await removeSquadMember(p.member.member_id)
+          : await makeSquadCaptain(p.member.member_id);
     setBusy(false);
     if (!res.ok) {
       setError(res.error);
       analytics.track('squad_change_failed', { kind, reason: res.error });
       return;
     }
-    analytics.track(kind === 'remove' ? 'squad_member_removed' : 'squad_captain_changed');
+    analytics.track(
+      kind === 'leave'
+        ? 'squad_left'
+        : kind === 'remove'
+          ? 'squad_member_removed'
+          : 'squad_captain_changed',
+      kind === 'leave' ? { captain: iAmCaptain, members: s.member_count } : undefined,
+    );
     props.onChanged(res);
   };
 
@@ -378,18 +431,45 @@ function SquadView(props: { squad: MySquad; onChanged(res: SquadCall): boolean }
         <ErrorMessage testID="squad-change-error" message={t(`squad.errors.${error}`)} />
       ) : null}
 
+      {/* ST-65: anyone can leave at any time. */}
+      <TextButton
+        testID="squad-leave"
+        label={t('squad.leave')}
+        onPress={() => setPending({ kind: 'leave' })}
+      />
+
       <ConfirmDialog
         testID="squad-confirm"
         visible={pending !== null}
         title={
-          pending?.kind === 'remove'
-            ? t('squad.removeTitle', { name: pending.member.username ?? t('squad.someone') })
-            : t('squad.captainTitle', { name: pending?.member.username ?? t('squad.someone') })
+          pending?.kind === 'leave'
+            ? t('squad.leaveTitle', { name: s.name })
+            : pending?.kind === 'remove'
+              ? t('squad.removeTitle', { name: pending.member.username ?? t('squad.someone') })
+              : t('squad.captainTitle', {
+                  name: pending?.member.username ?? t('squad.someone'),
+                })
         }
-        body={pending?.kind === 'remove' ? t('squad.removeBody') : t('squad.captainBody')}
-        confirmLabel={pending?.kind === 'remove' ? t('squad.remove') : t('squad.makeCaptain')}
+        body={
+          pending?.kind === 'leave'
+            ? iAmCaptain && s.member_count > 1
+              ? t('squad.leaveBodyCaptain')
+              : iAmCaptain
+                ? t('squad.leaveBodyLast')
+                : t('squad.leaveBody')
+            : pending?.kind === 'remove'
+              ? t('squad.removeBody')
+              : t('squad.captainBody')
+        }
+        confirmLabel={
+          pending?.kind === 'leave'
+            ? t('squad.leaveConfirm')
+            : pending?.kind === 'remove'
+              ? t('squad.remove')
+              : t('squad.makeCaptain')
+        }
         cancelLabel={t('squad.cancel')}
-        destructive={pending?.kind === 'remove'}
+        destructive={pending?.kind === 'remove' || pending?.kind === 'leave'}
         onConfirm={() => void confirm()}
         onCancel={() => setPending(null)}
       />

@@ -993,6 +993,16 @@
     "captainTitle": "Make {{name}} captain?",
     "captainBody": "You stay in the squad as a member. Only the new captain can change members.",
     "cancel": "Cancel",
+    "joinTitle": "Have a code from a friend?",
+    "codeLabel": "Squad code",
+    "codeHint": "For example: PND-A27",
+    "codeOpen": "Find squad",
+    "leave": "Leave squad",
+    "leaveTitle": "Leave {{name}}?",
+    "leaveBody": "You can join again later with the code.",
+    "leaveBodyCaptain": "The member who joined first becomes captain. You can join again later with the code.",
+    "leaveBodyLast": "You are the only member, so the squad closes.",
+    "leaveConfirm": "Leave",
     "errors": {
       "network": "No internet connection. Check it and try again.",
       "session_expired": "Your session timed out. Log in again.",
@@ -1005,7 +1015,24 @@
       "not_captain": "Only the captain can do that.",
       "unknown_member": "That member is no longer in the squad.",
       "rate_limited": "Too many changes in a short time. Try again later.",
-      "no_whatsapp": "Couldn't open WhatsApp or the share menu. Try again."
+      "no_whatsapp": "Couldn't open WhatsApp or the share menu. Try again.",
+      "bad_code": "A code has 6 letters and numbers, like PND-A27.",
+      "unknown_squad": "No squad has this code. Check it with your friend.",
+      "not_in_squad": "You are not in a squad any more."
+    }
+  },
+  "squadInvite": {
+    "title": "Join a squad",
+    "code": "Code {{code}}",
+    "join": "Join",
+    "inThis": "You are already in this squad.",
+    "inOther": "You are already in a squad. Leave it first from My squad, then open this link again.",
+    "mySquad": "Go to My squad",
+    "unknown": "This squad is not available. The code may be wrong, or the squad has closed.",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "rate_limited": "Too many tries in a short time. Try again later.",
+      "internal": "Couldn't open the squad. Try again."
     }
   }
 }

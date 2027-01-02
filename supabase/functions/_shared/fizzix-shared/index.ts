@@ -18,3 +18,4 @@ export * from './contracts/fizzle.ts';
 export * from './contracts/question-settings.ts';
 export * from './contracts/rank.ts';
 export * from './contracts/squad.ts';
+export * from './contracts/mistakes.ts';

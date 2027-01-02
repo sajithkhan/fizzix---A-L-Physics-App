@@ -273,7 +273,11 @@
     "rankHint": "Open my rank and how to earn points",
     "rankPoints": "{{points}} pts this season",
     "squad": "My squad",
-    "squadHint": "Make a team with your friends and compete together"
+    "squadHint": "Make a team with your friends and compete together",
+    "mistakes": "Review my mistakes",
+    "mistakesHint": "Questions you got wrong come back to practise.",
+    "mistakesDue_one": "{{count}} mistake to review today",
+    "mistakesDue_other": "{{count}} mistakes to review today"
   },
   "settings": {
     "title": "Settings",
@@ -556,7 +560,8 @@
       "network": "No internet connection. Check it and try again.",
       "internal": "Couldn't start the practice set. Try again.",
       "rate_limited": "You've started a lot of sets. Wait a few minutes and try again.",
-      "session_expired": "Your session timed out. Log in again."
+      "session_expired": "Your session timed out. Log in again.",
+      "no_due": "Nothing is due for review right now."
     },
     "optionsLabel": "Answer options",
     "optionA11y": "Option {{n}}: {{text}}",
@@ -598,7 +603,10 @@
     "explain": "See explanation",
     "backToSet": "Back to my set",
     "noSimilarTitle": "No similar question left",
-    "noSimilarBody": "You've already seen every question like this one. Try another unit or level."
+    "noSimilarBody": "You've already seen every question like this one. Try another unit or level.",
+    "reviewTitle": "Review my mistakes",
+    "reviewDone": "Right answers come back after a longer gap. Wrong ones come back tomorrow.",
+    "backToMistakes": "Back to my mistakes"
   },
   "explanation": {
     "back": "Back to question",
@@ -1159,6 +1167,37 @@
       "internal": "Couldn't load the league. Try again.",
       "not_in_squad": "You are no longer in this squad.",
       "rate_limited": "Too many cheers in a short time. Try again later."
+    }
+  },
+  "mistakes": {
+    "back": "Back",
+    "title": "My mistakes",
+    "dueToday_one": "{{count}} question to review today",
+    "dueToday_other": "{{count}} questions to review today",
+    "dueNone": "Nothing to review today. Well done!",
+    "start_one": "Review {{count}} question",
+    "start_other": "Review {{count}} questions",
+    "waiting": "Coming back later",
+    "learned": "Learned",
+    "dueList": "Due today",
+    "step": "Review {{n}} of {{count}}",
+    "wrongOn": "Wrong on {{date}}",
+    "wrongAgain": "Wrong again",
+    "upcoming": "Coming up",
+    "tomorrow": "Tomorrow",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "how": "A question you got wrong comes back after a day, then after longer gaps. Get it right {{count}} times in a row and it is learned.",
+    "emptyTitle": "No mistakes to review",
+    "emptyBody": "Questions you get wrong come back here until you get them right {{count}} times.",
+    "practise": "Practise a unit",
+    "errors": {
+      "network": "No internet connection. Check it and try again.",
+      "internal": "Couldn't load your mistakes. Try again.",
+      "rate_limited": "Too many tries in a short time. Wait a few minutes and try again.",
+      "session_expired": "Your session timed out. Log in again.",
+      "no_due": "Nothing is due for review right now.",
+      "free_limit_reached": "You've used this month's free questions in these units."
     }
   }
 }

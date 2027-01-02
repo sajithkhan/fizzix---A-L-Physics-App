@@ -21,6 +21,7 @@ import { TodayCard } from './today-card';
 import { latestNewFriend, loadMyChallenges } from '@/features/challenge/my-challenges';
 import { loadFizzle } from '@/features/fizzle/fizzle';
 import { loadMyRank } from '@/features/rank/rank';
+import { loadMistakes } from '@/features/mistakes/mistakes';
 import { RankBadge } from '@/features/rank/rank-badge';
 import type { MyRank } from '@fizzix/shared';
 import { RenewalBanner } from '@/features/premium/renewal-banner';
@@ -96,6 +97,14 @@ export function HomeScreen() {
     });
   }, []);
 
+  // ST-68: questions due for review today (null until known; a failed load shows the hint).
+  const [mistakesDue, setMistakesDue] = useState<number | null>(null);
+  const refreshMistakes = useCallback(() => {
+    void loadMistakes().then((res) => {
+      if (res.ok) setMistakesDue(res.value.due);
+    });
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoad({ status: 'loading' });
     const [mine, all] = await Promise.all([loadMyTargets(), loadUnits()]);
@@ -115,7 +124,8 @@ export function HomeScreen() {
     refreshChallenges();
     refreshFizzle();
     refreshRank();
-  }, [refresh, refreshChallenges, refreshFizzle, refreshRank]);
+    refreshMistakes();
+  }, [refresh, refreshChallenges, refreshFizzle, refreshRank, refreshMistakes]);
 
   // ST-13: at midnight Sri Lanka time every unit's count starts again at 0 (the server
   // counts from 00:00). If Home is open then, or opened again on a later day, reload.
@@ -149,7 +159,9 @@ export function HomeScreen() {
       refreshFizzle();
       // ST-63: answers, the Fizzle and challenge wins add points.
       refreshRank();
-    }, [refreshChallenges, refreshFizzle, refreshRank]),
+      // ST-68: a wrong answer or a finished review changes what is due.
+      refreshMistakes();
+    }, [refreshChallenges, refreshFizzle, refreshRank, refreshMistakes]),
   );
 
   const available = useMemo(() => {
@@ -449,6 +461,30 @@ export function HomeScreen() {
         </View>
         <Text testID="home-fizzle-hint" style={[styles.tileHint, { color: colors.textMuted }]}>
           {fizzle?.done ? t('home.fizzleDone') : t('home.fizzleHint')}
+        </Text>
+      </Pressable>
+
+      {/* ST-68: Review my mistakes (spaced repetition). */}
+      <Pressable
+        testID="home-mistakes"
+        accessibilityRole="button"
+        accessibilityHint={t('home.mistakesHint')}
+        onPress={() => {
+          analytics.track('home_mistakes_opened', { due: mistakesDue ?? 0 });
+          router.push('/mistakes');
+        }}
+        style={({ pressed }) => [
+          styles.tile,
+          { backgroundColor: colors.surface, borderColor: colors.surfaceBorder },
+          pressed && styles.dim,
+        ]}
+      >
+        <Text style={[styles.tileTitle, { color: colors.text }]}>{t('home.mistakes')}</Text>
+        <Text
+          testID="home-mistakes-hint"
+          style={[styles.tileHint, { color: mistakesDue ? colors.label : colors.textMuted }]}
+        >
+          {mistakesDue ? t('home.mistakesDue', { count: mistakesDue }) : t('home.mistakesHint')}
         </Text>
       </Pressable>
 

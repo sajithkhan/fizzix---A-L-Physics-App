@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import type {
-  Difficulty,
-  GetPracticeSetResponse,
-  SetResult as SetResultData,
+import {
+  unitName,
+  type Difficulty,
+  type GetPracticeSetResponse,
+  type SetResult as SetResultData,
+  type UnitNames,
 } from '@fizzix/shared';
 import { Screen } from '@/components/screen';
 import { TextButton } from '@/components/text-button';
@@ -25,6 +27,8 @@ import {
   type StartError,
 } from './practice';
 import { McqQuestion } from './mcq-question';
+import { useLocaleState } from '@/features/language/locale-context';
+import { startReview } from '@/features/mistakes/mistakes';
 import { SetResult } from './set-result';
 
 type State =
@@ -52,6 +56,8 @@ function toDifficulty(value: unknown): Difficulty | null {
  * the last one the result opens. ST-35: the server's game score (score, time, stars, XP, level,
  * wrong answers with their explanations); a similar question keeps the short score card.
  * ST-20: with `similar`, it serves one question like an answered one; Back returns to the set.
+ * ST-68: with `review`, it serves my due mistakes (each with its own unit); the server moves
+ * each one to its next review day as it is answered, so the end shows the short score card.
  */
 export function PracticeScreen() {
   const { t } = useTranslation();
@@ -64,12 +70,22 @@ export function PracticeScreen() {
     difficulty?: string;
     /** ST-20: an answered item; serve one question like it instead of a set. */
     similar?: string;
+    /** ST-68: a review set of my due mistakes. */
+    review?: string;
   }>();
   const unitId = typeof params.unit === 'string' ? params.unit : '';
   const name = typeof params.name === 'string' ? params.name : '';
   const position = Number(params.position) || 0;
   const difficulty = toDifficulty(params.difficulty);
   const similarTo = typeof params.similar === 'string' ? params.similar : null;
+  const review = params.review === '1';
+  // A review set or a single similar question has no game result, only the short score card.
+  const shortResult = review || similarTo !== null;
+  const { saved } = useLocaleState();
+  const medium = saved ?? 'ta';
+  const [reviewUnits, setReviewUnits] = useState<
+    Record<string, { names: UnitNames; position: number }>
+  >({});
 
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState<number | null>(null);
@@ -96,9 +112,20 @@ export function PracticeScreen() {
     setResults({});
     setFinished(false);
     setResult({ status: 'loading' });
-    const result = similarTo
-      ? await startSimilar(similarTo)
-      : await startPractice(unitId, difficulty);
+    const result = review
+      ? await startReview().then((res) => {
+          if (!res.ok) return res;
+          const { units, ...set } = res.value;
+          setReviewUnits(
+            Object.fromEntries(
+              units.map((u) => [u.item_id, { names: u.names, position: u.position }]),
+            ),
+          );
+          return { ok: true as const, set };
+        })
+      : similarTo
+        ? await startSimilar(similarTo)
+        : await startPractice(unitId, difficulty);
     busy.current = false;
     if (!result.ok) {
       setState({ status: 'error', error: result.error });
@@ -110,12 +137,16 @@ export function PracticeScreen() {
       return;
     }
     setState({ status: 'ready', set: result.set });
+    if (review) {
+      analytics.track('review_started', { size: result.set.items.length });
+      return;
+    }
     analytics.track('practice_started', {
       unit_position: position,
       difficulty: difficulty ?? 'all',
       size: result.set.items.length,
     });
-  }, [unitId, difficulty, position, similarTo, openPremium]);
+  }, [unitId, difficulty, position, similarTo, review, openPremium]);
 
   // One set per visit: a re-render never starts another.
   const started = useRef(false);
@@ -133,10 +164,12 @@ export function PracticeScreen() {
   const answered = current ? current.item_id in results : false;
   const isLast = index === total - 1;
   const correct = Object.values(results).filter((r) => r === true).length;
+  const title = review ? t('practice.reviewTitle') : name;
+  const currentUnit = current && review ? reviewUnits[current.item_id] : undefined;
 
   // ST-35: the server works out and stores the result; asking again gives the same one.
   const loadResult = useCallback(async () => {
-    if (state.status !== 'ready' || similarTo) return;
+    if (state.status !== 'ready' || shortResult) return;
     setResult({ status: 'loading' });
     const res = await finishSet(state.set.set_id);
     if (!res.ok) {
@@ -153,19 +186,21 @@ export function PracticeScreen() {
       xp: res.result.xp.total,
       level: res.result.level.level,
     });
-  }, [state, similarTo, position]);
+  }, [state, shortResult, position]);
 
   const next = () => {
     if (!answered) return;
     if (isLast) {
       setFinished(true);
       void loadResult();
-      analytics.track('practice_finished', {
-        unit_position: position,
-        difficulty: difficulty ?? 'all',
-        size: total,
-        correct,
-      });
+      if (review) analytics.track('review_finished', { size: total, correct });
+      else
+        analytics.track('practice_finished', {
+          unit_position: position,
+          difficulty: difficulty ?? 'all',
+          size: total,
+          correct,
+        });
     } else {
       setIndex((i) => i + 1);
     }
@@ -185,7 +220,7 @@ export function PracticeScreen() {
               accessibilityLabel={t('practice.progress', { n: index + 1, count: total })}
               style={[styles.title, { color: colors.text }]}
             >
-              {name}
+              {title}
             </Text>
             <Text testID="practice-count" style={[styles.count, { color: colors.text }]}>
               {t('practice.count', { n: index + 1, count: total })}
@@ -207,7 +242,7 @@ export function PracticeScreen() {
         </View>
       ) : (
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-          {name}
+          {title}
         </Text>
       )}
 
@@ -241,6 +276,14 @@ export function PracticeScreen() {
             actionLabel={t('practice.backToSet')}
             onAction={back}
           />
+        ) : state.error === 'no_due' ? (
+          <EmptyState
+            testID="practice-no-due"
+            title={t('mistakes.dueNone')}
+            body={t('practice.errors.no_due')}
+            actionLabel={t('practice.backToMistakes')}
+            onAction={back}
+          />
         ) : state.error === 'no_questions' ? (
           <EmptyState
             testID="practice-empty"
@@ -259,7 +302,7 @@ export function PracticeScreen() {
         )
       ) : finished ? (
         <View testID="practice-done" style={styles.gap}>
-          {similarTo || (result.status === 'error' && result.error === 'set_not_finished') ? (
+          {shortResult || (result.status === 'error' && result.error === 'set_not_finished') ? (
             <View
               style={[
                 styles.card,
@@ -272,6 +315,14 @@ export function PracticeScreen() {
               <Text testID="practice-score" style={[styles.doneBody, { color: colors.textMuted }]}>
                 {t('practice.doneScore', { correct, count: total })}
               </Text>
+              {review ? (
+                <Text
+                  testID="practice-review-note"
+                  style={[styles.doneBody, { color: colors.textMuted }]}
+                >
+                  {t('practice.reviewDone')}
+                </Text>
+              ) : null}
             </View>
           ) : result.status === 'loading' ? (
             <View
@@ -298,7 +349,7 @@ export function PracticeScreen() {
               unitPosition={position}
             />
           )}
-          {similarTo ? null : (
+          {shortResult ? null : (
             <PrimaryButton
               testID="practice-again"
               label={t('practice.again')}
@@ -307,7 +358,13 @@ export function PracticeScreen() {
           )}
           <TextButton
             testID="practice-done-back"
-            label={similarTo ? t('practice.backToSet') : t('practice.back')}
+            label={
+              review
+                ? t('practice.backToMistakes')
+                : similarTo
+                  ? t('practice.backToSet')
+                  : t('practice.back')
+            }
             onPress={back}
           />
         </View>
@@ -316,24 +373,30 @@ export function PracticeScreen() {
           <McqQuestion
             key={current.item_id}
             item={current}
-            unitName={name}
-            unitPosition={position}
+            unitName={
+              currentUnit ? unitName(currentUnit.names, medium, currentUnit.position) : name
+            }
+            unitPosition={currentUnit?.position ?? position}
             onAnswered={(r) =>
               setResults((prev) => ({ ...prev, [current.item_id]: r ? r.is_correct : null }))
             }
             onLimitReached={openPremium}
-            onSimilar={() => {
-              analytics.track('similar_requested', { unit_position: position });
-              router.push({
-                pathname: '/practice',
-                params: {
-                  unit: unitId,
-                  name,
-                  position: String(position),
-                  similar: current.item_id,
-                },
-              });
-            }}
+            onSimilar={
+              review
+                ? undefined
+                : () => {
+                    analytics.track('similar_requested', { unit_position: position });
+                    router.push({
+                      pathname: '/practice',
+                      params: {
+                        unit: unitId,
+                        name,
+                        position: String(position),
+                        similar: current.item_id,
+                      },
+                    });
+                  }
+            }
             setItemIds={Object.keys(results)}
           />
           {answered ? (

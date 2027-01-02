@@ -86,6 +86,8 @@ export const ERROR_CODES = [
   'already_played',
   // ST-67
   'unknown_locale',
+  // ST-68
+  'no_due',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -168,6 +170,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   battle_closed: 410,
   already_played: 409,
   unknown_locale: 400,
+  no_due: 404,
   internal: 500,
 };
 

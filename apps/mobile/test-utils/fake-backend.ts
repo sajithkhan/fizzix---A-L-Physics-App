@@ -126,6 +126,11 @@ export interface FakeBackendOptions {
    * one; every code is unknown; no battles).
    */
   squad?(name: string, args: unknown): { data: unknown; error: FakeError | null };
+  /**
+   * ST-68 · get_my_mistakes / start_review_set: what each call returns (default: no mistakes
+   * yet; nothing due).
+   */
+  mistakes?(name: string, args: unknown): { data: unknown; error: FakeError | null };
   /** ST-38 · what get_my_challenges returns (default: none sent yet), or its error. */
   myChallenges?: Record<string, unknown>;
   myChallengesError?: FakeError;
@@ -577,6 +582,24 @@ export function fakeBackend(opts: FakeBackendOptions = {}) {
             // 1 Jan 2027, 00:00 Sri Lanka time.
             resets_at: '2026-12-31T18:30:00+00:00',
             unit: null,
+          },
+          error: null,
+        });
+      }
+      if (name === 'get_my_mistakes' || name === 'start_review_set') {
+        if (opts.mistakes) return Promise.resolve(opts.mistakes(name, args));
+        if (name === 'start_review_set')
+          return Promise.resolve({ data: null, error: { message: 'no_due', code: 'P0002' } });
+        return Promise.resolve({
+          data: {
+            today: '2027-01-01',
+            learned_after: 3,
+            set_size: 10,
+            due: 0,
+            waiting: 0,
+            learned: 0,
+            items: [],
+            upcoming: [],
           },
           error: null,
         });
